@@ -32,6 +32,9 @@ file. For example: a shared lint config.
 **package skill** — a skill from someone else's package, such as Matt Pocock's skills, installed as it is and never
 edited. The owner's own skills live in `skills/`.
 
+**devkit** — the owner's command-line tool, run in a folder that holds repos. It pulls every repo, deletes
+`node_modules`, frees disk space and updates npm access tokens.
+
 **agent hook** — a script an agent runs before or after one of its actions. For example: the review gate before a
 push. A git hook is a different thing. See also **hook**, below.
 

@@ -32,6 +32,9 @@ alternative:
 - **A project's MCP servers live in the project,** set up for every agent that supports them.
 - **The dotfiles live here,** in `dotfiles/`, without the history of the old `my-dotfiles` repo. They are linked by the same `setup`.
   Volta is the only Node manager.
+- **devkit lives here,** without the history of its old repo, `maximsan/devkit`. The old repo is archived. `setup`
+  links the `devkit` command once per Mac, like the agent-wide items. No project installs devkit, so it is never
+  published to npm. The `disk-audit` skill's scripts become devkit commands.
 - **A ruling saved in an agent's private memory moves into the shared instructions or these docs,** so every agent
   sees it.
 - **An item is shared when it would work unchanged in any project of its kind,** even before a second project uses
@@ -41,7 +44,7 @@ alternative:
   - JavaScript with JSDoc types, checked by `tsc`;
   - Vitest;
   - Changesets for every package's version and changelog;
-  - Node 24 or later for the repo's tools. A published package declares the oldest Node it works on;
+  - Node 26 or later for the repo's tools, because 26 is the newest long-term-support release. A published package declares the oldest Node it works on;
   - no task runner until the full check gets slow;
   - no branch protection while the owner is the only contributor.
 

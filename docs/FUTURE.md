@@ -46,7 +46,10 @@ Each item waits for the steps above, unless it says otherwise.
 
 **Other repos**
 
-- Merge `devkit` into this repo, keeping its history, after `my-dotfiles`. Combine its `devclean` command with `disk-audit`, which overlap.
+- Move `devkit` into this repo after `my-dotfiles`, as the [decision record](adr/0001-one-repo-sets-up-every-mac-and-project.md)
+  rules. Add pnpm and bun support to its `install`, `nmclean` and `devclean` commands. Turn the `disk-audit` skill's
+  scripts into devkit commands, so merged worktrees the owner picks are removed through devkit. Then archive
+  `maximsan/devkit`.
 
 **The Mac's global rules**
 
@@ -86,7 +89,6 @@ Each item waits for the steps above, unless it says otherwise.
 
 **Disk use**
 
-- Add a script that lists clean, merged worktrees for the owner to approve for removal.
 - Try `worktree.symlinkDirectories` so worktrees can share large folders such as `node_modules`.
 
 **Left out on purpose**

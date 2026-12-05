@@ -30,7 +30,7 @@ alternative:
 - **`AGENTS.md` is each project's only instruction file.** By default, Claude Code skips `AGENTS.md` when a project has a
   `CLAUDE.md`. `setup` changes that setting, so Claude Code reads both.
 - **A project's MCP servers live in the project,** set up for every agent that supports them.
-- **The dotfiles live here,** in `dotfiles/`, without the history of the old `my-dotfiles` repo. They are linked by the same `setup`.
+- **The dotfiles live here,** in `dotfiles/`, without the history of the old `my-dotfiles` repo, which is archived. They are linked by the same `setup`.
   Volta is the only Node manager.
 - **devkit lives here,** without the history of its old repo, `maximsan/devkit`. The old repo is archived. `setup`
   links the `devkit` command once per Mac, like the agent-wide items. No project installs devkit, so it is never

@@ -24,9 +24,9 @@ Decided:
 1. **Bring in the Mac's hooks.** They sit outside git today, in `~/.claude/hooks`. Read each hook for private details
    first, because this repo is public. Bring each script's lint findings to zero with this repo's ESLint config as it
    moves in.
-2. **Merge `my-dotfiles` into this repo, keeping its history.** That repo is public, so before
-   [its open PR](https://github.com/maximsan/my-dotfiles/pull/1) merges, decide what in its `.gitconfig` stays
-   private. After it merges, follow its "After merging" steps. Then merge the repo in.
+2. **Copy the `my-dotfiles` repo, which holds the Mac's settings files, into a `dotfiles/` folder here.** Its git
+   history stays behind, as the [decision record](adr/0001-one-repo-sets-up-every-mac-and-project.md) says. Then
+   archive `my-dotfiles` on GitHub, which makes it read-only.
 3. **Write the install script and the check.** The script stops with a clear message if Git is older than 2.54 or
   `node` is missing. The global git hooks need both. Run the hook tests from `npm run check`.
 4. **Prove each agent loads the setup.** A fresh session in each agent must show the expected rules and skills. Back up the current files first.

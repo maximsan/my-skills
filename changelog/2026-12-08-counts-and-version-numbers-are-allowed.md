@@ -1,9 +1,14 @@
 ## 2026-12-08 — Counts and version numbers are allowed when a reader needs them
 
-The owner judged the old rule bad. It banned counts and version numbers that a reader needs.
+The owner changed a rule in `rules/common.md`. The old rule banned counts and version numbers even when a reader
+needed them.
 
-- Old: no counts or version numbers in prose, except a deliberate pin with its reason.
-- New: write them only when the reader needs them. Check them against the source first. Before changing one, explain
-  the reason to the owner.
+- Old:
+  - Prose had no counts or version numbers.
+  - One exception: a version held fixed on purpose, written with its reason.
+- New:
+  - Write a count or version number only when the reader needs it.
+  - First check the number against its source, such as the code or a config file.
+  - Before changing a written number, tell the owner why.
 
 **Cost:** a number written in a document can go out of date.

@@ -11,7 +11,7 @@ import { statfsSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { parseArgs } from "node:util";
 
-import { runsAsScript } from "./runs-as-script.mjs";
+import { runAsScript } from "./runs-as-script.mjs";
 
 export const GIGABYTE = 1024 ** 3;
 
@@ -111,21 +111,17 @@ export function main(argv) {
       volume: { type: "string", default: process.cwd() },
     },
   });
-  const machine = readMachine({
-    volume: values.volume,
-    floorGb: Number(values["floor-gb"]),
-  });
+  const floorGb = Number(values["floor-gb"]);
+
+  if (Number.isNaN(floorGb) || floorGb <= 0) {
+    throw new Error(`--floor-gb needs a number of gigabytes above 0, not "${values["floor-gb"]}".`);
+  }
+
+  const machine = readMachine({ volume: values.volume, floorGb });
 
   console.log(report(machine));
 
   return diskIsShort(machine) ? 1 : 0;
 }
 
-if (runsAsScript(import.meta.url)) {
-  try {
-    process.exitCode = main(process.argv.slice(2));
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exitCode = 1;
-  }
-}
+runAsScript(import.meta.url, main);

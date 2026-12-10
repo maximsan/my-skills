@@ -33,16 +33,6 @@ Measure first, verify each candidate, ask, then delete and measure again. Both s
 
 6. **Delete and report.** Read `df` before and after each group, and report those real differences as the saving. Name any estimate that missed, and confirm the affected tools still run.
 
-## Before a long run
-
-A repo's check command can start with the machine check:
-
-```bash
-node ~/.agents/skills/disk-audit/check-machine.mjs [--floor-gb 4] [--volume <path>]
-```
-
-It prints free disk and the load against the processor cores. It fails under the disk floor, 4 GB by default. When the load is above the core count, a failed test may have run out of time, so rerun it alone before reading it as a defect.
-
 ## Worktree statuses
 
 - `merged`: inactive for a week, and the work is in the default branch. The strongest candidate.

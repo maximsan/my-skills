@@ -13,7 +13,7 @@ import { lstatSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import { runsAsScript } from "./runs-as-script.mjs";
+import { runAsScript } from "./runs-as-script.mjs";
 
 const HOME = homedir();
 const DATA_VOLUME = "/System/Volumes/Data";
@@ -300,6 +300,4 @@ function main() {
   reportSimulators();
 }
 
-if (runsAsScript(import.meta.url)) {
-  main();
-}
+runAsScript(import.meta.url, main);

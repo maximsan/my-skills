@@ -14,7 +14,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { runsAsScript } from "./runs-as-script.mjs";
+import { runAsScript } from "./runs-as-script.mjs";
 
 const HOME = homedir();
 const CODEX_WORKTREES = join(HOME, ".codex", "worktrees");
@@ -308,8 +308,4 @@ function main(givenRoots) {
   }
 }
 
-const [, , ...givenRoots] = process.argv;
-
-if (runsAsScript(import.meta.url)) {
-  main(givenRoots);
-}
+runAsScript(import.meta.url, main);

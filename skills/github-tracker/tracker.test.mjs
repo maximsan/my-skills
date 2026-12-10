@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { WHOLE_TRACKER, issueFrom, namesTicket, rows } from "./github.mjs";
-import { issueLine, issuesMentioning, main, pullsNaming } from "./tracker.mjs";
+import {
+  WHOLE_TRACKER,
+  issueFrom,
+  issueLine,
+  issuesMentioning,
+  main,
+  namesTicket,
+  pullsNaming,
+  rows,
+} from "./tracker.mjs";
 
 // Real rows of the BrewPath tracker, as read on 24 October 2026.
 const checks = {
@@ -63,14 +71,24 @@ describe("tracker pickup", () => {
 });
 
 describe("tracker usage", () => {
-  test("a lookup it doesn't know, a missing argument or an extra one stops with the usage", () => {
-    for (const argv of [[], ["find"], ["find", "sheet", "extra"], ["pickup", "sheet"], ["close", "846"]]) {
+  test("an unknown lookup, a ticket number with other characters, or a missing or extra argument stops", () => {
+    const refused = [
+      [],
+      ["find"],
+      ["find", "sheet", "extra"],
+      ["pickup", "sheet"],
+      ["pickup", "12abc"],
+      ["pickup", "-5"],
+      ["close", "846"],
+    ];
+
+    for (const argv of refused) {
       assert.throws(() => main(argv), /^Error: Usage: node tracker\.mjs find <word> \| pickup <number>$/);
     }
   });
 });
 
-describe("github", () => {
+describe("reading gh's output", () => {
   test("an issue record is built from what gh prints", () => {
     const json = {
       number: 846,

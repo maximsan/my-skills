@@ -1,21 +1,32 @@
 ---
 name: review-and-fix
-description: Review a branch's changes with two adversarial reviewers, a spec check and a prose check, decide which findings are true, fix them in the branch, and record the review. Opening a PR requires it. Use before `gh pr create`, when a hook says a review is needed, or when the user asks to review and fix a branch. For a report without changes, use code-review instead.
+description: Review a branch's changes with adversarial code reviewers, a spec check and a prose check, decide which findings are true, fix them in the branch, and record the review. A hook requires it before `gh pr create` and before pushing to a branch with an open PR. Use then, when a hook says a review is needed, or when the user asks to review and fix a branch. For a report without changes, use code-review instead.
 ---
 
 # Review and fix
 
 Unlike a review that only reports, this one **changes the branch**: it ends
 with the confirmed findings fixed, committed and recorded. You are the
-orchestrator. Four reviewers report; you decide what is true, fix it, and
+orchestrator. The reviewers report; you decide what is true, fix it, and
 record that the commit was reviewed.
+
+The reviewers are sub-agents. An agent that can't start sub-agents stops here
+and tells the user so.
 
 ## 1. Pin what is reviewed
 
+- **Up to date.** First run `git fetch origin <default>`. When
+  `git rev-list --count HEAD..origin/<default>` is above zero, merge
+  `origin/<default>` into the branch, resolve its conflicts, and commit the
+  merge, so the review and its checks see the code that will land.
 - **Fixed point.** The branch's base, unless the user names another: the
   default branch, `origin/<default>` (find it with
-  `git symbolic-ref --short refs/remotes/origin/HEAD`). After an earlier run,
-  review only what came since: the commit in `<git dir>/claude-reviewed`.
+  `git symbolic-ref --short refs/remotes/origin/HEAD`).
+- **After an earlier run,** `<git dir>/claude-reviewed` holds the last
+  reviewed commit. Review only what came since, when
+  `git merge-base --is-ancestor <saved commit> HEAD` passes. When it fails,
+  review the whole branch from its base: the file is kept per worktree, so
+  after a branch switch it can name another branch's commit.
 - **Diff:** `git diff <fixed point>...HEAD`. **Commits:**
   `git log <fixed point>..HEAD --oneline`.
 - Confirm the fixed point resolves and the diff is not empty before going on.
@@ -25,11 +36,16 @@ record that the commit was reviewed.
 - **The spec:** the issue named in the commit messages or the branch, fetched
   the way the repo's docs say (for example `docs/agents/issue-tracker.md`), or
   a path the user gives. If none exists, the spec reviewer is skipped.
-- **The standards:** every file in the repo that says how code is written, such
-  as `CLAUDE.md`, `AGENTS.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`, and
-  the lint config. A documented standard beats the general lenses below.
-- **The writing rules:** the *Writing* section of the global `CLAUDE.md`
-  (`~/.claude/CLAUDE.md`), and the repo's `GLOSSARY.md` where there is one.
+- **The PR body:** when the run ends in a new PR, draft its body to a file
+  now, following the `pr-description` skill. The spec and prose reviewers
+  check it. When the branch already has a PR, use that PR's body.
+- **The code rules:** the section "Write code a reader understands on the
+  first read" in the common rules, `rules/common.md`. Then every file in the
+  repo that says how code is written, such as `CLAUDE.md`, `AGENTS.md`,
+  `CODING_STANDARDS.md`, `CONTRIBUTING.md`, and the lint config. A documented
+  standard beats the lenses in the code reviewers' brief.
+- **The writing rules:** the section "Write so I understand on the first
+  read" in the common rules, and the repo's glossary where there is one.
 - **The prose:** every comment, test name and Markdown line the diff adds,
   plus the PR body and the ticket bodies the branch will close.
 - **The checks:** the commands the repo uses to verify a change (its README,
@@ -54,20 +70,20 @@ record that the commit was reviewed.
 ## 3. Start the reviewers
 
 Each is a sub-agent with its own context, so none sees another's findings.
-Start the two code reviewers and the spec reviewer together. Start the prose
-reviewer as soon as one of them reports, so no more than three run at once.
+Run no more than three at once: start the code and spec reviewers first, and
+the prose reviewer as soon as one of them reports.
 
-A run whose diff only renames or edits docs needs one code reviewer and the
-prose reviewer. Its code findings are each decided as found by one reviewer.
+Who reviews depends on the change:
 
-A follow-up run after an earlier review of the same branch, whose diff is
-small (a fix of under about 50 changed lines), needs one code reviewer and the
-prose reviewer. Its code findings are each decided as found by one reviewer.
-The first review of a branch, and any larger change, get both code reviewers.
+| Change | Code reviewers | Spec | Prose |
+|---|---|---|---|
+| First review of the branch, or any larger change | 2 | yes | yes |
+| Docs only: renames or edits to docs | 1 | yes | yes |
+| Small follow-up fix after an earlier review: under about 50 changed lines | 1 | yes | yes |
+| Wording only: string or content files, plus the files generated from them | 1, checking that each generated file matches its source and no file still holds the old wording | no | yes |
 
-A run whose diff only changes wording in string or content files, plus the
-files generated from them, needs one code reviewer. Its brief: each generated
-file matches its source, and no file still holds the old wording.
+With one code reviewer, each of its findings is decided as found by one
+reviewer.
 
 Every reviewer's prompt ends with this line, because a reviewer that ran the
 tests with `GIT_DIR` set once wrote commits into the branch under review:
@@ -75,23 +91,18 @@ tests with `GIT_DIR` set once wrote commits into the branch under review:
 > Read only: change no file, and run only git commands that read. Run the
 > repo's tests as they are, with no `GIT_*` variable set.
 
-**Two code reviewers**, given the same prompt: the diff command, the commit
-list, the standards files, and this brief:
+**Code reviewers**, given the same prompt: the diff command, the commit list,
+the code rules from step 2, and this brief:
 
 > You are an adversarial reviewer. Assume this change has problems and find
-> them; another reviewer is reviewing the same diff without you. Read every
-> hunk through five lenses:
+> them; another reviewer may be reviewing the same diff without you. Read
+> every hunk against the code rules you were given, and through five lenses:
 > 1. Code smells: Mysterious Name, Duplicated Code, Feature Envy, Data Clumps,
 >    Primitive Obsession, Repeated Switches, Shotgun Surgery, Divergent Change,
 >    Speculative Generality, Message Chains, Middle Man, Refused Bequest.
-> 2. Clean code: names that say what a value means, not what it looks like;
->    readable control flow; comments only where the code cannot speak; test
->    values that stand for real things copied from the repo or a real run.
->    A reader must understand each line without guessing or opening another
->    file: each name carries its meaning to the caller (what the code
->    returns, does or answers, whichever says it best), one word per idea,
->    data reached by name rather than position. Where code moved, each doc
->    comment still describes the declaration directly under it.
+> 2. Clean code: test values that stand for real things copied from the repo
+>    or a real run; where code moved, each doc comment still describes the
+>    declaration directly under it.
 > 3. Redundancy: duplicated logic, dead code, a second way to do what the
 >    repo already does.
 > 4. Efficiency: needless work, repeated I/O, slow paths in hot code.
@@ -115,18 +126,15 @@ code or the design against its source, and report each one the source does
 not bear out, with the file and line. List every change a user can see, such
 as layout, copy, colour or motion, with its file and line. Under 500 words."
 
-**One prose reviewer**: the prose from step 2, the writing rules, the glossary,
-and this brief:
+**One prose reviewer**: the prose from step 2, the writing rules, the
+glossary, and this brief:
 
 > You are reading this text cold, as someone who has never seen the code or
 > the conversation behind it. Report every place you would have to stop and
-> ask: a word the text never explains (a project name, a code name, framework
-> jargon, a coined shorthand such as "the foot" or "pinned"); a word the
-> glossary retires or defines differently; a sentence holding more than one
-> fact; an aside between dashes or in parentheses; a "that", "it" or "this"
-> before the thing is named; a chain of negatives; an old-versus-new
-> comparison not written as a list; a claim of a change that never says what
-> was true before. For each, quote the text, give the file and line (or "PR
+> ask, and every place the writing rules you were given are broken. That
+> includes a word the text never explains, such as a project name, a code
+> name or a coined shorthand, and a word the glossary retires or defines
+> differently. For each, quote the text, give the file and line (or "PR
 > body", "ticket #N"), say what a reader would not understand, and give the
 > rewrite. Under 500 words.
 
@@ -153,7 +161,10 @@ A finding is not true because a reviewer wrote it; the code decides.
 - Where the repo has a capture rule, every change on the spec reviewer's list
   of visible changes has a capture the user has been shown. Capture each
   missing one before recording the review.
-- Commit the fixes, staging each file by name.
+- Commit the fixes.
+- Rewrite the PR body as a whole, so it says what the review changed. For a
+  new PR, pass the file to `gh pr create --body-file`. For an open PR, pass
+  it to `gh pr edit --body-file`.
 
 ## 6. Record the review
 
@@ -169,11 +180,12 @@ echo <commit> > <git dir>/claude-reviewed
 A worktree session refuses a `$(…)` path here. It also refuses the Write
 tool, because a worktree's git dir sits inside the main checkout.
 
-A hook refuses `gh pr create` until this file names the current HEAD. The
-hook's refusal also gives the commit and the file path. The hook reads the
-file before the shell command runs, so record the review in one call, then
-run `gh pr create` in the next. A commit made after the review needs this
-skill again, for what it added.
+A hook blocks two commands until this file names the current HEAD:
+`gh pr create`, and a `git push` to a branch with an open PR. The hook's
+message also gives the commit and the file path. The hook reads the file
+before the shell command runs, so record the review in one call, then run the
+blocked command in the next. A commit made after the review needs this skill
+again, for what it added.
 
 ## 7. Report
 

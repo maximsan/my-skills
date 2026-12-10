@@ -43,7 +43,8 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 - When you replace something, update or delete the old one.
 - Record a decision once, where the project keeps decisions, with its cost.
 - Instruction files don't repeat each other or the config.
-- No counts or version numbers in prose: they go stale. A deliberate pin is the exception, with its reason.
+- Write counts and version numbers only when the reader needs them. Always check them against the source first. If you
+  want to change any of them, explain the reason to me.
 - When trimming a README, keep its commands and examples.
 
 ## Write code a reader understands on the first read

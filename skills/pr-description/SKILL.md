@@ -11,8 +11,8 @@ below say how to fill them. Where the template puts "what changed" in the
 title and opens the body with why, rule 1 is the title and rule 2 opens the
 body. Without a template, rule 1 is the body's first line.
 
-The section "Write so I understand on the first read" in the common rules,
-`rules/common.md`, applies first. On top of it:
+The section "Write so I understand on the first read" of the global
+instructions applies first. On top of it:
 
 1. **Start with what you changed, in plain words:** "Replaced X with Y."
 2. **Then say why, in one sentence:** what was wrong or missing before.

@@ -1,6 +1,6 @@
 ---
 name: review-and-fix
-description: Review a branch's changes with adversarial code reviewers, a spec check and a prose check, decide which findings are true, fix them in the branch, and record the review. A hook requires it before `gh pr create` and before pushing to a branch with an open PR. Use then, when a hook says a review is needed, or when the user asks to review and fix a branch. For a report without changes, use code-review instead.
+description: Review a branch's changes with adversarial code reviewers, a spec check and a prose check, decide which findings are true, fix them in the branch, and record the review. Use before `gh pr create`, before pushing to a branch with an open PR, when a hook says a review is needed, or when the user asks to review and fix a branch. For a report without changes, use code-review instead.
 ---
 
 # Review and fix
@@ -15,20 +15,24 @@ and tells the user so.
 
 ## 1. Pin what is reviewed
 
-- **Up to date.** First run `git fetch origin <default>`. When
+- **Default branch:** `origin/<default>`, found with
+  `git symbolic-ref --short refs/remotes/origin/HEAD`.
+- **Up to date.** Run `git fetch origin <default>`. When
   `git rev-list --count HEAD..origin/<default>` is above zero, merge
   `origin/<default>` into the branch, resolve its conflicts, and commit the
   merge, so the review and its checks see the code that will land.
-- **Fixed point.** The branch's base, unless the user names another: the
-  default branch, `origin/<default>` (find it with
-  `git symbolic-ref --short refs/remotes/origin/HEAD`).
+- **Fixed point.** The branch's base, `origin/<default>`, unless the user
+  names another.
 - **After an earlier run,** `<git dir>/claude-reviewed` holds the last
-  reviewed commit. Review only what came since, when
+  reviewed commit. It becomes the fixed point when
   `git merge-base --is-ancestor <saved commit> HEAD` passes. When it fails,
-  review the whole branch from its base: the file is kept per worktree, so
-  after a branch switch it can name another branch's commit.
-- **Diff:** `git diff <fixed point>...HEAD`. **Commits:**
-  `git log <fixed point>..HEAD --oneline`.
+  keep the branch's base: the file is kept per worktree, so after a branch
+  switch it can name another branch's commit.
+- **Commits:** `git log <fixed point>..HEAD --oneline --no-merges ^origin/<default>`,
+  so the default branch's own commits are left out.
+- **Diff:** `git diff <fixed point>...HEAD`. When a merge of the default
+  branch came in after the fixed point, that diff holds other people's
+  changes: review the listed commits one by one with `git show` instead.
 - Confirm the fixed point resolves and the diff is not empty before going on.
 
 ## 2. Gather what the reviewers need
@@ -40,12 +44,13 @@ and tells the user so.
   now, following the `pr-description` skill. The spec and prose reviewers
   check it. When the branch already has a PR, use that PR's body.
 - **The code rules:** the section "Write code a reader understands on the
-  first read" in the common rules, `rules/common.md`. Then every file in the
-  repo that says how code is written, such as `CLAUDE.md`, `AGENTS.md`,
+  first read" of the global instructions, pasted into the brief. Then every
+  file in the repo that says how code is written, such as `CLAUDE.md`, `AGENTS.md`,
   `CODING_STANDARDS.md`, `CONTRIBUTING.md`, and the lint config. A documented
   standard beats the lenses in the code reviewers' brief.
 - **The writing rules:** the section "Write so I understand on the first
-  read" in the common rules, and the repo's glossary where there is one.
+  read" of the global instructions, pasted into the brief, and the repo's
+  glossary where there is one.
 - **The prose:** every comment, test name and Markdown line the diff adds,
   plus the PR body and the ticket bodies the branch will close.
 - **The checks:** the commands the repo uses to verify a change (its README,
@@ -73,14 +78,16 @@ Each is a sub-agent with its own context, so none sees another's findings.
 Run no more than three at once: start the code and spec reviewers first, and
 the prose reviewer as soon as one of them reports.
 
-Who reviews depends on the change:
+Who reviews depends on the change. The first row that matches wins. Docs
+are files people read about the project, such as a README; a repo whose
+Markdown is its product, such as a skills repo, says so in its standards.
 
 | Change | Code reviewers | Spec | Prose |
 |---|---|---|---|
-| First review of the branch, or any larger change | 2 | yes | yes |
+| Wording only: string or content files, plus the files generated from them | 1, checking that each generated file matches its source and no file still holds the old wording | no | yes |
 | Docs only: renames or edits to docs | 1 | yes | yes |
 | Small follow-up fix after an earlier review: under about 50 changed lines | 1 | yes | yes |
-| Wording only: string or content files, plus the files generated from them | 1, checking that each generated file matches its source and no file still holds the old wording | no | yes |
+| First review of the branch, or any larger change | 2 | yes | yes |
 
 With one code reviewer, each of its findings is decided as found by one
 reviewer.
@@ -100,8 +107,9 @@ the code rules from step 2, and this brief:
 > 1. Code smells: Mysterious Name, Duplicated Code, Feature Envy, Data Clumps,
 >    Primitive Obsession, Repeated Switches, Shotgun Surgery, Divergent Change,
 >    Speculative Generality, Message Chains, Middle Man, Refused Bequest.
-> 2. Clean code: test values that stand for real things copied from the repo
->    or a real run; where code moved, each doc comment still describes the
+> 2. Clean code: names that say what a value means, not what it looks like;
+>    test values that stand for real things copied from the repo or a real
+>    run; where code moved, each doc comment still describes the
 >    declaration directly under it.
 > 3. Redundancy: duplicated logic, dead code, a second way to do what the
 >    repo already does.
@@ -133,8 +141,9 @@ glossary, and this brief:
 > the conversation behind it. Report every place you would have to stop and
 > ask, and every place the writing rules you were given are broken. That
 > includes a word the text never explains, such as a project name, a code
-> name or a coined shorthand, and a word the glossary retires or defines
-> differently. For each, quote the text, give the file and line (or "PR
+> name or a coined shorthand; a word the glossary retires or defines
+> differently; and a claim of a change that never says what was true
+> before. For each, quote the text, give the file and line (or "PR
 > body", "ticket #N"), say what a reader would not understand, and give the
 > rewrite. Under 500 words.
 
@@ -142,8 +151,8 @@ glossary, and this brief:
 
 A finding is not true because a reviewer wrote it; the code decides.
 
-1. Pair up findings from the two code reviewers that name the same place and
-   the same problem.
+1. With two code reviewers, pair up their findings that name the same place
+   and the same problem.
 2. **Both found it:** confirmed, unless reading the code shows otherwise.
 3. **Only one found it, or they disagree:** open the code and decide. Keep or
    reject it, with a one-line reason.
@@ -162,9 +171,7 @@ A finding is not true because a reviewer wrote it; the code decides.
   of visible changes has a capture the user has been shown. Capture each
   missing one before recording the review.
 - Commit the fixes.
-- Rewrite the PR body as a whole, so it says what the review changed. For a
-  new PR, pass the file to `gh pr create --body-file`. For an open PR, pass
-  it to `gh pr edit --body-file`.
+- Rewrite the PR body file as a whole, so it says what the review changed.
 
 ## 6. Record the review
 
@@ -187,7 +194,12 @@ before the shell command runs, so record the review in one call, then run the
 blocked command in the next. A commit made after the review needs this skill
 again, for what it added.
 
-## 7. Report
+## 7. Publish
+
+- A new PR: `gh pr create --body-file <file>`.
+- An open PR: push the branch, then `gh pr edit --body-file <file>`.
+
+## 8. Report
 
 Under these headings, short:
 - **Fixed:** each confirmed finding, marked "both reviewers" or "one, checked".

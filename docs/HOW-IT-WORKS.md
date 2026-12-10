@@ -43,7 +43,7 @@ if it wrote the code in the same chat.
 
 The rest aren't task skills. They load when they're needed, inside the others or on their own.
 
-`debug`, `failing-test-first` and `rework` can match your request directly — "debug this", "fix this bug", "the spec
+`debug`, `failing-test-first` and `rework` can match your request directly — "debug this", a bug fix, "the spec
 changed", "this needs rewriting". `why-this-exists` can't: it fires part-way through other work, the moment
 something is about to be removed, and nothing in your original request predicts that. So each of them carries an
 explicit trigger in the rules and the task skills rather than relying on the description matching — the ones that

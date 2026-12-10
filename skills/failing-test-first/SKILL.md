@@ -1,29 +1,30 @@
 ---
 name: failing-test-first
-description: "Bug fixes: write the test that fails on the bug before the fix, and every regression test. For new features, use tdd. To find the cause after two failed fixes, use debug."
+description: "Bug fixes: write a test that fails on the bug, then fix it. The test stays to catch the bug if it returns. For new features, use tdd. To find the cause after two failed fixes, use debug."
 ---
 
 # Write the failing test first
 
 For a bug, the failing test is the reproduction. Until a test fails on the
-bug, the cause is a guess, and a fix has no proof it did anything. The test
-then stays as the guard against the bug coming back.
+bug, the cause is a guess. A fix without that test has no proof it did
+anything. The test then stays, to catch the bug if it comes back.
 
-`tdd` holds the red-then-green loop and what makes a good test. This skill
-adds what a bug fix needs on top of it.
+Load `tdd` first: it holds the red-then-green loop and what makes a good
+test. This skill adds what a bug fix needs on top of it.
 
 ## Write the test from the symptom
 
-Use the inputs from the report, and assert the result the user expected.
-Write it from the symptom, never from a theory about the cause or from what
-the code does now.
-
-Show the failing output and the passing output. When `debug` handed over the
-bug, put both into its ledger.
+- Use the inputs from the report, and assert the result the user expected.
+  Write it from the symptom, never from a theory about the cause or from
+  what the code does now.
+- Show the failing output and the passing output. When `debug` handed over
+  the bug, put both into its ledger, the `debug.md` file it keeps. In the
+  task flow, put them into `progress.md`.
+- After the fix, run the whole test suite.
 
 ## Tell a real red from a false one
 
-Read the failure message, not only the colour.
+Read the failure message, not just whether the test is red.
 
 **False reds:** the test failed but proves nothing.
 
@@ -42,7 +43,6 @@ like `Cannot find module` means the test is broken.
 
 - The test never ran: `npm test -- wrong/path` prints `0 tests` and exits 0.
 - An async assertion isn't awaited, so the test ends before it runs.
-- The assertion checks that a mock was called, not what the code did.
 - The test asserts what the code does now, because it was written from the
   code instead of the symptom.
 
@@ -60,7 +60,7 @@ Stop, and leave the test as it is. One of these is true:
 - **The bug is already fixed,** by someone else or by a dependency update.
 
 Name the likeliest one and the next check. Never edit the assertion until it
-goes red: a test edited until it fails proves nothing about the bug.
+goes red. A test edited until it fails proves nothing about the bug.
 
 ## Name the test after the behaviour
 

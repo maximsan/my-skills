@@ -66,7 +66,8 @@ record what it found in `progress.md`.
 Write code that looks like the code around it — same naming, same error handling, same amount of commenting. When
 copying a pattern from somewhere, say where. **On a step that creates a file, use the `create` skill.**
 
-**On a step that starts with a failing test**, use the `failing-test-first` skill.
+**On a step that starts with a failing test**, use the `failing-test-first` skill for a bug, and `tdd` for new
+logic.
 
 The Backlog list goes at the bottom of `plan.md`, under `## Backlog`.
 

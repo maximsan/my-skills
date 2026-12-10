@@ -91,7 +91,7 @@ Copy the model's structure. Then run two checks, one in each direction:
 - **Anything the model has that the new file leaves out is a deletion.** Name it and say why.
 - **Anything in the new file the model doesn't have needs a reason** from the task. Otherwise it's an invention.
 
-**If the new code has logic with statable inputs and outputs**, `failing-test-first` comes before this step, and
+**If the new code has logic with statable inputs and outputs**, `tdd` comes before this step, and
 `write-tests` covers what goes inside the test.
 
 ## Step 5 — Deviations

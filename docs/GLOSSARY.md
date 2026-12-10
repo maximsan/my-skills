@@ -76,7 +76,7 @@ style" becomes something you can check rather than something Claude can claim.
 it, or Claude can pick it itself based on its description.
 
 **trigger phrase** — a quoted phrase in a skill's description that tells Claude when to load the skill, e.g.
-"fix this bug" in `failing-test-first`. One phrase per case the skill covers.
+"debug this" in `debug`. One phrase per case the skill covers.
 
 **shared skill file** — a file in `prompts\skills\shared\` that two or more skills read, e.g. `leftovers.md`. No skill
 owns it.

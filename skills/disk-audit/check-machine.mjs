@@ -11,7 +11,7 @@ import { statfsSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { parseArgs } from "node:util";
 
-import { exitCodeOf, runsAsScript } from "./shared.mjs";
+import { runsAsScript } from "./runs-as-script.mjs";
 
 export const GIGABYTE = 1024 ** 3;
 
@@ -121,8 +121,11 @@ export function main(argv) {
   return diskIsShort(machine) ? 1 : 0;
 }
 
-const [, , ...scriptArgs] = process.argv;
-
 if (runsAsScript(import.meta.url)) {
-  process.exitCode = exitCodeOf(() => main(scriptArgs));
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
 }

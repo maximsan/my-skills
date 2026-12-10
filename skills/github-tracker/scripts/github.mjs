@@ -2,16 +2,28 @@
  * What the tracker scripts share: one call to `gh`, and the shapes of an
  * issue and a pull request as it prints them.
  */
-import { outputOf } from "./shared.mjs";
+import { execFileSync } from "node:child_process";
+
+/**
+ * Room for a whole tracker's bodies in one listing; Node's default of one
+ * megabyte stopped `gh` at a few hundred issues.
+ */
+const WHOLE_TRACKER_BYTES = 256 * 1024 * 1024;
 
 /**
  * Runs `gh` with `args`, which must ask for `--json`, and returns what it
- * printed, decoded.
+ * printed, decoded. A failing `gh` throws, with its own message.
  * @param {string[]} args the `gh` arguments, such as `["issue", "list", "--json", ISSUE_FIELDS]`
  * @returns {unknown} the decoded JSON, not yet checked for shape
  */
 export function github(args) {
-  return JSON.parse(outputOf("gh", args));
+  const printed = execFileSync("gh", args, {
+    encoding: "utf8",
+    maxBuffer: WHOLE_TRACKER_BYTES,
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+
+  return JSON.parse(printed);
 }
 
 /**

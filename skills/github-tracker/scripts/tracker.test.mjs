@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { WHOLE_TRACKER, issueFrom, namesTicket, rows } from "./github.mjs";
-import { issueLine, issuesMentioning } from "./tracker-find.mjs";
-import { pullsNaming } from "./tracker-pickup.mjs";
+import { issueLine, issuesMentioning, main, pullsNaming } from "./tracker.mjs";
 
 // Real rows of the BrewPath tracker, as read on 24 October 2026.
 const checks = {
@@ -38,7 +37,7 @@ const restoredMerge = {
   body: "#680 was merged at 18:51 UTC on 26 Sep.",
 };
 
-describe("tracker-find", () => {
+describe("tracker find", () => {
   test("an issue is found by a word in its title or body, in any case", () => {
     assert.deepEqual(issuesMentioning("SHEET", [checks, languageSheet]), [languageSheet]);
     assert.deepEqual(issuesMentioning("by hand", [checks, languageSheet]), [checks]);
@@ -49,7 +48,7 @@ describe("tracker-find", () => {
   });
 });
 
-describe("tracker-pickup", () => {
+describe("tracker pickup", () => {
   test("a pull request names a ticket in its body, branch or title", () => {
     assert.deepEqual(pullsNaming(841, [languageFix, restoredMerge]), [languageFix]);
     assert.deepEqual(pullsNaming(680, [languageFix, restoredMerge]), [restoredMerge]);
@@ -60,6 +59,14 @@ describe("tracker-pickup", () => {
     assert.equal(namesTicket(restoredMerge.title, 680), true);
     assert.equal(namesTicket(restoredMerge.branch, 68), false);
     assert.equal(namesTicket(languageFix.branch, 841), false);
+  });
+});
+
+describe("tracker usage", () => {
+  test("a lookup it doesn't know, a missing argument or an extra one stops with the usage", () => {
+    for (const argv of [[], ["find"], ["find", "sheet", "extra"], ["pickup", "sheet"], ["close", "846"]]) {
+      assert.throws(() => main(argv), /^Error: Usage: node tracker\.mjs find <word> \| pickup <number>$/);
+    }
   });
 });
 

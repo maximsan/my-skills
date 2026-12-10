@@ -71,7 +71,7 @@ describe("tracker pickup", () => {
 });
 
 describe("tracker usage", () => {
-  test("an unknown lookup, a ticket number with other characters, or a missing or extra argument stops", () => {
+  test("an unknown lookup, a number with other characters, or a missing or extra argument gets the usage line", () => {
     const refused = [
       [],
       ["find"],

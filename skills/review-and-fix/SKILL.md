@@ -44,12 +44,14 @@ and tells the user so.
   now, following the `pr-description` skill. The spec and prose reviewers
   check it. When the branch already has a PR, use that PR's body.
 - **The code rules:** the section "Write code a reader understands on the
-  first read" of the global instructions, pasted into the brief. Then every
+  first read" of the global instructions you have loaded, pasted into the
+  brief. Then every
   file in the repo that says how code is written, such as `CLAUDE.md`, `AGENTS.md`,
   `CODING_STANDARDS.md`, `CONTRIBUTING.md`, and the lint config. A documented
-  standard beats the lenses in the code reviewers' brief.
+  standard beats the five lenses in the code reviewers' brief, in step 3.
 - **The writing rules:** the section "Write so I understand on the first
-  read" of the global instructions, pasted into the brief, and the repo's
+  read" of the global instructions you have loaded, pasted into the brief,
+  and the repo's
   glossary where there is one.
 - **The prose:** every comment, test name and Markdown line the diff adds,
   plus the PR body and the ticket bodies the branch will close.
@@ -89,8 +91,8 @@ Markdown is its product, such as a skills repo, says so in its standards.
 | Small follow-up fix after an earlier review: under about 50 changed lines | 1 | yes | yes |
 | First review of the branch, or any larger change | 2 | yes | yes |
 
-With one code reviewer, each of its findings is decided as found by one
-reviewer.
+With one code reviewer, decide each finding as in step 4, item 3: open the
+code, then keep or reject it with a one-line reason.
 
 Every reviewer's prompt ends with this line, because a reviewer that ran the
 tests with `GIT_DIR` set once wrote commits into the branch under review:

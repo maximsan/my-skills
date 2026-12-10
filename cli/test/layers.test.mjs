@@ -141,8 +141,8 @@ test("every export has a doc comment that says what it is in words, not only its
   assert.deepEqual(undocumented, []);
 });
 
-// Each skill folder is linked on its own, so a skill can't import another skill's file. The skills with scripts each
-// keep a copy of runs-as-script.mjs, and the copies must stay the same.
+// Setup links each skill folder into ~/.agents/skills/ by itself, so one skill's script can't import a file from
+// another skill. The skills with scripts each keep a copy of runs-as-script.mjs, and the copies must stay the same.
 test("every skill's runs-as-script.mjs is the same file", () => {
   const skills = join(REAL_REPO_ROOT, "skills");
   const copies = readdirSync(skills)

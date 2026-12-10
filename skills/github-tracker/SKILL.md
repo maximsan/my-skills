@@ -1,6 +1,6 @@
 ---
 name: github-tracker
-description: "GitHub issues: before creating an issue, before the first edit on a ticket, when writing or ticking acceptance criteria, when linking a sub-issue, or when rewriting an issue body."
+description: "GitHub issues: before creating an issue, before the first edit on one, when writing or ticking acceptance criteria, when linking a sub-issue, or when rewriting an issue body."
 ---
 
 # GitHub tracker
@@ -13,43 +13,44 @@ Run them inside the repo's checkout. Each needs `gh`, signed in.
   `node ~/.agents/skills/github-tracker/tracker.mjs find <word>`.
   It lists every issue, open or closed, whose title or body mentions the
   word, newest first.
-- **Before the first edit on a ticket,** check nobody else has it:
+- **Before the first edit on an issue,** check nobody else has it:
   `node ~/.agents/skills/github-tracker/tracker.mjs pickup <number>`.
-  It prints the ticket's state, assignee and labels, and the open pull
+  It prints the issue's state, assignee and labels, and the open pull
   requests that name it.
 
 Both stop with a message when a listing reaches 1,000 rows, because `gh`
 cuts a longer list without saying so.
 
-## Few, larger tickets
+## Few, larger issues
 
-Before opening a ticket, name the open ticket for that area and ask whether
-the new work belongs in it. One ticket per area; a ticket may carry sections.
-Fewer means not adding tickets, not merging every existing one.
+Before opening an issue, name the open issue for that area and ask whether
+the new work belongs in it. Keep one issue per area; an issue may carry
+sections. Open fewer new issues, and leave the existing ones as they are.
 
 ## Acceptance criteria
 
-- Two to four per ticket. More means the ticket is too big.
-- Each one is confirmed by a test or by one look at the running app. "Tapping
-  a locked row opens the paywall" is confirmable; "the layout holds at large
-  text sizes" is not, so it goes in the description.
+- Two to four per issue. More means the issue is too big.
+- Each one is confirmed by a test or by one look at the running app.
+- Confirmable: "Tapping a locked row opens the paywall".
+- Not confirmable: "The layout holds at large text sizes". A quality goal
+  like this goes in the description.
 - A criterion that really matters becomes a test in the PR.
-- Write them from the ticket's requirements, never from what was built.
-  Before ticking, check each requirement of the ticket against the code. An
-  unmet requirement is a finding and a new ticket, never a criterion reworded
-  to fit.
-- Leave the criteria of older tickets as they are.
+- Write them from the issue's requirements, never from what was built.
+  Before ticking, check each requirement against the code. An unmet
+  requirement becomes a finding and a new issue. Never reword a criterion to
+  fit.
+- Leave the criteria of older issues as they are.
 
 ## Ticking
 
 - When the work is done, tick each box it meets, in the PR body and in the
-  ticket, with what confirmed it: a test name or a command.
+  issue, with what confirmed it: a test name or a command.
 - Leave a box unticked only when it is unmet, and say why on the same line.
-- Closing a ticket ticks nothing in another issue. When a tracking issue
-  lists the ticket, tick its box when that issue says to, such as on merge.
-  Without such a rule, tick it in the same turn the PR merges.
-- A box that covers several tickets is ticked when all of them are done.
-  Leave it unticked and say so; split another issue's line only when asked.
+- A tracking issue lists other issues as checkboxes. Closing an issue ticks
+  nothing there. Tick its box when the tracking issue's own rule says to,
+  such as on merge. Without a rule, tick it in the same turn the PR merges.
+- A box that covers several issues stays unticked until all of them are
+  done. Note on that line which are left. Split the line only when asked.
 
 ## Writing to the tracker
 
@@ -60,4 +61,4 @@ Fewer means not adding tickets, not merging every existing one.
 - Link a sub-issue with `gh issue create --parent <parent>` or
   `gh issue edit <parent> --add-sub-issue <child>`. Through the API, send the
   child's database id, from `gh api repos/<owner>/<repo>/issues/<child> --jq .id`,
-  with `-F`: `-f` sends text, and the API answers 422.
+  with `-F`. `-f` sends the id as text, and GitHub rejects it with error 422.

@@ -1,8 +1,9 @@
 /**
  * Starts a script's `main` when Node was started with that script, and not
- * when a test imports it. Each skill folder is linked on its own, so each
- * skill with scripts keeps an identical copy of this file; a test checks the
- * copies match.
+ * when a test imports it. Setup links each skill folder into
+ * `~/.agents/skills/` by itself, so one skill's script can't import a file
+ * from another skill. Each skill with scripts keeps an identical copy of this
+ * file, and a test checks the copies match.
  */
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";

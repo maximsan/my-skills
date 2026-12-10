@@ -6,6 +6,7 @@
   lookups.
 - New:
   - The two tracker lookups are one `tracker` script with `find` and `pickup`, in a new `github-tracker` skill. It
-    runs from the linked skill folder, so no repo keeps a copy.
+    runs from the skill's folder in `~/.agents/skills/`, so no repo keeps a copy.
   - The free-disk and load check moves into `disk-audit`, until devkit takes it over as a command.
-  - The generated-files check is dropped. Only BrewPath commits generated files, and it keeps its own check.
+  - The generated-files check is dropped. Only BrewPath, the owner's coffee app, commits generated files, and it
+    keeps its own check.

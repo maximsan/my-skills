@@ -85,11 +85,3 @@ and keep per-project notes instead. A shared file that's mostly exceptions is wo
 
 These files only work while they stay uncommitted. An `@` pointing at your folders finds nothing on anyone else's
 machine — if one ever gets committed, paste the full text in first.
-
-## The Claude Code version to build for
-
-Everything here must work on Claude Code 2.1.39: the version on a managed Windows environment, with its updates turned off. Before
-using a Claude Code feature, such as a settings field, a hook option or a skill variable, find the version that added
-it in the [Claude Code changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md). Newer than 2.1.39
-means it doesn't exist there. Two that bit: a hook's `args` field, which 2.1.39 drops from `settings.json`, and
-`${CLAUDE_SKILL_DIR}`, added in 2.1.69.

@@ -20,8 +20,9 @@ Jump to:
 
 **shared set** — the instructions, skills, hooks and tooling, which are reused by every project.
 
-**w365 workflow** — the ticket-folder way of working on the Windows work machine (investigate, plan, implement,
-review, learn). It is not used on the Macs yet.
+**task flow** — the optional way of working with one task folder per ticket, filled by the five `task-` skills in
+order: investigate, plan, implement, review, learn. It is off on the Macs.
+_Avoid_: w365 workflow, ticket-folder workflow.
 
 **agent-wide item** — a part of the shared set that every agent reads on its own, so a project needs no change. For
 example: the instructions, skills and agent hooks.

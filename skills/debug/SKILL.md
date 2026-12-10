@@ -1,29 +1,32 @@
 ---
 name: debug
-description: "Debugging: \"debug this\", after two failed fixes, a failure or slowdown with no known cause, or before adding a guard for a case nobody can explain. Finds the cause with evidence kept in a ledger. For the regression test once the cause is known, use failing-test-first."
+description: "Debugging: something is broken, failing or slow with no known cause, \"debug this\", \"diagnose\", \"why does this happen\", after two failed fixes, or before adding a guard for a case nobody can explain. Finds the cause with evidence kept in a ledger. For the regression test once the cause is known, use failing-test-first."
 ---
 
 # Debug
 
-Find the cause with evidence. The fix comes after, and it is small.
+Find the cause with evidence before changing any code.
 
-Parts of this skill are adapted from Matt Pocock's `diagnosing-bugs`, under
-the MIT licence.
+Parts of this skill are adapted from Matt Pocock's `diagnosing-bugs`
+(Copyright (c) 2026 Matt Pocock, [MIT licence](https://github.com/mattpocock/skills/blob/main/LICENSE)).
 
 ## The ledger
 
-The ledger is one file that holds what each check proved, so nothing is lost
-between replies. It lives in the repo's git folder, so git never commits it
-and each worktree has its own:
+The ledger is one file, `debug.md`, that holds what each check proved, so
+nothing is lost between replies. Its folder, called `<ledger>` below:
 
-```
-<git dir>/debug/<short-name>/debug.md   the ledger: short, re-read every reply
-<git dir>/debug/<short-name>/logs/      raw output, one file per run
-```
+- On the Macs: `<git dir>/debug/<short-name>/`, where `git rev-parse --absolute-git-dir`
+  prints `<git dir>`. Git never commits it, and each worktree has its own.
+  Ask the user for the short name when the bug has no ticket.
+- In the task flow: the task folder, as `rules/workflows/task-flow.md` says.
 
-Find `<git dir>` with `git rev-parse --absolute-git-dir`. Ask the user for
-the short name when the bug has no ticket. When `debug.md` already exists,
-carry on from its `Next:` line instead of starting a second ledger.
+Raw output goes into `<ledger>/logs/`, one file per run. When `debug.md`
+already exists, carry on from its `Next:` line instead of starting a second
+ledger. Removing a worktree deletes its ledger, so the cause must already be
+in the commit or PR message by then.
+
+Number each possible cause H1, H2… and each check C1, C2…. An established
+fact is one the ledger backs with `file:line` or a check id.
 
 **Before every reply while debugging, re-read the ledger,** even for a
 question that seems unrelated. Open the reply with one status line from it:
@@ -32,36 +35,44 @@ question that seems unrelated. Open the reply with one status line from it:
 Ledger: H1 ruled out (C1) · H2 confirmed (C3) · H3 open · next: C4
 ```
 
-Answer from what the ledger has established. Overturn an established fact
-only with a check, and then mark every conclusion that rested on it.
+Answer from the established facts. Overturn one only with a check, and then
+mark every conclusion that rested on it.
 
 **Hide secrets** in everything you show or write: put `<REDACTED>` in their
-place.
+place. Build checks that read secrets from environment variables.
 
 ## 1. Build a check that fails on this bug
 
 Write the symptom into the ledger first: the exact error, or the wrong output
-beside the expected one, plus the branch, commit and anything else that could
-make this run differ.
+beside the expected one. Add the branch, the commit and anything else that
+could make this run differ.
 
-Then build one command that goes red on this exact bug: a failing test, a
-`curl` against a dev server, a CLI run diffed against a known-good output, a
-browser script, or a replay of a captured request. Run it and show its
-output.
+Then build one command that goes red on this bug: a failing test, a `curl`
+against a dev server, a CLI run diffed against a known-good output, a
+browser script, or a replay of a captured request.
 
-- Make it faster and steadier once it works: narrower scope, pinned time,
-  seeded randomness.
-- For a bug that shows only sometimes, raise how often it happens until it
-  can be studied: loop the trigger, add load, narrow the timing.
+- Make it faster and steadier: a narrower scope, pinned time, seeded
+  randomness.
+- For a bug that shows only sometimes, raise how often it happens: loop the
+  trigger, add load, narrow the timing.
 - When no such check can be built, stop. Say what you tried, and ask the
-  user for an environment that shows the bug or a captured artifact.
+  user for an environment that shows the bug, or a saved log, request or
+  screenshot.
 
 **When it fails in one place and works in another,** such as CI against your
-machine, list what is the same and what differs, read the code of whatever
-waits or races, and build the smallest experiment that makes it fail where it
-"never" does. A timeout or retry is a named stopgap, never the fix.
+machine, stop after the first timeout or retry and instead:
+
+- list what is the same and what differs;
+- read the code of whatever waits or races;
+- build the smallest experiment that fails where it "never" does.
+
+Fix the wait or race itself. Label any timeout added meanwhile as a stopgap.
 
 Shrink the reproduction until removing any one part makes the check pass.
+
+**Done when** one command you ran shows the user's exact symptom, gives the
+same result every run or at a steady high rate, runs in seconds, and needs no
+person to click. Write no possible causes before then.
 
 ## 2. Possible causes before checks
 
@@ -73,8 +84,9 @@ H2  retry fires before the token refresh resolves
     predicts: two POSTs in the log, the second before "refresh done"
 ```
 
-A cause that predicts nothing observable can't be tested: sharpen it or drop
-it. Show the list to the user before checking; they may rule one out at once.
+A cause that predicts nothing you can observe can't be tested: sharpen it or
+drop it. Show the list to the user, then start the first check without
+waiting. Re-rank when the user answers.
 
 ## 3. One check at a time
 
@@ -87,41 +99,70 @@ C3  log request order in apiClient.post() and refreshToken()
 ```
 
 A result that matches no prediction means the picture of the code is wrong:
-say so and go back to step 2. Change one thing per run.
+say so, and go back to step 2. Change one thing per run.
 
 **Prefer a debugger to logs.** When you log:
 
-- Tag every line, such as `[DBG C3]`, so one `grep` finds and removes them.
-- Log values at the boundaries of the suspect code, with an order key when
-  sequence matters.
-- Write each run to its own file in `logs/`.
+- Tag every line, such as `[DBG C3]`, so one search finds and removes them.
+- Log values at the boundaries of the suspect code. Add a timestamp or a
+  counter when the order matters.
+- Write each run to its own file:
+  `npm test -- src/auth > <ledger>/logs/03-order.log 2>&1`.
 
 **For a slowdown,** measure a baseline first, then bisect.
 
 ## 4. Believe a log only when it is from this run
 
-1. **Did the code run?** Count the tags: `grep -c "\[DBG C3\]" logs/03.log`.
-   Zero hits is a finding: the path never ran, or the build is stale.
-2. **Is it this run?** Check timestamps and that the build is fresh.
-3. **Does an absence mean anything?** Only when the line before it appeared.
+1. **Did the code run?** Count the tags:
+   `grep -c "\[DBG C3\]" <ledger>/logs/03-order.log`. Zero hits is a
+   finding: the path never ran, or the build is stale.
+2. **Is it this run?** Check the timestamps and that the build is fresh.
+3. **Does a missing line mean anything?** Only when the log line that should
+   come just before it appeared.
 
-Quote into the ledger only the lines that decide the check, usually under
-ten, with the filter command that produced them.
+Read a log through a filter, such as
+`grep -n "\[DBG C3\]\|Error" <ledger>/logs/03-order.log | head -40`. Quote
+into the ledger only the lines that decide the check, usually under ten, with
+the filter command.
 
 ## 5. Update the ledger after every check
 
 - The result, with the quoted lines and the filter command.
 - Each cause marked `open`, `ruled out` or `confirmed`, with the check that
   decided it. A ruled-out cause shrinks to one line.
-- Anything now established, with its evidence: `file:line` or a check id.
+- Each new established fact, with its evidence.
 - `Next:` the next check, or the fix.
+
+```markdown
+# Debug: <symptom in one line>
+
+Symptom: <pasted error or wrong output> · expected: <what should happen>
+Check: <the step 1 command>   Env: <branch @ commit, anything else>
+
+## Established
+- 401 triggers exactly one refresh: src/auth/refresh.ts:22, C2
+
+## Causes
+| id | cause | predicts | status |
+|---|---|---|---|
+| H1 | stale mock | error goes away with the real client | ruled out, C1 |
+| H2 | retry before refresh resolves | POST, POST, refresh done | confirmed, C3 |
+
+## Checks
+### C3: request order
+If H2: POST, POST, refresh done · if not: POST, refresh done, POST
+Filter: grep -n "\[DBG C3\]" <ledger>/logs/03-order.log
+Result: H2 confirmed. 3 tags, all from this run.
+
+Next: failing test for the retry order, then remove the [DBG] logs
+```
 
 ## 6. When nothing narrows
 
 After three checks in a row that rule nothing out, change approach:
 
 - **Doubt the weakest established fact.** One of them is probably an
-  assumption with a citation.
+  assumption that only looks proven.
 - **Bisect:** `git bisect` from a version that works, or halve the input
   until the symptom goes.
 - **Ask for what is out of reach,** such as production logs or real data.
@@ -133,10 +174,13 @@ A cause is confirmed when it explains every observation in the ledger and
 points to a line, such as `src/auth/useLogin.ts:48`. Then:
 
 1. Load `failing-test-first` for the regression test. The ledger's check and
-   the shrunk reproduction are its inputs.
-2. Remove every tagged log, and show `grep -rn "\[DBG " src/` printing
-   nothing.
-3. Write the confirmed cause into the commit or PR message.
+   the shrunk reproduction are its inputs. When no test can reach the bug
+   the way real callers do, write that down as a finding.
+2. After the fix, run the step 1 command on the original, unshrunk case, and
+   show it passing.
+3. Remove every tagged log and throwaway harness. Show
+   `git grep -n --untracked "\[DBG "` printing nothing.
+4. Write the confirmed cause into the commit or PR message.
 
 ## Report
 
@@ -155,6 +199,6 @@ When the cause is confirmed, or the search stops:
 ## Still open
 <anything unexplained; "None" only when every observation fits>
 
-## Cleanup
-<the grep for [DBG and its output>
+## Checked
+<the step 1 command passing on the original case, and the grep for [DBG with its output>
 ```

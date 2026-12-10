@@ -1,6 +1,6 @@
 ---
 name: why-this-exists
-description: "Removing code: before deleting or rewriting code or a comment this task didn't write, when asked \"can I remove this\", or when a reviewed diff does either. Finds out first why the code or comment exists: Chesterton's fence."
+description: "Removing code: before deleting or rewriting code or a comment this task didn't write, when asked \"can I remove this\", or when a reviewed diff does either. Finds out why the code or comment exists before it goes."
 ---
 
 # Why does this code exist?
@@ -10,21 +10,24 @@ and moved on. Delete it and the bug comes back, usually silently and usually
 not on the machine used for testing. Treat such code as Chesterton's fence:
 find out why it was put up before taking it down.
 
-**First, check whose code it is.** Compare the diff with the base commit. A
-block that shows as an addition was written in this task, so its reason is
-known: when the approach has changed, delete it without the steps below.
-They are for code that was already in the repo.
+**First, check whose code it is:** compare the diff with the base commit.
+
+- A block that shows as an addition was written in this task. When the
+  approach has changed, delete it.
+- The steps below are for code that was already in the repo.
 
 Work down the steps, and stop at the first that gives the answer.
 
 ## 1. Does a test cover it?
 
-Comment the block out, run the tests, then restore the block exactly as it
-was. This is the cheapest check and the most reliable, whatever the history
-looks like.
+Find every caller of the block. Then comment the block out, run the tests,
+and restore it: `git diff -- <file>` then shows none of this step's edits.
+This is the cheapest check and the most reliable, whatever the history looks
+like.
 
-When a test fails, read what it asserts: that assertion is the reason the
-code exists.
+When a test's assertion fails, read what it asserts: that assertion is the
+reason the code exists. A build or lint error, such as an unused import, is
+not a covering test.
 
 When nothing fails, the risk is higher, not lower: nothing will flag the
 behaviour when it breaks. Go on to step 2.
@@ -41,13 +44,13 @@ That is almost always a response to a real incident. So are a magic number,
 a named exception for one case, a retry count, a timeout that isn't a round
 number, and an `if` that excludes one value. Read any nearby comment, and the
 function's other branches: a lone special case among general ones is a
-patch.
+patch. Step 2 only flags a patch; go on to step 3 for its reason.
 
 ## 3. What does the history say?
 
 ```
 git log -L 34,48:src/auth/useLogin.ts   history of just those lines
-git log -S'attempt === 0' --oneline     the commit that added that string, even after a move or rename
+git log -S'attempt === 0' --oneline     every commit that added or removed that string; the oldest is where it arrived
 git show <sha>                          the full message; --oneline hides the body
 ```
 
@@ -65,9 +68,9 @@ Signs the code is load-bearing:
 ## 4. When the trail ends in a squashed commit
 
 A squashed commit usually keeps the original messages in its body and names
-the pull request in its subject. `git show <sha>` prints both. Then
-`gh pr view <number>` shows the PR's description and discussion, where the
-reason is often written.
+the pull request in its subject. `git show <sha>` prints both. When `gh` is
+installed, `gh pr view <number>` shows the PR's description and discussion,
+where the reason is often written.
 
 When none of that answers it, the reason is unknown, not absent.
 

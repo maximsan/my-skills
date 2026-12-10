@@ -5,9 +5,9 @@ description: "Tests for working code: \"write tests\", or raising coverage for c
 
 # Writing tests
 
-For code that already works and has no tests. The `tdd` skill's `tests.md`
-and `mocking.md` say what a good test and a good mock are; this skill adds
-what they lack.
+This skill covers what goes inside a test, whichever skill orders the work.
+The `tdd` skill's `tests.md` and `mocking.md` say what a good test and a good
+mock are; this skill adds what they lack.
 
 ## 1. Name the model test file
 
@@ -16,9 +16,17 @@ Model: <path to the nearest existing test file>
 ```
 
 Take from it where the file lives and its name, how setup is shared, where
-the mocks live, and how tests are worded. The model decides the runner and
-the libraries. In a React project, load the React skill for its examples;
-where they disagree with the model, ask the user which to follow.
+the mocks live, and how tests are worded. The model file decides the runner
+and the libraries. With no test file in the repo yet, recommend a runner and
+ask the user.
+
+Find the command that runs one test file in the repo's `CLAUDE.md`,
+`AGENTS.md` or `package.json`. Before writing a mock handler or a test data
+factory, search for an existing one, and name the file the search found.
+
+In a React project with a React skill installed, load it for its examples.
+Where they disagree with the model file, show both, recommend one, and ask
+the user.
 
 ## 2. Fill the behaviour table
 
@@ -27,11 +35,16 @@ Read the source, then fill this before any test code:
 | Behaviour | Input | What the user sees or the caller gets | Covered? |
 |---|---|---|---|
 
-List every branch that changes the last-but-one column. The last column is
-the point: "not covered: layout only" is a decision, and a behaviour missing
-from the table is a gap nobody sees.
+List every branch that changes what the user sees or the caller gets,
+including the edges the code handles: empty, `null`, an error response,
+called twice, loading. The *Covered?* column matters most: "not covered:
+layout only" is a decision, and a behaviour missing from the table is a gap
+nobody sees.
 
 ## What not to test
+
+Test only the rows of the behaviour table. These look like behaviour but
+aren't:
 
 - **Styling and classes.** They change for reasons that aren't bugs.
 - **That a library works.** Its maintainers test it.
@@ -44,10 +57,11 @@ from the table is a gap nobody sees.
 ## Finding elements
 
 In any UI test, find an element by role, then label, then text, then test id.
-A test id needs a one-line reason why nothing the user sees would do. A test
-that finds a button by role fails when the button stops being reachable,
-which is a real bug; one that finds it by class fails when a class is
-renamed.
+A test id needs a one-line reason why nothing the user sees would do.
+
+- Find a button by role, and the test fails when users can't reach it. That
+  is a real bug.
+- Find it by class, and the test fails on a rename.
 
 ## Translations
 
@@ -66,7 +80,7 @@ which is exactly the bug users see.
 ## Report
 
 ```markdown
-## Model
+## Model file
 <path>, and what was taken from it
 
 ## Behaviours covered

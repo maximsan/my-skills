@@ -49,8 +49,10 @@ Add to `task.md` under `## Changes` — don't replace the old wording:
 ```
 2026-08-12 — new: guests can check out without an account.
              was: sign-in required before the basket page.
-             source: <link, or who said it>
+             source: <link>
 ```
+
+With no link, leave the source line out.
 
 Keeping the old text is what lets a reviewer tell the plan was right for the old requirement rather than wrong for
 the new one. It also stops the same reversal being re-argued in a month.
@@ -114,7 +116,7 @@ Sort every test touching the changed area. Each action in the table becomes a pl
 | **Can't tell** | — | Report it. An ambiguous test either blocks a correct rework or waves through a broken one. |
 
 Anything that *should* now fail becomes a red-green plan step: change the assertion to the new expected behavior,
-watch it fail against the current code, then fix the code. `failing-test-first` applies when `task-implement` runs it.
+watch it fail against the current code, then fix the code. `tdd` applies when `task-implement` runs it.
 
 **A fully green suite through a real rework is a warning, not a reassurance.** Say so if that happens.
 

@@ -18,6 +18,30 @@ Jump to:
 
 **owner** — the person these rules serve.
 
+**shared set** — the instructions, skills, hooks and tooling, which are reused by every project.
+
+**task flow** — the optional way of working with one task folder per ticket, filled by the five `task-` skills in
+order: investigate, plan, implement, review, learn. It is off on the Macs.
+_Avoid_: w365 workflow, ticket-folder workflow.
+
+**agent-wide item** — a part of the shared set that every agent reads on its own, so a project needs no change. For
+example: the instructions, skills and agent hooks.
+
+**project item** — a part of the shared set that a project adds itself, as an npm package, a reusable workflow or a
+file. For example: a shared lint config.
+
+**package skill** — a skill from someone else's package, such as Matt Pocock's skills, installed as it is and never
+edited. The owner's own skills live in `skills/`.
+
+**devkit** — the owner's command-line tool, run in a folder that holds repos. It pulls every repo, deletes
+`node_modules`, frees disk space and updates npm access tokens.
+
+**agent hook** — a script an agent runs before or after one of its actions. For example: the review gate before a
+push. A git hook is a different thing. See also **hook**, below.
+
+**command policy** — a rule for whether an agent may run a command, must ask first, or never runs it. For example: ask
+before `git push`.
+
 **agent** — an AI coding tool that loads these rules, such as Claude Code, Codex, OpenCode or Cursor.
 
 **file path and line number** — e.g. `src/auth/useLogin.ts:34`. Points at one exact line in one exact file. Claude
@@ -36,7 +60,8 @@ one test. Always comes with what each possible result would mean.
 why, then what's still true, what's now wrong, and where it starts from. So a change of approach is a written decision
 with a restart point, not a drift you notice an hour later.
 
-**ledger** — `debug.md` in the task folder, kept by the `debug` skill. The symptom, each suspected cause and whether
+**ledger** — `debug.md`, kept by the `debug` skill: in the task folder in the task flow, and in
+`<git dir>/debug/<short-name>/` on the Macs. The symptom, each suspected cause and whether
 it's ruled out, and each check with the few log lines that decided it. Claude re-reads it before every reply while
 debugging, which is what stops it forgetting what it found two questions ago.
 
@@ -53,7 +78,7 @@ style" becomes something you can check rather than something Claude can claim.
 it, or Claude can pick it itself based on its description.
 
 **trigger phrase** — a quoted phrase in a skill's description that tells Claude when to load the skill, e.g.
-"fix this bug" in `failing-test-first`. One phrase per case the skill covers.
+"debug this" in `debug`. One phrase per case the skill covers.
 
 **shared skill file** — a file in `prompts\skills\shared\` that two or more skills read, e.g. `leftovers.md`. No skill
 owns it.

@@ -70,7 +70,8 @@ send you elsewhere. Fill every line; `none` is fine.
 - Fix a bug only after a failing test reproduces it: load `failing-test-first`. Show me the failing, then passing,
   output.
 - After two failed fixes, when I ask you to debug, or when you can't explain a case, load `debug` and fix the cause.
-- When no existing file fits, load `create`.
+- When no existing file fits, load `create`. Look for its model file first in the Exemplars table of
+  `docs/ai/NOTES.md`, and write each convention with no precedent as a `Learned:` line in `progress.md`.
 
 ## Out-of-scope things you notice
 

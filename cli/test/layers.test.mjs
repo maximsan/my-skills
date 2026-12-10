@@ -5,7 +5,7 @@
 // their machine, and what lets tests swap one module for a fake.
 
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { REAL_REPO_ROOT } from "./helpers.mjs";
@@ -139,4 +139,17 @@ test("every export has a doc comment that says what it is in words, not only its
   }
 
   assert.deepEqual(undocumented, []);
+});
+
+// Setup links each skill folder into ~/.agents/skills/ by itself, so one skill's script can't import a file from
+// another skill. The skills with scripts each keep a copy of runs-as-script.mjs, and the copies must stay the same.
+test("every skill's runs-as-script.mjs is the same file", () => {
+  const skills = join(REAL_REPO_ROOT, "skills");
+  const copies = readdirSync(skills)
+    .map((skill) => join(skills, skill, "runs-as-script.mjs"))
+    .filter((path) => existsSync(path))
+    .map((path) => readFileSync(path, "utf8"));
+
+  assert.ok(copies.length >= 2, "at least two skills keep a copy");
+  assert.equal(new Set(copies).size, 1);
 });

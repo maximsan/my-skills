@@ -26,7 +26,6 @@ Later, when you need them:
 - [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md): how a task flows through the skills, and where the files live.
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): what to do when something doesn't work.
 - [docs/GLOSSARY.md](docs/GLOSSARY.md): the terms this project uses in its own sense, in plain words.
-- [docs/FUTURE.md](docs/FUTURE.md): planned work, and what it will need.
 
 ## Install
 

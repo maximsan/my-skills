@@ -59,7 +59,8 @@ one test. Always comes with what each possible result would mean.
 why, then what's still true, what's now wrong, and where it starts from. So a change of approach is a written decision
 with a restart point, not a drift you notice an hour later.
 
-**ledger** — `debug.md` in the task folder, kept by the `debug` skill. The symptom, each suspected cause and whether
+**ledger** — `debug.md`, kept by the `debug` skill: in the task folder in the task flow, and in
+`<git dir>/debug/<short-name>/` on the Macs. The symptom, each suspected cause and whether
 it's ruled out, and each check with the few log lines that decided it. Claude re-reads it before every reply while
 debugging, which is what stops it forgetting what it found two questions ago.
 

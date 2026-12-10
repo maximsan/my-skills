@@ -73,5 +73,7 @@ wording lets a reviewer tell the plan was right for the old requirement, not wro
 ```
 2026-08-12 — new: guests can check out without an account.
              was: sign-in required before the basket page.
-             source: <link, or who said it>
+             source: <link>
 ```
+
+<With no link, leave the source line out.>

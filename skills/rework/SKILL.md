@@ -49,8 +49,10 @@ Add to `task.md` under `## Changes` — don't replace the old wording:
 ```
 2026-08-12 — new: guests can check out without an account.
              was: sign-in required before the basket page.
-             source: <link, or who said it>
+             source: <link>
 ```
+
+With no link, leave the source line out.
 
 Keeping the old text is what lets a reviewer tell the plan was right for the old requirement rather than wrong for
 the new one. It also stops the same reversal being re-argued in a month.

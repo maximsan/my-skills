@@ -9,8 +9,8 @@ Use the checklist procedure with any tracker. Use the GitHub commands only for G
 
 ## Lookups
 
-Use the project's equivalent lookups when specified. Otherwise run these
-inside the repo's checkout with `gh` signed in.
+Use the project's equivalent lookups when specified. For GitHub projects
+without their own lookups, run these inside the checkout with `gh` signed in.
 
 - **Before creating an issue,** look for one that already covers it:
   `node ~/.agents/skills/github-tracker/tracker.mjs find <word>`.
@@ -40,8 +40,9 @@ sections. Open fewer new issues, and leave the existing ones as they are.
 - A criterion that really matters becomes a test in the PR.
 - Write them from the issue's requirements, never from what was built.
   Check each requirement against the code where applicable. Never reword
-  a criterion to fit. Record unmet requirements as findings. For separate
-  follow-up issues, apply the duplicate and scope checks above.
+  a criterion to fit. Record each unmet requirement as a finding and open
+  a follow-up issue after the checks above. Reuse an existing issue when
+  it already covers the finding.
 - Leave the criteria of older issues as they are.
 
 ## Keeping checklists current

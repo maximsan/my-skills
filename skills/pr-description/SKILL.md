@@ -27,7 +27,11 @@ instructions you have loaded applies first. On top of it:
 7. **Add a small picture when it shows the change faster than words.**
    Examples: a file tree, or a list of which function calls which.
 
-Then the body's shape:
+For tracked work, use `github-tracker` to update the PR checklist on every
+rewrite. Keep its boxes and per-item evidence separate from the summary.
+The length and verification limits below apply only to the summary.
+
+Then the summary's shape:
 
 - It points at the ticket and does not restate it. A decision lives in the
   ticket, a code comment or the commit message; the body repeats it only

@@ -33,6 +33,12 @@ Ask me before you start when:
 
 When a rule needs my explicit permission, ask for it. Never make up my decision.
 
+## Keep checklists current
+
+When implementation, verification or delivery changes on tracked work and
+before reporting completion, use the `github-tracker` skill. Keep ticket,
+PR and parent checkboxes aligned with current evidence in every project.
+
 ## Put decisions in the issue or PR body
 
 Put each decision or correction into the body of the issue or PR it concerns. Rewrite the body as a whole rather than

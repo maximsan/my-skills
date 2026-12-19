@@ -39,7 +39,8 @@ and tells the user so.
 
 - **The spec:** the issue named in the commit messages or the branch, fetched
   the way the repo's docs say (for example `docs/agents/issue-tracker.md`), or
-  a path the user gives. If none exists, the spec reviewer is skipped.
+  a path the user gives. If none exists, the spec reviewer still checks the
+  claims, and reports no requirements.
 - **The PR body:** when the run ends in a new PR, draft its body to a file
   now, following the `pr-description` skill. The spec and prose reviewers
   check it. When the branch already has a PR, use that PR's body.
@@ -53,8 +54,13 @@ and tells the user so.
   read" of the global instructions you have loaded, pasted into the brief,
   and the repo's
   glossary where there is one.
-- **The prose:** every comment, test name and Markdown line the diff adds,
-  plus the PR body and the ticket bodies the branch will close.
+- **The prose:** every comment, test name and Markdown line the diff adds.
+- **The branch's text in full:** every changelog entry and doc the branch
+  adds or changes, listed with
+  `git diff --name-only origin/<default>...HEAD -- changelog docs '*.md'`.
+  This list starts at the branch's base, not at the fixed point: a fact can
+  change after an earlier run reviewed the text. Add the PR body and the
+  ticket bodies the branch will close.
 - **The checks:** the commands the repo uses to verify a change (its README,
   its CI workflow, its package scripts or check script). Run them now, before
   starting the reviewers, and give each reviewer the output: a rule a tool
@@ -128,16 +134,19 @@ the code rules from step 2, and this brief:
 > and rule) or is a judgement call. Skip anything the repo's tooling already
 > enforces. Under 500 words.
 
-**One spec reviewer**: the diff command, the commit list, the spec, the PR
-body, and this brief: "Report requirements that are missing or partial,
-behaviour nobody asked for, and requirements that look implemented but wrong.
-Quote the spec line for each. Check every claim the PR body makes about the
-code or the design against its source, and report each one the source does
-not bear out, with the file and line. List every change a user can see, such
-as layout, copy, colour or motion, with its file and line. Under 500 words."
+**One spec reviewer**: the diff command, the commit list, the spec, the
+branch's text in full from step 2, and this brief: "Report requirements that
+are missing or partial, behaviour nobody asked for, and requirements that
+look implemented but wrong. Quote the spec line for each. Check every claim
+in the PR body, the changelog entries and the docs against its source as it
+is now: the code, the tracker, or the files and links on this computer, read
+with `ls` or `readlink`. Report each claim the source does not bear out, with
+the file and line, or the command and its output. List every change a user
+can see, such as layout, copy, colour or motion, with its file and line.
+Under 500 words."
 
-**One prose reviewer**: the prose from step 2, the writing rules, the
-glossary, and this brief:
+**One prose reviewer**: the prose and the branch's text in full from step 2,
+the writing rules, the glossary, and this brief:
 
 > You are reading this text cold, as someone who has never seen the code or
 > the conversation behind it. Report every place you would have to stop and

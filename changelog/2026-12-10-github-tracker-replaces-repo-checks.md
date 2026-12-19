@@ -5,8 +5,15 @@
 - Old: `repo-checks`, copied into each repo: a free-disk and load check, a generated-files check, and two tracker
   lookups.
 - New:
-  - The two tracker lookups are one `tracker` script with `find` and `pickup`, in a new `github-tracker` skill. It
-    runs from the skill's folder in `~/.agents/skills/`, so no repo keeps a copy.
-  - The free-disk and load check moves into `disk-audit`, until devkit takes it over as a command.
+  - The two tracker lookups are one `tracker` script, in a new `github-tracker` skill:
+    - `find <word>` lists every issue that mentions the word, so an agent spots a duplicate before creating one.
+    - `pickup <number>` prints an issue's state, assignee and labels, and the open PRs that name it, so an agent sees
+      whether someone already has it.
+
+    The script runs from the skill's folder in `~/.agents/skills/`, so no repo keeps a copy.
+  - The free-disk and load check moves into `disk-audit`, until [devkit](../docs/GLOSSARY.md) takes it over as a command.
   - The generated-files check is dropped. Only BrewPath, the owner's coffee app, commits generated files, and it
     keeps its own check.
+
+**Cost:** after merging, delete `repo-checks` from `~/.agents/skills` and `~/.claude/skills`, and link
+`github-tracker` into both.

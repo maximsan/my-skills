@@ -14,8 +14,6 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { runAsScript } from "./runs-as-script.mjs";
-
 const HOME = homedir();
 const CODEX_WORKTREES = join(HOME, ".codex", "worktrees");
 const CODEX_STATE = join(HOME, ".codex", "state_5.sqlite");
@@ -308,4 +306,6 @@ function main(givenRoots) {
   }
 }
 
-runAsScript(import.meta.url, main);
+if (import.meta.main) {
+  main(process.argv.slice(2));
+}

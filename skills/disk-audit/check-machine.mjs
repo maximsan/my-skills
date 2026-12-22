@@ -11,8 +11,6 @@ import { statfsSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { parseArgs } from "node:util";
 
-import { runAsScript } from "./runs-as-script.mjs";
-
 export const GIGABYTE = 1024 ** 3;
 
 /** Under this much free disk a run stops before it starts. */
@@ -124,4 +122,6 @@ export function main(argv) {
   return diskIsShort(machine) ? 1 : 0;
 }
 
-runAsScript(import.meta.url, main);
+if (import.meta.main) {
+  process.exitCode = main(process.argv.slice(2));
+}

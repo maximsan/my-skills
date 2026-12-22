@@ -10,8 +10,6 @@
  */
 import { execFileSync } from "node:child_process";
 
-import { runAsScript } from "./runs-as-script.mjs";
-
 const USAGE = "Usage: node tracker.mjs find <word> | pickup <number>";
 
 /**
@@ -267,4 +265,6 @@ export function main(argv) {
   throw new Error(USAGE);
 }
 
-runAsScript(import.meta.url, main);
+if (import.meta.main) {
+  main(process.argv.slice(2));
+}

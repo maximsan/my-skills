@@ -144,7 +144,7 @@ test(
     });
 
     assert.equal(code, 1);
-    assert.match(output, /^claude-rules needs Node 18 or newer, and this is Node 16\.20\.0\.$/m);
+    assert.match(output, /^claude-rules needs Node 26 or newer, and this is Node 16\.20\.0\.$/m);
     assert.doesNotMatch(output, /Usage:/, "the program itself never loaded");
   },
 );

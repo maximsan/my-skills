@@ -25,6 +25,8 @@ the ledger folder, one file per run. Where they live:
 - `git rev-parse --absolute-git-dir` prints `<git dir>`. Git never commits
   `<git dir>/debug/`. Each worktree has its own `<git dir>`, so it keeps its
   own ledgers.
+- In a worktree, `<git dir>` sits inside the main checkout, and Claude's Write
+  tool refuses it. Write and update the ledger there with shell commands.
 - The short name is the bug's ticket. With no ticket, the task flow picks a
   short name and says which. Anywhere else, ask the user for one.
 
@@ -199,8 +201,8 @@ points to a line, such as `src/auth/useLogin.ts:48`. Then:
    `git grep -n --untracked "\[DBG "` printing nothing.
 4. Write the confirmed cause into the commit or PR message.
 5. Leave the ledger and the logs in place. In the task flow, `task-learn`
-   reads them later. Outside the task flow, the ledger and the logs are kept
-   in `<git dir>`. Removing the worktree with `git worktree remove` deletes
+   reads the ledger later. Outside the task flow, the ledger and the logs are
+   kept in `<git dir>`. Removing the worktree with `git worktree remove` deletes
    them. After that, the commit or PR message from item 4 is the only record
    of the cause.
 

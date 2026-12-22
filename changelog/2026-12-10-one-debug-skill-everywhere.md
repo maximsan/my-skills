@@ -1,12 +1,10 @@
 ## 2026-12-10 — One debug skill everywhere
 
 Two skills answered "debug this": the repo's `debug` and the [package skill](../docs/GLOSSARY.md)
-`diagnosing-bugs`. A package skill is never edited, so a new `debug` combines both. It also replaces the task flow's
-copy of the old `debug`:
+`diagnosing-bugs`. A package skill is never edited, so `debug` is rewritten to combine both:
 
-- Old: the Macs ran `skills/debug/`. The task flow had its own copy in `task-flow/skills/debug/`, but no setup linked
-  it, so it never loaded.
-- New: one `skills/debug/` serves both, and the task flow's copy is deleted.
+- Old: `debug` was written for the task flow only. On the Macs, `diagnosing-bugs` answered "debug this".
+- New: one `debug` serves the task flow and the Macs.
 
 - Until [`setup`](../docs/GLOSSARY.md) runs: either skill can load on "debug this".
 - After `setup`: `diagnosing-bugs` loads only when typed as `/diagnosing-bugs`.
@@ -33,6 +31,6 @@ From the old `debug`:
 Where the ledger lives:
 
 - Old: the task folder.
-- New, in the task flow: the task folder, as before. Raw logs go into its `scratch/logs/`. `task-learn` reads both.
+- New, in the task flow: the task folder, as before. Raw logs go into its `scratch/logs/`. `task-learn` reads the ledger.
 - New, anywhere else: `<git dir>/debug/<short-name>/`, where the short name is the bug's ticket or one the user gives.
   Git never commits this folder, and each worktree has its own.

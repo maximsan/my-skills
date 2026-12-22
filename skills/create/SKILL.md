@@ -24,6 +24,9 @@ stop at the first hit:
    folder, and take the newest path that still exists:
    `git log --relative --diff-filter=A --name-only --format=%ad --date=short -- '*<suffix of that kind>' | head -30`
 
+With no file of that kind in the app, say so, recommend a starting shape, and
+ask the user before writing.
+
 Copy one model file, never an average of several: averaging two patterns
 invents a third that exists nowhere. When two generations of the pattern are
 both present, show both with the dates they arrived, recommend the newer,

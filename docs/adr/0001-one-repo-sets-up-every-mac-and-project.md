@@ -1,6 +1,6 @@
 # One repo sets up every machine and project
 
-Status: accepted, not built yet. Today the repo still uses npm, its own test runner and Node 18.
+Status: accepted, not built yet. Today the repo still uses npm and its own test runner.
 
 This repo becomes the one home for the owner's [shared set](../GLOSSARY.md). Each of these choices had a real
 alternative:

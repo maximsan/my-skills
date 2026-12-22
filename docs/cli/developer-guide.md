@@ -3,7 +3,7 @@
 For people changing `claude-rules`. To *use* it, see the [user guide](user-guide.md). Words you don't know are in the
 [glossary](../GLOSSARY.md).
 
-The tool is plain JavaScript for Node 18 or newer. Using it needs no packages. Changing it needs the linter and the
+The tool is plain JavaScript for Node 26 or newer. Using it needs no packages. Changing it needs the linter and the
 type checker, installed once with `npm install`. The whole tool is in `cli/`. Run these from the repo's top folder:
 
 ```

@@ -1,11 +1,11 @@
 ---
 name: disk-audit
-description: "Audit disk space and propose a cleanup. Use when the disk is nearly full, a free-disk check fails, the user asks what takes space or grew, or asks which worktrees can go."
+description: "Audit disk space and propose a cleanup. Use when the disk is nearly full, a free-disk check fails, the user asks what takes space or grew, asks which worktrees can go, before a long build or test run, or when a test suite fails under load."
 ---
 
 # Disk audit
 
-Measure first, verify each candidate, ask, then delete and measure again. Both scripts only read.
+Measure first, verify each candidate, ask, then delete and measure again. The scripts only read.
 
 ## Steps
 
@@ -32,6 +32,14 @@ Measure first, verify each candidate, ask, then delete and measure again. Both s
 5. **Ask.** Show one list of rebuildable items and one of items that need a judgement, each with its size and what the owner loses. Delete only what the owner picks.
 
 6. **Delete and report.** Read `df` before and after each group, and report those real differences as the saving. Name any estimate that missed, and confirm the affected tools still run.
+
+## Before a long build or test run
+
+```bash
+node ~/.agents/skills/disk-audit/check-machine.mjs [--floor-gb 4] [--volume <path>]
+```
+
+It prints free disk and the load, and exits 1 when free disk is under the floor. The default floor, 4 GB, is the space one mobile app build writes, with room. When the load is above the number of cores, a test can run out of time on its own: rerun a failed test alone before you read it as a bug.
 
 ## Worktree statuses
 

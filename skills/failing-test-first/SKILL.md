@@ -20,6 +20,9 @@ test. This skill adds what a bug fix needs on top of it.
 - Show the failing output and the passing output. When `debug` handed over
   the bug, put both into its ledger, the `debug.md` file it keeps. In the
   task flow, put them into `progress.md`.
+- Change only the code that fixes this bug. Fix anything else you notice
+  in a separate commit, after the test passes. Otherwise nobody can tell
+  which change fixed the bug.
 - After the fix, run the whole test suite.
 
 ## Tell a real red from a false one
@@ -43,6 +46,8 @@ like `Cannot find module` means the test is broken.
 
 - The test never ran: `npm test -- wrong/path` prints `0 tests` and exits 0.
 - An async assertion isn't awaited, so the test ends before it runs.
+- The test only checks that a mock was called. It passes even
+  when the result the code returns is wrong.
 - The test asserts what the code does now, because it was written from the
   code instead of the symptom.
 

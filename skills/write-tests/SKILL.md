@@ -63,6 +63,15 @@ A test id needs a one-line reason why nothing the user sees would do.
   is a real bug.
 - Find it by class, and the test fails on a rename.
 
+## Shape of a test
+
+Split each test into three parts, with a blank line between them: set up
+the data, run the code, check the result. The blank lines are enough, so
+leave out comments such as `// arrange`.
+
+Check that a mock was called only when that call is the result itself,
+such as a request the code must send.
+
 ## Translations
 
 Use the real translations in tests. A faked translation hides a missing key,

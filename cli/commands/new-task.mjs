@@ -191,7 +191,6 @@ export const newTask = {
 
     return [
       `Write the task first, in ${taskFile}: what's wrong, how to see it, and how you'll know it's done.`,
-      "Five minutes there saves an hour later.",
       "",
       `Started inside ${appName} instead? Put ../ in front: `
       + `/task-investigate ../${taskFolder(appName, ticket)}/task.md`,

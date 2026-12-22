@@ -89,7 +89,7 @@ claude-rules new-task web-shop ORD-123
 ```
 
 It creates `investigations/web-shop/ORD-123/task.md`. Write the task in it: what's wrong, how to see it, and how
-you'll know it's done. It's the only file you write, and five minutes there saves an hour later. Then, in Claude:
+you'll know it's done. It's the only file you write. Then, in Claude:
 
 1. `/task-investigate investigations/web-shop/ORD-123/task.md`. Read `findings.md`, then answer its questions, like
    `1b, 2a`.

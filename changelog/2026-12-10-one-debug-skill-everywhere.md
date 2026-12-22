@@ -28,7 +28,7 @@ From the old `debug`:
 - one log file per run, checked to come from this run;
 - a change of approach after three checks that rule nothing out;
 - a ledger line naming the log lines skipped as unrelated;
-- in the task flow, the pivot checkpoint written into the ledger.
+- in the task flow, the pivot checkpoint, written into `progress.md`, where `task-review` looks for it.
 
 Where the ledger lives:
 

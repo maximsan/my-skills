@@ -52,8 +52,9 @@ task-learn`. Skip `task-investigate` for small changes and `task-review` for tri
   lasting facts.
 - Before answering a follow-up, re-read that file. Add what you just found before you reply.
 
-**When you change direction, write this checkpoint first:** after a hypothesis is ruled out, an approach dropped, or I
-send you elsewhere. Fill every line; `none` is fine.
+**Each time you change direction, write a pivot checkpoint into `progress.md` before the next step.** You change
+direction when a hypothesis is ruled out, an approach is dropped, or I send you elsewhere. Fill every line of the block
+below; `none` is fine.
 
 ```
 ↪ Pivot: <from> → <to>, because <evidence: file:line or output>

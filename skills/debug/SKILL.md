@@ -23,7 +23,8 @@ the ledger folder, one file per run. Where they live:
 
 - The task flow is on when `rules/workflows/task-flow.md` is loaded.
 - `git rev-parse --absolute-git-dir` prints `<git dir>`. Git never commits
-  `<git dir>/debug/`, and each worktree has its own.
+  `<git dir>/debug/`. Each worktree has its own `<git dir>`, so it keeps its
+  own ledgers.
 - The short name is the bug's ticket. With no ticket, the task flow picks a
   short name and says which. Anywhere else, ask the user for one.
 
@@ -43,10 +44,10 @@ Ledger: H1 ruled out (C1) · H2 confirmed (C3) · H3 open · next: C4
 Answer from the established facts. Overturn one only with a check, and then
 mark every conclusion that rested on it.
 
-In the task flow, a question can change which cause you are looking for.
-Before the next check, write the task flow's pivot checkpoint into the
-ledger's `## Pivots` section. `rules/workflows/task-flow.md` gives its
-format.
+In the task flow, the user's question can change which cause you look for.
+When it does, write a pivot checkpoint into the task folder's `progress.md`
+before the next check. A pivot checkpoint is the three-line note on a change
+of direction. `rules/workflows/task-flow.md` gives its format.
 
 **Hide secrets** in everything you show or write: put `<REDACTED>` in their
 place. Build checks that read secrets from environment variables.
@@ -116,8 +117,8 @@ say so, and go back to step 2. Change one thing per run.
 - Tag every line, such as `[DBG C3]`, so one search finds and removes them.
 - Log the values the code works with, such as ids, arguments and results.
   A line like `here` only shows that the code reached it.
-- Log where data enters and leaves the suspect code, and which branch it
-  takes. Add a timestamp or a counter when the order matters.
+- Log where data enters and leaves the suspect code. Log which path the code
+  takes at each `if`, `switch` or `catch`. Add a timestamp or a counter when the order matters.
 - Write each run to its own file:
   `npm test -- src/auth > <logs>/03-order.log 2>&1`.
 
@@ -168,9 +169,6 @@ If H2: POST, POST, refresh done · if not: POST, refresh done, POST
 Filter: grep -n "\[DBG C3\]" <logs>/03-order.log
 Result: H2 confirmed. 3 tags, all from this run.
 
-## Pivots
-<task flow only: the checkpoints from rules/workflows/task-flow.md>
-
 Next: failing test for the retry order, then remove the [DBG] logs
 ```
 
@@ -185,7 +183,7 @@ After three checks in a row that rule nothing out, change approach:
 - **Ask for what is out of reach,** such as production logs or real data.
   Say exactly what, and which cause it decides.
 
-Write the move you chose in the ledger's `Next:` line.
+Write the approach you chose in the ledger's `Next:` line.
 
 ## 7. Confirmed means it explains everything
 
@@ -201,8 +199,10 @@ points to a line, such as `src/auth/useLogin.ts:48`. Then:
    `git grep -n --untracked "\[DBG "` printing nothing.
 4. Write the confirmed cause into the commit or PR message.
 5. Leave the ledger and the logs in place. In the task flow, `task-learn`
-   reads them later. In a worktree, removing the worktree deletes them, so
-   only the commit or PR message keeps the cause.
+   reads them later. Outside the task flow, the ledger and the logs are kept
+   in `<git dir>`. Removing the worktree with `git worktree remove` deletes
+   them. After that, the commit or PR message from item 4 is the only record
+   of the cause.
 
 ## Report
 

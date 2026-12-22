@@ -1,16 +1,13 @@
 ---
 name: github-tracker
-description: "Keep tracked work current across projects when implementation, verification or delivery changes and before reporting completion. GitHub issues: before creating an issue, before the first edit on one, when writing or ticking acceptance criteria, when linking a sub-issue, or when rewriting an issue body."
+description: "GitHub issues: when implementation, verification or delivery changes, before reporting completion of tracked work, before creating an issue, before the first edit on one, when writing or ticking acceptance criteria, when linking a sub-issue, or when rewriting an issue body."
 ---
 
 # GitHub tracker
 
-Use the checklist procedure with any tracker. Use the GitHub commands only for GitHub.
-
 ## Lookups
 
-Use the project's equivalent lookups when specified. For GitHub projects
-without their own lookups, run these inside the checkout with `gh` signed in.
+Run them inside the repo's checkout. Each needs `gh`, signed in.
 
 - **Before creating an issue,** look for one that already covers it:
   `node ~/.agents/skills/github-tracker/tracker.mjs find <word>`.
@@ -30,7 +27,7 @@ Before opening an issue, name the open issue for that area and ask whether
 the new work belongs in it. Keep one issue per area; an issue may carry
 sections. Open fewer new issues, and leave the existing ones as they are.
 
-## Writing new acceptance criteria
+## Acceptance criteria
 
 - Two to four per issue. More means the issue is too big.
 - Each one is confirmed by a test or by one look at the running app.
@@ -39,33 +36,34 @@ sections. Open fewer new issues, and leave the existing ones as they are.
   like this goes in the description.
 - A criterion that really matters becomes a test in the PR.
 - Write them from the issue's requirements, never from what was built.
-  Check each requirement against the code where applicable. Never reword
-  a criterion to fit. Record each unmet requirement as a finding and open
-  a follow-up issue after the checks above. Reuse an existing issue when
-  it already covers the finding.
+  Before ticking, check each requirement against the code. An unmet
+  requirement becomes a finding and a new issue. Never reword a criterion to
+  fit.
 - Leave the criteria of older issues as they are.
 
-## Keeping checklists current
+## Ticking
 
-When implementation, verification or delivery changes, update the ticket
-and matching PR checkboxes. Track those stages separately. Before editing,
-reread each affected ticket, PR and parent tracker in full. Preserve concurrent
-changes. Add missing checklists from the ticket's requirements. Preserve
-existing criteria when updating their status.
+Update the issue and matching PR checklists whenever implementation,
+verification or delivery changes. Track these stages separately. Before
+editing, reread every affected issue, PR and tracking issue in full.
+Preserve concurrent edits. Build missing checklists from the issue's
+requirements.
 
-- Check every met requirement. On the same line record the evidence, such as
-  a passing test, command result, observation, approval or merge.
-- Leave unmet or unverified items unchecked. State what remains on the
-  same line as each item. Uncheck stale items when their evidence no longer applies.
-- Recheck parents against their own criteria whenever evidence changes.
-  Closing a child alone proves nothing. If the parent gives no rule, tick
-  the child’s box in the same turn its PR merges.
-- Check a group only when every part qualifies. Uncheck it if any part
-  stops qualifying. List unfinished parts on that line. Split only on request.
+- Tick every met requirement. Record the evidence on the same line, such
+  as a test name, command result, observation, approval or merge.
+- Leave unmet or unverified items unticked. Say what remains on each line.
+  Untick items when their evidence no longer applies.
+- A tracking issue lists other issues as checkboxes. Closing an issue ticks
+  nothing there. Recheck it whenever evidence changes.
+  Tick its box when the tracking issue's own rule says to,
+  such as on merge. Without a rule, tick it in the same turn the PR merges.
+- A box that covers several issues stays unticked until all of them are
+  done. Untick it if any part stops qualifying. Note on that line which
+  are left. Split the line only when asked.
 
 Before reporting completion, reread the saved checklists in the tracker
-and code host. Verify them against current work. Report any update you
-could not make.
+and code host. Verify them against the current work and report any update
+you could not make.
 
 ## Writing to the tracker
 

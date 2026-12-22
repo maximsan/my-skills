@@ -13,17 +13,22 @@ Parts of this skill are adapted from Matt Pocock's `diagnosing-bugs`
 ## The ledger
 
 The ledger is one file, `debug.md`, that holds what each check proved, so
-nothing is lost between replies. Its folder, called `<ledger>` below:
+nothing is lost between replies. Raw output goes into a logs folder inside
+the ledger folder, one file per run. Where they live:
 
-- On the Macs: `<git dir>/debug/<short-name>/`, where `git rev-parse --absolute-git-dir`
-  prints `<git dir>`. Git never commits it, and each worktree has its own.
-  Ask the user for the short name when the bug has no ticket.
-- In the task flow: the task folder, as `rules/workflows/task-flow.md` says.
+| | Ledger folder, `<ledger>` below | Logs folder, `<logs>` below |
+|---|---|---|
+| In the task flow | the task folder, `investigations/<app>/<TICKET>/` | `<ledger>/scratch/logs/` |
+| Anywhere else | `<git dir>/debug/<short-name>/` | `<ledger>/logs/` |
 
-Raw output goes into `<ledger>/logs/`, one file per run. When `debug.md`
-already exists, carry on from its `Next:` line instead of starting a second
-ledger. Removing a worktree deletes its ledger, so the cause must already be
-in the commit or PR message by then.
+- The task flow is on when `rules/workflows/task-flow.md` is loaded.
+- `git rev-parse --absolute-git-dir` prints `<git dir>`. Git never commits
+  `<git dir>/debug/`, and each worktree has its own.
+- The short name is the bug's ticket. With no ticket, the task flow picks a
+  short name and says which. Anywhere else, ask the user for one.
+
+When `debug.md` already exists, carry on from its `Next:` line instead of
+starting a second ledger.
 
 Number each possible cause H1, H2… and each check C1, C2…. An established
 fact is one the ledger backs with `file:line` or a check id.
@@ -37,6 +42,11 @@ Ledger: H1 ruled out (C1) · H2 confirmed (C3) · H3 open · next: C4
 
 Answer from the established facts. Overturn one only with a check, and then
 mark every conclusion that rested on it.
+
+In the task flow, a question can change which cause you are looking for.
+Before the next check, write the task flow's pivot checkpoint into the
+ledger's `## Pivots` section. `rules/workflows/task-flow.md` gives its
+format.
 
 **Hide secrets** in everything you show or write: put `<REDACTED>` in their
 place. Build checks that read secrets from environment variables.
@@ -104,28 +114,32 @@ say so, and go back to step 2. Change one thing per run.
 **Prefer a debugger to logs.** When you log:
 
 - Tag every line, such as `[DBG C3]`, so one search finds and removes them.
-- Log values at the boundaries of the suspect code. Add a timestamp or a
-  counter when the order matters.
+- Log the values the code works with, such as ids, arguments and results.
+  A line like `here` only shows that the code reached it.
+- Log where data enters and leaves the suspect code, and which branch it
+  takes. Add a timestamp or a counter when the order matters.
 - Write each run to its own file:
-  `npm test -- src/auth > <ledger>/logs/03-order.log 2>&1`.
+  `npm test -- src/auth > <logs>/03-order.log 2>&1`.
 
 **For a slowdown,** measure a baseline first, then bisect.
 
 ## 4. Believe a log only when it is from this run
 
 1. **Did the code run?** Count the tags:
-   `grep -c "\[DBG C3\]" <ledger>/logs/03-order.log`. Zero hits is a
+   `grep -c "\[DBG C3\]" <logs>/03-order.log`. Zero hits is a
    finding: the path never ran, or the build is stale.
 2. **Is it this run?** Check the timestamps and that the build is fresh.
 3. **Does a missing line mean anything?** Only when the log line that should
    come just before it appeared.
 
 Read a log through a filter, such as
-`grep -n "\[DBG C3\]\|Error" <ledger>/logs/03-order.log | head -40`. Quote
+`grep -n "\[DBG C3\]\|Error" <logs>/03-order.log | head -40`. Quote
 into the ledger only the lines that decide the check, usually under ten, with
-the filter command.
+the filter command. When you skip unrelated lines, write one line in the
+ledger saying what you skipped, so nobody mistakes them for a clue later:
+`ignored: 40× "act() warning", unrelated`.
 
-## 5. Update the ledger after every check
+## 5. Update the ledger after every check, before you reply
 
 - The result, with the quoted lines and the filter command.
 - Each cause marked `open`, `ruled out` or `confirmed`, with the check that
@@ -134,7 +148,7 @@ the filter command.
 - `Next:` the next check, or the fix.
 
 ```markdown
-# Debug: <symptom in one line>
+# Debug: <ticket or short name>: <symptom in one line>
 
 Symptom: <pasted error or wrong output> · expected: <what should happen>
 Check: <the step 1 command>   Env: <branch @ commit, anything else>
@@ -151,8 +165,11 @@ Check: <the step 1 command>   Env: <branch @ commit, anything else>
 ## Checks
 ### C3: request order
 If H2: POST, POST, refresh done · if not: POST, refresh done, POST
-Filter: grep -n "\[DBG C3\]" <ledger>/logs/03-order.log
+Filter: grep -n "\[DBG C3\]" <logs>/03-order.log
 Result: H2 confirmed. 3 tags, all from this run.
+
+## Pivots
+<task flow only: the checkpoints from rules/workflows/task-flow.md>
 
 Next: failing test for the retry order, then remove the [DBG] logs
 ```
@@ -168,6 +185,8 @@ After three checks in a row that rule nothing out, change approach:
 - **Ask for what is out of reach,** such as production logs or real data.
   Say exactly what, and which cause it decides.
 
+Write the move you chose in the ledger's `Next:` line.
+
 ## 7. Confirmed means it explains everything
 
 A cause is confirmed when it explains every observation in the ledger and
@@ -181,6 +200,9 @@ points to a line, such as `src/auth/useLogin.ts:48`. Then:
 3. Remove every tagged log and throwaway harness. Show
    `git grep -n --untracked "\[DBG "` printing nothing.
 4. Write the confirmed cause into the commit or PR message.
+5. Leave the ledger and the logs in place. In the task flow, `task-learn`
+   reads them later. In a worktree, removing the worktree deletes them, so
+   only the commit or PR message keeps the cause.
 
 ## Report
 

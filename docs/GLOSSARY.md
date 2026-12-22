@@ -61,7 +61,7 @@ why, then what's still true, what's now wrong, and where it starts from. So a ch
 with a restart point, not a drift you notice an hour later.
 
 **ledger** — `debug.md`, kept by the `debug` skill: in the task folder in the task flow, and in
-`<git dir>/debug/<short-name>/` on the Macs. The symptom, each suspected cause and whether
+`<git dir>/debug/<short-name>/` everywhere else. The symptom, each suspected cause and whether
 it's ruled out, and each check with the few log lines that decided it. Claude re-reads it before every reply while
 debugging, which is what stops it forgetting what it found two questions ago.
 

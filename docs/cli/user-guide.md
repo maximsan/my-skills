@@ -254,7 +254,6 @@ the ticket's ID in its first line. A `task.md` already there is never replaced.
 
 ```
 Write the task first, in ~/projects/investigations/web-shop/ORD-123/task.md: what's wrong, how to see it, and how you'll know it's done.
-Five minutes there saves an hour later.
 
 Started inside web-shop instead? Put ../ in front: /task-investigate ../investigations/web-shop/ORD-123/task.md
 

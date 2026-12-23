@@ -10,12 +10,15 @@ Replace each example with your own text, and delete the other lines in angle bra
 
 ### Steps to Reproduce
 
+<For a bug: the exact steps and the exact inputs. For a feature: what the user does.>
+
 1. <e.g. Log in as a user with no saved cards>
 2. <e.g. Add anything to the basket, go to checkout>
 
 ### Actual Behavior
 
-<e.g. blank page, and the console shows TypeError: cannot read properties of undefined (reading 'last4')>
+<Paste an error or a stack trace whole. e.g. blank page, and the console shows TypeError: cannot read properties of
+undefined (reading 'last4')>
 
 ### Expected Behavior
 

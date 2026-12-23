@@ -1,6 +1,6 @@
 ---
 name: rule-author
-description: "Rules and skills: checking an agent rule (CLAUDE.md, AGENTS.md) or a skill before it goes in, reviewing one, or a skill that won't load. Adds a checklist to writing-for-agents, which holds the method. Application code is reviewed with review-and-fix."
+description: "Rules and skills: checking an agent rule (CLAUDE.md, AGENTS.md) or a skill before it goes in, or reviewing one. Adds a checklist to writing-for-agents, which holds the method. Application code is reviewed with review-and-fix."
 ---
 
 # Writing a rule or a skill
@@ -62,6 +62,8 @@ For a review: each failed check, with its line and the replacement wording.
 For a new or changed file: the full file, plus:
 
 ```
+Replaces:           any rule or skill this changes or supersedes
+Why it exists:      the times this actually came up
 Should load on:     <request>
 Should not load on: <close miss>
 Checklist:          the boxes above, ticked

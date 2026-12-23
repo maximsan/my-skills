@@ -18,11 +18,10 @@ Model: <path>
 It is the nearest existing file of the same kind. Look in this order, and
 stop at the first hit:
 
-1. The model file a plan names.
-2. The same folder.
-3. The most recently added file of that kind. Run this from the app's
+1. The same folder.
+2. The most recently added file of that kind. Run this from the app's
    folder, and take the newest path that still exists:
-   `git log --relative --diff-filter=A --name-only --format=%ad --date=short -- '*<suffix of that kind>' | head -30`
+   `git log --relative --diff-filter=A --name-only --format=%ad --date=short -- '*<suffix of that kind>' | head -15`
 
 With no file of that kind in the app, say so, recommend a structure to start
 from, and ask the user before writing.
@@ -72,7 +71,8 @@ Add these rows when it renders UI:
 ## 3. When there is no precedent
 
 When a row has nothing to point at, say so, name the closest file you found,
-and say this file sets the precedent.
+and say this file sets the precedent. Never present an invented convention
+as the repo's own style.
 
 ## 4. Write it
 
@@ -95,7 +95,8 @@ model file was wrong or the new file drifted.
 ## 6. Prove it is reached
 
 Run the repo's type check and lint, plus one command that shows the new file
-is reached: its test, or the import resolving. Show the output.
+is reached: its test, or the import resolving. Show the output. A file that
+compiles but nothing loads is not finished.
 
 ## Report
 

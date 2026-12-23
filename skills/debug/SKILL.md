@@ -98,13 +98,14 @@ H2  retry fires before the token refresh resolves
 ```
 
 A cause that predicts nothing you can observe can't be tested: sharpen it or
-drop it. Show the list to the user, then start the first check without
-waiting. Re-rank when the user answers.
+drop it. Show the list to the user before the first check. Re-rank when the
+user answers.
 
 ## 3. One check at a time
 
 Pick the cheapest check that tells the causes apart. Before running it, write
-in the ledger what each result would mean:
+in the ledger what each result would mean, because a result read afterwards
+can be made to fit anything:
 
 ```
 C3  log request order in apiClient.post() and refreshToken()
@@ -112,7 +113,8 @@ C3  log request order in apiClient.post() and refreshToken()
 ```
 
 A result that matches no prediction means the picture of the code is wrong:
-say so, and go back to step 2. Change one thing per run.
+say so, and go back to step 2. Change one thing per run: with two changes,
+nobody can tell which one moved the result.
 
 **Prefer a debugger to logs.** When you log:
 
@@ -130,8 +132,10 @@ say so, and go back to step 2. Change one thing per run.
 
 1. **Did the code run?** Count the tags:
    `grep -c "\[DBG C3\]" <logs>/03-order.log`. Zero hits is a
-   finding: the path never ran, or the build is stale.
-2. **Is it this run?** Check the timestamps and that the build is fresh.
+   finding: the path never ran, the build is stale, or the wrong target ran.
+2. **Is it this run?** Check the timestamps, that the build is fresh, that no
+   output came from a cache, and that the right process wrote it. A stale log
+   from an earlier run is the most common way a wrong cause looks confirmed.
 3. **Does a missing line mean anything?** Only when the log line that should
    come just before it appeared.
 
@@ -169,6 +173,9 @@ Check: <the step 1 command>   Env: <branch @ commit, anything else>
 ### C3: request order
 If H2: POST, POST, refresh done · if not: POST, refresh done, POST
 Filter: grep -n "\[DBG C3\]" <logs>/03-order.log
+    12: [DBG C3] post {attempt:1, t:...041}
+    15: [DBG C3] post {attempt:2, t:...043}
+    19: [DBG C3] refresh done {t:...090}
 Result: H2 confirmed. 3 tags, all from this run.
 
 Next: failing test for the retry order, then remove the [DBG] logs
@@ -190,7 +197,8 @@ Write the approach you chose in the ledger's `Next:` line.
 ## 7. Confirmed means it explains everything
 
 A cause is confirmed when it explains every observation in the ledger and
-points to a line, such as `src/auth/useLogin.ts:48`. Then:
+points to a line, such as `src/auth/useLogin.ts:48`. While one observation
+doesn't fit, it isn't confirmed. Then:
 
 1. Load `failing-test-first` for the regression test. The ledger's check and
    the shrunk reproduction are its inputs. When no test can reach the bug

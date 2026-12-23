@@ -54,7 +54,8 @@ git log -S'attempt === 0' --oneline     every commit that added or removed that 
 git show <sha>                          the full message; --oneline hides the body
 ```
 
-Use `git log -S` when `-L` comes back thin.
+Use `git log -S` when `-L` comes back thin. It searches the whole repo for
+the string, so it still works after the code moved or the file was renamed.
 
 Signs the code is load-bearing:
 

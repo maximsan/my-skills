@@ -4,7 +4,9 @@
 - New: they need Node 26 or newer. On older Node, `claude-rules` stops with a message saying so.
 
 The decision record, [0001](../docs/adr/0001-one-repo-sets-up-every-mac-and-project.md), picks Node 26 for the repo's
-tools. The skill scripts need it now: each one ends with `if (import.meta.main)`, which Node 22.18 and 24.2 added. That
-check tells a script started by `node` from one a test imports, also when the script is started through a link.
+tools, the newest long-term-support release. The move comes now because each skill script ends with
+`if (import.meta.main)`, which needs Node 22.18 or newer.
+
+`import.meta.main` is true in the file `node` started, also through a link. It is false in a file a test imports.
 
 **Cost:** every machine that pulls this repo needs Node 26 first.

@@ -1,6 +1,6 @@
 # One repo sets up every machine and project
 
-Status: accepted, partly built. The repo needs Node 26. It still uses npm and Node's built-in test runner.
+Status: accepted, partly built. The repo needs Node 26. It still uses npm and Node's built-in test runner, not the pnpm and Vitest this record picks.
 
 This repo becomes the one home for the owner's [shared set](../GLOSSARY.md). Each of these choices had a real
 alternative:

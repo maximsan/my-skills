@@ -2,7 +2,7 @@
 // Runs every *.test.mjs in this folder and in each skill's folder: `npm test`.
 //
 // A script rather than a glob in package.json, because the Windows shell npm uses doesn't expand globs. Passing the
-// folder alone doesn't work on newer Node either.
+// folder alone doesn't work either.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";

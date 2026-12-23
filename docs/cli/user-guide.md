@@ -127,7 +127,7 @@ Set up this computer
   May change: projects/CLAUDE.md, projects/.claude/skills, ~/.claude/settings.json. Nothing else.
 
 Looking around
-  ✔ Node 20.11.0 and git 2.44.0 found
+  ✔ Node 26.13.1 and git 2.44.0 found
   ✔ This repo is at ~/projects/prompts
   · Found 2 app folders next to it: admin, web-shop
 

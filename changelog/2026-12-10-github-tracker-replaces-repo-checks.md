@@ -12,6 +12,8 @@
 
     The script runs from the skill's folder in `~/.agents/skills/`, so no repo keeps a copy.
   - The free-disk and load check moves into `disk-audit`, until [devkit](../docs/GLOSSARY.md) takes it over as a command.
+  - An error in `tracker` or in the free-disk check prints Node's stack trace with its message. `repo-checks` printed
+    the message alone.
   - The generated-files check is dropped. Only BrewPath, the owner's coffee app, commits generated files, and it
     keeps its own check.
 

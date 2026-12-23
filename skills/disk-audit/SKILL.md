@@ -39,7 +39,10 @@ Measure first, verify each candidate, ask, then delete and measure again. The sc
 node ~/.agents/skills/disk-audit/check-machine.mjs [--floor-gb 4] [--volume <path>]
 ```
 
-It prints free disk and the load, and exits 1 when free disk is under the floor. The default floor, 4 GB, is the space one mobile app build writes, with room. When the load is above the number of cores, a test can run out of time on its own: rerun a failed test alone before you read it as a bug.
+It prints the free disk and the load average: how many processes wanted a processor core in the last minute. It exits 1 when free disk is under the floor.
+
+- The default floor is 4 GB, a guess that covers one mobile app build.
+- When the load average is above the number of cores, a test can time out with no bug behind it. Rerun a failed test alone before you treat it as a bug.
 
 ## Worktree statuses
 

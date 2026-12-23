@@ -6,6 +6,8 @@ Two skills answered "debug this": the repo's `debug` and the [package skill](../
 - Old: `debug` was written for the task flow only. On the Macs, `diagnosing-bugs` answered "debug this".
 - New: one `debug` serves the task flow and the Macs.
 
+When each skill loads:
+
 - Until [`setup`](../docs/GLOSSARY.md) runs: either skill can load on "debug this".
 - After `setup`: `diagnosing-bugs` loads only when typed as `/diagnosing-bugs`.
 

@@ -128,15 +128,8 @@ test("an argument to a command that takes none exits 2", async () => {
   assert.match(output, /doctor takes no arguments/);
 });
 
-/** `--import`, which the old-Node test fakes the version with, arrived in Node 18.18 and 20.6. */
-const [major, minor] = process.versions.node.split(".").map(Number);
-const hasImportFlag = major > 20 || (major === 20 && minor >= 6) || (major === 18 && minor >= 18) || major === 19;
-
 test(
   "on a Node that's too old, it says so plainly and exits 1",
-  {
-    skip: hasImportFlag ? false : "this Node has no --import to fake an old version with",
-  },
   async () => {
     const fakeOldNode = "Object.defineProperty(process.versions, \"node\", { value: \"16.20.0\" });";
     const { code, output } = await runCli(["--help"], {

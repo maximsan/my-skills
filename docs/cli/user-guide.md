@@ -282,7 +282,7 @@ look right and still fail to run.
 
 ```
 Results
-  ✔ Node 18 or newer — v20.11.0
+  ✔ Node 26 or newer — v26.13.1
   ✔ git — 2.44.0
   ✔ Shared rules in projects/CLAUDE.md — the lines are there, and every @ line points at a real file
   ✔ Skills link projects/.claude/skills — 12 skills

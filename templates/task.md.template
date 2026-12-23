@@ -17,8 +17,9 @@ Replace each example with your own text, and delete the other lines in angle bra
 
 ### Actual Behavior
 
-<Paste an error or a stack trace whole. e.g. blank page, and the console shows TypeError: cannot read properties of
-undefined (reading 'last4')>
+<For a bug: paste an error or a stack trace whole.>
+
+<e.g. blank page, and the console shows TypeError: cannot read properties of undefined (reading 'last4')>
 
 ### Expected Behavior
 

@@ -23,8 +23,6 @@ ask the user.
 Find the command that runs one test file in the repo's `CLAUDE.md`,
 `AGENTS.md` or `package.json`. Before writing a mock handler or a test data
 factory, search for an existing one, and name the file the search found.
-Never mock the code under test: the test would then pass with that code
-deleted.
 
 In a React project with a React skill installed, load it for its examples.
 Where they disagree with the model file, show both, recommend one, and ask
@@ -70,6 +68,9 @@ A test id needs a one-line reason why nothing the user sees would do.
 Split each test into three parts, with a blank line between them: set up
 the data, run the code, check the result. The blank lines are enough, so
 leave out comments such as `// arrange`.
+
+Never mock the code under test: the test would then pass with that code
+deleted.
 
 Check that a mock was called only when that call is the result itself,
 such as a request the code must send.

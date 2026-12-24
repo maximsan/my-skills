@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
@@ -53,13 +53,24 @@ describe("skill-home gate", () => {
     assert.ok(refusal.includes(join(ownSkills, "new-skill")));
   });
 
-  test("refuses a write through a differently cased or linked path", () => {
+  test("refuses a write through a linked path", () => {
     mkdirSync(join(root, "elsewhere"));
     symlinkSync(join(agentSkills, "tdd"), join(root, "elsewhere", "tdd-link"));
 
-    assert.notEqual(refusalOfWrite(join(root, "home", ".AGENTS", "Skills", "tdd", "SKILL.md")), null);
     assert.notEqual(refusalOfWrite(join(root, "elsewhere", "tdd-link", "SKILL.md")), null);
   });
+
+  // Linux disks usually treat letter case as different. There, `.AGENTS/Skills` is a separate folder that agents never
+  // read, so the test below is skipped.
+  const differentlyCasedSkills = join(root, "home", ".AGENTS", "Skills");
+
+  test(
+    "refuses a write through a differently cased path",
+    { skip: !existsSync(differentlyCasedSkills) && "this disk treats letter case as different" },
+    () => {
+      assert.notEqual(refusalOfWrite(join(differentlyCasedSkills, "tdd", "SKILL.md")), null);
+    },
+  );
 
   test("refuses a skill folder that links somewhere outside the repo", () => {
     mkdirSync(join(root, "other", "outside"), { recursive: true });
@@ -97,7 +108,8 @@ describe("skill-home gate", () => {
     const home = join(root, "home");
 
     /**
-     * Runs the hook on one write, the way Claude Code does.
+     * Runs the hook on one write, the way Claude Code does. Node finds the home folder in HOME, or in USERPROFILE on
+     * Windows. The test sets both variables to the test home.
      * @param {string} filePath the file about to be written
      * @param {string} [cwd] the folder Claude Code reports, for a relative path
      * @returns {import("node:child_process").SpawnSyncReturns<string>} the finished hook
@@ -105,7 +117,7 @@ describe("skill-home gate", () => {
     const run = (filePath, cwd) =>
       spawnSync(process.execPath, [GATE], {
         input: JSON.stringify({ tool_name: "Write", tool_input: { file_path: filePath }, cwd }),
-        env: { ...process.env, HOME: home },
+        env: { ...process.env, HOME: home, USERPROFILE: home },
         encoding: "utf8",
       });
 

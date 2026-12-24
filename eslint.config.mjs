@@ -1,5 +1,6 @@
 // @ts-check
-// eslint.config.mjs - lint and formatting rules for the CLI. `pnpm lint` checks, `pnpm format` fixes.
+// eslint.config.mjs - lint and formatting rules for the CLI, the skills' scripts and devkit. `pnpm lint` checks,
+// `pnpm format` fixes.
 
 import eslintJs from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
@@ -64,6 +65,22 @@ const NO_PROCESS_READS = [
   { selector: "ImportSpecifier[imported.name='homedir']", message: PROCESS_MESSAGE },
 ];
 
+// devkit: operating-system differences come only from the platform rules, docs/adr/0006-devkit-platform-rules-table.md.
+const PLATFORM_MESSAGE = "Read operating-system differences from PLATFORM_RULES in devkit/lib/shared/platform.mjs.";
+const NO_PLATFORM_CHECKS = [
+  { selector: "MemberExpression[object.name='process'][property.name='platform']", message: PLATFORM_MESSAGE },
+  { selector: "ImportSpecifier[imported.name='platform']", message: PLATFORM_MESSAGE },
+  { selector: "CallExpression[callee.property.name='platform']", message: PLATFORM_MESSAGE },
+];
+
+// devkit: the home folder comes from the run context; only processContext in devkit/lib/shared/state.mjs reads it
+// from the system.
+const HOME_MESSAGE = "Take the home folder from the run context (context.home).";
+const NO_HOME_READS = [
+  { selector: "ImportSpecifier[imported.name='homedir']", message: HOME_MESSAGE },
+  { selector: "CallExpression[callee.property.name='homedir']", message: HOME_MESSAGE },
+];
+
 // Blank lines separate the logical parts of a function: declarations, blocks, and the final return.
 const PADDING_LINES = [
   { blankLine: "always", prev: ["const", "let"], next: "*" },
@@ -78,7 +95,8 @@ const PADDING_LINES = [
 export default [
   // The changelog checker is a repo tool, not part of the CLI. Worktrees under .claude/ are other checkouts of this
   // repo: eslint doesn't read .gitignore, so it would lint them as part of this one.
-  { ignores: ["node_modules/", "scripts/", ".claude/worktrees/"] },
+  // devkit's tools/ holds one-off diagnostics, run by hand.
+  { ignores: ["node_modules/", "scripts/", ".claude/worktrees/", "devkit/tools/"] },
   eslintJs.configs.recommended,
   jsdoc.configs["flat/recommended-typescript-flavor-error"],
   stylistic.configs.customize({
@@ -141,6 +159,30 @@ export default [
       "no-restricted-syntax": "off",
 
       // Vitest runs the tests and never calls a hook registered with Node's runner, so such a check never runs.
+      "no-restricted-imports": ["error", { name: "node:test", message: "Import test functions from vitest." }],
+    },
+  },
+  {
+    files: ["devkit/**/*.mjs"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...NO_INLINE_VALUES,
+        ...NO_POSITIONAL_ACCESS,
+        ...NO_PLATFORM_CHECKS,
+        ...NO_HOME_READS,
+      ],
+    },
+  },
+  {
+    files: ["devkit/lib/shared/state.mjs"],
+    rules: { "no-restricted-syntax": ["error", ...NO_INLINE_VALUES, ...NO_POSITIONAL_ACCESS, ...NO_PLATFORM_CHECKS] },
+  },
+  {
+    // devkit's tests keep fixture values inline too, but take the operating system from the platform rules.
+    files: ["devkit/tests/**/*.mjs"],
+    rules: {
+      "no-restricted-syntax": ["error", ...NO_PLATFORM_CHECKS],
       "no-restricted-imports": ["error", { name: "node:test", message: "Import test functions from vitest." }],
     },
   },

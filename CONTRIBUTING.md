@@ -20,9 +20,9 @@ Keep the subject line under ~60 characters. Example: `feat(skills): add write-te
 | `docs` | README, SETUP, the CLI guides, this file and the changelog. Rules and skills are the product, so they are not `docs` |
 | `test`, `chore` | Tests; tooling and housekeeping |
 
-The scope is the folder the change lives in: `rules`, `skills`, `templates`, `cli`, `legacy`, `docs`. Use `claude`
-for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A change across several folders
-takes the main one, or no scope.
+The scope is the folder the change lives in: `rules`, `skills`, `templates`, `cli`, `devkit`, `legacy`, `docs`. Use
+`claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A change across several
+folders takes the main one, or no scope.
 
 Body: **why**, not what. The diff already says what. Worth answering:
 

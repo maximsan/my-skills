@@ -11,6 +11,7 @@ Jump to:
 - [Git](#git)
 - [Windows](#windows)
 - [The tool's own words](#the-tools-own-words)
+- [devkit](#devkit)
 
 ---
 
@@ -34,7 +35,8 @@ file. For example: a shared lint config.
 edited. The owner's own skills live in `skills/`.
 
 **devkit** — the owner's command-line tool, run in a folder that holds repos. It pulls every repo, deletes
-`node_modules`, frees disk space and updates npm access tokens.
+`node_modules`, frees disk space and updates npm access tokens. It also holds the measurements the `disk-audit` skill runs.
+It lives in `devkit/`; its own words are under [devkit](#devkit).
 
 **changeset** — a short Markdown file in `.changeset/` that describes one change. `pnpm changeset` writes it, and it
 becomes one dated entry in `CHANGELOG.md`.
@@ -312,3 +314,22 @@ above, then run the same command again."
 
 **"Nothing is half-written"** — Every file is written to a temporary file first, then swapped in, so it's always the old
 version or the new one. That's why it's safe to stop with Ctrl+C, and to run the same command again.
+
+---
+
+## devkit
+
+The words of [devkit](#rules-and-skills), the command-line tool in `devkit/`.
+
+**repo folder** — a folder inside one of your repos that a devkit command may delete, such as `node_modules` or
+`dist`. Temp-folder entries are not repo folders.
+
+**run context** — where a devkit command takes its surroundings from: its command name, the folder it runs in, the
+home, state and temp folders, where output and the progress line go, whether a person can answer, and how a
+confirmation and a pick from a list are answered. A real run takes them from the process; tests pass their own.
+
+**platform rules** — how paths, protected folders, the temp folder and child environments work on one operating
+system. Real runs use the rules of the machine they run on; tests can use another system's rules.
+
+**temp entry** — a file or folder directly inside the temp folder. `devclean` keeps or deletes it as a whole, judged
+by the newest file in it. Example: `/tmp/build-123/` is a temp entry, `/tmp/build-123/cache.bin` is not.

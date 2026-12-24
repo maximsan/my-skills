@@ -48,6 +48,7 @@ starts each ticket, and `claude-rules doctor` checks everything at any time.
 | `skills/` | The skills, one folder each |
 | `templates/` | Templates copied into each app |
 | `cli/` | The `claude-rules` setup tool |
+| `devkit/` | devkit, the command-line tool for the folder that holds your repos: [its README](devkit/README.md) |
 | `legacy/` | The original prompts, kept as a record |
 
 ## Changing this repo
@@ -61,6 +62,6 @@ pnpm check
 pnpm changeset
 ```
 
-`pnpm install` sets up the development tools, once. `pnpm check` lints and type-checks the setup tool and runs its
-tests. A change made for a reason you'd want back later gets a changeset: `pnpm changeset` writes one. [`CHANGELOG.md`](CHANGELOG.md)
+`pnpm install` sets up the development tools, once. `pnpm check` lints and type-checks the setup tool, the skills'
+scripts and devkit, and runs their tests. A change made for a reason you'd want back later gets a changeset: `pnpm changeset` writes one. [`CHANGELOG.md`](CHANGELOG.md)
 holds the whole history. Changesets and commit messages follow [CONTRIBUTING.md](CONTRIBUTING.md).

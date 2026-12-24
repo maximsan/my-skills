@@ -1,4 +1,7 @@
+# Files the operating system creates in folders: macOS, then Windows.
 .DS_Store
+Thumbs.db
+desktop.ini
 
 # Claude Code: personal files and worktrees
 CLAUDE.local.md

@@ -39,8 +39,8 @@ the same check on every pull request.
 
 ## Changesets
 
-A changeset is a short Markdown file in `.changeset/` that describes one change. [`CHANGELOG.md`](CHANGELOG.md)
-collects them and records why things changed. Git already shows what changed.
+[`CHANGELOG.md`](CHANGELOG.md) collects the [changesets](docs/GLOSSARY.md) and records why things changed. Git already
+shows what changed.
 
 - Add a changeset when you change something for a reason you'd want back later. Skip it for typos and rewording.
 - `pnpm changeset` asks whether the change is a patch, minor or major version step, then asks for its text, and
@@ -51,6 +51,10 @@ collects them and records why things changed. Git already shows what changed.
 
 On `main`, a GitHub workflow keeps a "Version Packages" pull request open while changesets are waiting. Merging it
 raises the version in `package.json` and moves the changesets into `CHANGELOG.md`.
+
+The repo's `check` workflow doesn't run on that pull request. The pull request is opened with GitHub's built-in token,
+and GitHub starts no workflow for events made with that token. The pull request changes only the version in
+`package.json`, `CHANGELOG.md` and the used changesets.
 
 ## Changing the rules
 

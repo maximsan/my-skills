@@ -71,7 +71,7 @@ and tells the user so.
   - JavaScript: the `my-skills` config, from the folder that holds the files,
     since ESLint skips files outside the folder it runs in:
     `npx --prefix ~/projects/my/skills eslint --config ~/projects/my/skills/eslint.config.mjs <files>`.
-    Run `npm ci` in `~/projects/my/skills` first if it has no `node_modules`.
+    Run `pnpm install` in `~/projects/my/skills` first if it has no `node_modules`.
   - TypeScript: `npx tsc --noEmit` where there's a `tsconfig.json`.
   - Dart: `flutter analyze` in a Flutter project, `dart analyze` otherwise.
   - Any other language: no fallback. Say in the report that no tool checked

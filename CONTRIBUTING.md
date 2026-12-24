@@ -20,9 +20,8 @@ Keep the subject line under ~60 characters. Example: `feat(skills): add write-te
 | `docs` | README, SETUP, the CLI guides, this file and the changelog. Rules and skills are the product, so they are not `docs` |
 | `test`, `chore` | Tests; tooling and housekeeping |
 
-The scope is the folder the change lives in: `rules`, `skills`, `templates`, `cli`, `legacy`, `docs`,
-`changelog`. Use `claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version
-bump. A change across several folders takes the main one, or no scope.
+The scope is the folder the change lives in: `rules`, `skills`, `templates`, `cli`, `legacy`, `docs`.
+Use `claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A change across several folders takes the main one, or no scope.
 
 Body: **why**, not what. The diff already says what. Worth answering:
 
@@ -31,6 +30,25 @@ Body: **why**, not what. The diff already says what. Worth answering:
 - what it costs, if it costs something
 
 One idea per commit. If the body needs "and also", it's two commits.
+
+## Checks
+
+Run `pnpm install` once, then `pnpm check` before you push: it lints, type-checks and runs every test. GitHub runs
+the same check on every pull request.
+
+## Changesets
+
+[`CHANGELOG.md`](CHANGELOG.md) records why things changed. Git already shows what changed.
+
+- Add a changeset when you change something for a reason you'd want back later. Skip it for typos and rewording.
+- `pnpm changeset` asks how big the change is and for its text, and writes a file in `.changeset/`. Commit it with
+  the change.
+- The text's first line becomes the entry's line in `CHANGELOG.md`, after the date of the commit that added it. Say
+  the change there in one line. The lines after it say why, and what was true before.
+- Write links from the repo's top folder, such as `docs/SETUP.md`, because the text lands in `CHANGELOG.md` there.
+
+On `main`, a GitHub workflow keeps a "Version Packages" pull request open while changesets are waiting. Merging it
+raises the version in `package.json` and moves the changesets into `CHANGELOG.md`.
 
 ## Changing the rules
 

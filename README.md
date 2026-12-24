@@ -53,15 +53,14 @@ starts each ticket, and `claude-rules doctor` checks everything at any time.
 ## Changing this repo
 
 ```
-npm install
-npm run check
+pnpm install
+pnpm check
 ```
 
 ```
-npm run changelog
+pnpm changeset
 ```
 
-`npm install` sets up the development tools, once. `npm run check` lints and type-checks the setup tool, runs its
-tests, and checks the changelog entries. Every change made for a reason gets an entry: a file in
-[`changelog/`](changelog/README.md). `npm run changelog` builds `CHANGELOG.md` from them, to read the whole history as
-one page. Commit messages follow [CONTRIBUTING.md](CONTRIBUTING.md#commit-convention).
+`pnpm install` sets up the development tools, once. `pnpm check` lints and type-checks the setup tool and runs its
+tests. Every change made for a reason gets a changeset: `pnpm changeset` writes one. [`CHANGELOG.md`](CHANGELOG.md)
+holds the whole history. Changesets and commit messages follow [CONTRIBUTING.md](CONTRIBUTING.md).

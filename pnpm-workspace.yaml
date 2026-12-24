@@ -1,0 +1,6 @@
+# The repo is one package today. Splitting claude-rules into packages adds them here.
+packages:
+  - "."
+
+# Every version in package.json is exact, so an update is always a deliberate change.
+saveExact: true

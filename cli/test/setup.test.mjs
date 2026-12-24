@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "vitest";
 import { doctor } from "../commands/doctor.mjs";
 import { setup } from "../commands/setup.mjs";
 import { NOTES_MARKER } from "../lib/app-notes.mjs";

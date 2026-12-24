@@ -1,6 +1,6 @@
 # Reviewing a CLI change
 
-Read this with the diff, after `npm run check` passes. Lint, types and tests already cover everything they can, so
+Read this with the diff, after `pnpm check` passes. Lint, types and tests already cover everything they can, so
 these are only the calls a reader has to make. Each one comes from a real bug that passed every check.
 
 ## Paths inside an app
@@ -25,4 +25,4 @@ these are only the calls a reader has to make. Each one comes from a real bug th
   other mention links to the guide and doesn't repeat it.
 - **Every doc comment matches the code it sits on.** Read each changed comment against its code. Comments written by a
   helper agent need this most.
-- **A changelog entry**, as a new file in `changelog/`, for any change made for a reason worth keeping.
+- **A changeset**, written with `pnpm changeset`, for any change made for a reason worth keeping.

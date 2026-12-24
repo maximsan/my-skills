@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "vitest";
 import { addApp } from "../commands/add-app.mjs";
 import { setup } from "../commands/setup.mjs";
 import { NOTES_MARKER } from "../lib/app-notes.mjs";

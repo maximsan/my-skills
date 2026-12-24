@@ -2,7 +2,7 @@
 // The functions that decide things. They take plain data and return plain data, so no folders are needed.
 
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 import {
   NOTES_MARKER,
   commandsFromScripts,

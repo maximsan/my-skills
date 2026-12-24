@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 import { REAL_REPO_ROOT } from "./helpers.mjs";
 
 const LINE_BREAK = /\r?\n/;
@@ -75,8 +75,7 @@ const repoLinksIn = (text) =>
   proseLines(text).flatMap((line) =>
     [...line.replace(INLINE_CODE, "").matchAll(LINK)]
       .map((match) => match[1])
-      .filter((target) => !NOT_A_FILE.test(target)),
-  );
+      .filter((target) => !NOT_A_FILE.test(target)));
 
 const markdownFiles = execFileSync("git", ["ls-files", "*.md"], { cwd: REAL_REPO_ROOT, encoding: "utf8" })
   .split(LINE_BREAK)

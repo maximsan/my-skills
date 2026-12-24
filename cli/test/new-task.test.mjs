@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "vitest";
 import { newTask } from "../commands/new-task.mjs";
 import { EXIT_CODES } from "../lib/errors.mjs";
 import { runCommand } from "../lib/runner.mjs";

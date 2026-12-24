@@ -11,19 +11,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Lint, types and the changelog are the same on every machine, so the full check runs once.
+          # Lint and types are the same on every machine, so the full check runs once.
           - os: ubuntu-latest
-            command: npm run check
+            command: pnpm check
           # The tests make junctions, read paths and print fix commands, which differ on Windows, where the apps run.
           # The checkout keeps Git for Windows' default line endings, as a real Windows clone has.
           - os: windows-latest
-            command: npm test
+            command: pnpm test
+          # The owner's Macs run setup, and the Mac's disk ignores letter case, which one test needs.
+          - os: macos-latest
+            command: pnpm test
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: ${{ matrix.command }}

@@ -88,8 +88,7 @@ export const readAppFacts = (directory, files) => {
   const packageJson = parseJson(files.readText(join(directory, "package.json")));
   const dependencyFields = /** @type {const} */ (["dependencies", "devDependencies", "peerDependencies"]);
   const dependencyNames = dependencyFields.flatMap((field) =>
-    Object.keys(packageJson?.[field] ?? {}),
-  );
+    Object.keys(packageJson?.[field] ?? {}));
   const webpackConfigs = rootFileNames
     .filter((name) => WEBPACK_CONFIG_NAME.test(name))
     .map((name) => ({ name, text: files.readText(join(directory, name)) ?? "" }));
@@ -103,7 +102,8 @@ export const readAppFacts = (directory, files) => {
             * Keeps the files that exist.
             * @param {string | null} name the file's name, or null when it doesn't exist
             * @returns {name is string} true for a name
-            */ (name) => name !== null);
+            */ (name) => name !== null,
+  );
 
   return {
     name: basename(directory),

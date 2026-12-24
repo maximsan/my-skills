@@ -17,7 +17,7 @@ copy the `prompts` folder there if you can't clone:
 git clone <this-repo-url> prompts
 ```
 
-No git access there, as on a managed Windows environment? On a computer that has the repo, run `npm run zip`. It writes
+No git access there, as on a managed Windows environment? On a computer that has the repo, run `pnpm zip`. It writes
 `prompts-<commit>.zip` to Downloads, with `prompts/BUILT-FROM.txt` inside naming the commit. Unpack it into the
 projects folder, replacing the old `prompts`.
 

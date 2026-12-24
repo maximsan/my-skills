@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 import { describe, test } from "vitest";
 
 import { groupOf, parseDu, windowsHolding } from "./disk-audit.mjs";
@@ -40,4 +42,24 @@ describe("parseDu", () => {
   test("is empty for empty output", () => {
     assert.deepEqual(parseDu(""), []);
   });
+});
+
+describe("on a system other than macOS", () => {
+  /** Loaded before the script, so the script sees a Linux system on any machine. */
+  const ON_LINUX = "data:text/javascript,Object.defineProperty(process, 'platform', { value: 'linux' });";
+
+  /** Stops a script that starts its audit instead, which takes minutes, so the test fails rather than hangs. */
+  const STOP_MS = 20_000;
+
+  test("disk-audit.mjs prints one line saying it needs macOS and exits 1", () => {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      ["--import", ON_LINUX, join(import.meta.dirname, "disk-audit.mjs")],
+      { encoding: "utf8", timeout: STOP_MS },
+    );
+
+    assert.equal(stdout, "");
+    assert.equal(stderr, "disk-audit.mjs works only on macOS, and this system is linux.\n");
+    assert.equal(status, 1);
+  }, STOP_MS * 2);
 });

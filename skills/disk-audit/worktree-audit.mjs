@@ -15,7 +15,6 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 import { shownPath } from "./home-path.mjs";
-import { runOnMacOSOnly } from "./macos-only.mjs";
 
 const HOME = homedir();
 const CODEX_WORKTREES = join(HOME, ".codex", "worktrees");
@@ -142,13 +141,14 @@ function output(program, args, folder) {
 }
 
 /**
- * The folders under `root`, down to `depth` levels, that hold a `.git` entry:
- * main checkouts, and linked worktrees, whose `.git` is a file.
+ * The folders under `root`, down to `depth` levels, that hold a `.git` entry,
+ * folder or file: main checkouts, linked worktrees, and repos made with
+ * `git init --separate-git-dir`.
  * @param {string} root the folder to search
  * @param {number} [depth] how many folder levels below `root` to look
  * @returns {string[]} each folder found
  */
-function gitFolders(root, depth = DEEPEST_REPO) {
+function foldersHoldingGit(root, depth = DEEPEST_REPO) {
   if (depth === 0 || !existsSync(root)) {
     return [];
   }
@@ -158,7 +158,7 @@ function gitFolders(root, depth = DEEPEST_REPO) {
     .flatMap((entry) => {
       const folder = join(root, entry.name);
 
-      return existsSync(join(folder, ".git")) ? [folder] : gitFolders(folder, depth - 1);
+      return existsSync(join(folder, ".git")) ? [folder] : foldersHoldingGit(folder, depth - 1);
     });
 }
 
@@ -172,7 +172,7 @@ export function oneFolderPerRepo(roots) {
   /** @type {Map<string, string>} each repo's shared git folder to the first folder of the repo found */
   const byRepo = new Map();
 
-  for (const folder of roots.flatMap((root) => gitFolders(root))) {
+  for (const folder of roots.flatMap((root) => foldersHoldingGit(root))) {
     const sharedGitFolder = output("git", ["-C", folder, "rev-parse", "--path-format=absolute", "--git-common-dir"]);
 
     if (sharedGitFolder !== null && !byRepo.has(sharedGitFolder)) {
@@ -328,7 +328,5 @@ function main(givenRoots) {
 }
 
 if (import.meta.main) {
-  const [, , ...givenRoots] = process.argv;
-
-  runOnMacOSOnly("worktree-audit.mjs", () => main(givenRoots));
+  main(process.argv.slice(2));
 }

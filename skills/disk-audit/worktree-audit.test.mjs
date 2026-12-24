@@ -93,6 +93,11 @@ describe("oneFolderPerRepo", () => {
     }
   });
 
+  /** A `GIT_DIR` set by a git hook around the tests would point these commands at the outer repo. */
+  const withoutGitVariables = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
+  );
+
   /**
    * Runs `git` in `folder`, with an author set so a commit works on a machine without one.
    * @param {string} folder the folder to run it in
@@ -101,6 +106,7 @@ describe("oneFolderPerRepo", () => {
   function git(folder, args) {
     execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], {
       cwd: folder,
+      env: withoutGitVariables,
       stdio: "ignore",
     });
   }
@@ -115,14 +121,16 @@ describe("oneFolderPerRepo", () => {
     git(folder, ["commit", "--quiet", "--allow-empty", "--message", "start"]);
   }
 
-  test("a linked worktree next to its main checkout adds no second folder", () => {
-    const root = mkdtempSync(join(tmpdir(), "worktree-audit-"));
+  test("a linked worktree adds no second folder, also under another searched folder", () => {
+    const projects = mkdtempSync(join(tmpdir(), "worktree-audit-"));
+    const codexWorktrees = mkdtempSync(join(tmpdir(), "worktree-audit-"));
 
-    made.push(root);
-    makeRepo(join(root, "app"));
-    git(join(root, "app"), ["worktree", "add", "--quiet", join(root, "app-feature"), "-b", "feature"]);
+    made.push(projects, codexWorktrees);
+    makeRepo(join(projects, "app"));
+    git(join(projects, "app"), ["worktree", "add", "--quiet", join(projects, "app-feature"), "-b", "feature"]);
+    git(join(projects, "app"), ["worktree", "add", "--quiet", join(codexWorktrees, "app-fix"), "-b", "fix"]);
 
-    assert.equal(oneFolderPerRepo([root]).length, 1);
+    assert.deepEqual(oneFolderPerRepo([codexWorktrees, projects]), [join(codexWorktrees, "app-fix")]);
   });
 
   test("two repos give two folders", () => {

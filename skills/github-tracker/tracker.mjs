@@ -246,11 +246,11 @@ function pickup(number) {
 export function main(argv) {
   const [lookup, argument, ...extra] = argv;
 
-  if (argument === undefined || extra.length > 0) {
+  if (argument === undefined || argument.trim() === "" || extra.length > 0) {
     throw new Error(USAGE);
   }
 
-  if (lookup === "find" && argument.trim() !== "") {
+  if (lookup === "find") {
     find(argument);
 
     return;

@@ -4,10 +4,11 @@
 // Without snapshots there is no size history, so "recent" means files created or changed in the window: activity,
 // which can exceed real growth when a new copy replaced an old one. Takes minutes on a full disk.
 
-import { execFileSync, spawnSync } from "node:child_process";
-import { lstatSync, readdirSync } from "node:fs";
+import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  DAY_MS,
+  DU_TIMEOUT_MS,
   EXIT_FAILED,
   EXIT_OK,
   HELP_FLAGS,
@@ -23,7 +24,6 @@ const GIBIBYTE = 1024 ** 3;
 
 /** `stat.blocks` counts blocks of this size, whatever the file system's own block size. */
 const STAT_BLOCK_BYTES = 512;
-const DAY_IN_MS = 86_400_000;
 const WINDOWS_IN_DAYS = [7, 14];
 const SHOWN_GROUPS = 15;
 const SHOWN_FILES = 12;
@@ -32,9 +32,6 @@ const GROUP_DEPTH = 3;
 
 /** Column width for a size such as `1234.5` GiB, so sizes line up. */
 const SIZE_WIDTH = 6;
-
-/** Room for `du`'s listing of a whole home folder; Node's default of one megabyte cuts it short. */
-const OUTPUT_BYTES = 1 << 28;
 
 const WHITESPACE_RUN = /\s+/;
 
@@ -106,7 +103,7 @@ export function groupOf(path, home) {
  * @returns {number[]} the windows, in days, that the date falls in
  */
 export function windowsHolding(newestDateMs, nowMs, windows) {
-  const ageInDays = (nowMs - newestDateMs) / DAY_IN_MS;
+  const ageInDays = (nowMs - newestDateMs) / DAY_MS;
 
   return ageInDays < 0 ? [] : windows.filter((days) => ageInDays <= days);
 }
@@ -150,17 +147,12 @@ const gibibytes = (bytes) => `${(bytes / GIBIBYTE).toFixed(1)}`.padStart(SIZE_WI
 
 /**
  * Sizes of the folders `duArgs` name. `du` exits non-zero at a protected folder but still
- * prints the rest, so its exit code is no failure here. `du` runs without devkit's time limit: a full home
- * folder takes minutes.
+ * prints the rest, so its exit code is no failure here.
  * @param {string[]} duArgs the arguments after `du -xk`: options such as `-d 1`, then folders
- * @returns {[string, number][]} each folder with its size in bytes, largest first
+ * @returns {Promise<[string, number][]>} each folder with its size in bytes, largest first
  */
-function folderSizes(duArgs) {
-  const { stdout } = spawnSync("du", ["-xk", ...duArgs], {
-    encoding: "utf8",
-    maxBuffer: OUTPUT_BYTES,
-    stdio: ["ignore", "pipe", "ignore"],
-  });
+async function folderSizes(duArgs) {
+  const { stdout } = await runProgram("du", ["-xk", ...duArgs], { timeout: DU_TIMEOUT_MS });
 
   return parseDu(stdout);
 }
@@ -169,8 +161,9 @@ function folderSizes(duArgs) {
  * The report's parts, each printing through the run context.
  * @param {import('../shared/index.mjs').RunContext} context  the home folder, output and status line
  * @param {string | null} homebrew  the Homebrew folder, or null when Homebrew isn't installed
- * @returns {{ freeSpace: () => number, folders: (usedBytes: number) => void, protectedFolders: () => void,
- *   activity: () => void, simulators: () => void }} the parts, in the order the report prints them
+ * @returns {{ freeSpace: () => Promise<number>, folders: (usedBytes: number) => Promise<void>,
+ *   protectedFolders: () => Promise<void>, activity: () => Promise<void>, simulators: () => Promise<void> }} the
+ *   parts, in the order the report prints them
  */
 function reportParts({ home, print, progress }, homebrew) {
   /**
@@ -193,18 +186,18 @@ function reportParts({ home, print, progress }, homebrew) {
 
   /**
    * Prints free and used space on the data volume, and what swap uses.
-   * @returns {number} the bytes in use on the data volume
+   * @returns {Promise<number>} the bytes in use on the data volume
    */
-  const freeSpace = () => {
+  const freeSpace = async () => {
     heading("Free space");
 
-    const [, volumeLine] = execFileSync("df", ["-k", DATA_VOLUME], { encoding: "utf8" }).split("\n");
+    const [, volumeLine = ""] = (await runProgram("df", ["-k", DATA_VOLUME])).stdout.split("\n");
     const [, , used, free] = volumeLine.split(WHITESPACE_RUN);
     const usedBytes = Number(used) * KIBIBYTE;
 
     print(`${gibibytes(Number(free) * KIBIBYTE)} GiB free, ${gibibytes(usedBytes)} GiB used on the data volume`);
 
-    const swap = execFileSync("sysctl", ["-n", "vm.swapusage"], { encoding: "utf8" }).trim();
+    const swap = (await runProgram("sysctl", ["-n", "vm.swapusage"])).stdout.trim();
 
     print(`Swap, memory moved to disk, uses the same free space: ${swap}`);
 
@@ -215,33 +208,38 @@ function reportParts({ home, print, progress }, homebrew) {
    * Prints the largest folders, and how much of the used space they leave unmeasured.
    * @param {number} usedBytes the bytes in use on the data volume
    */
-  const folders = (usedBytes) => {
+  const folders = async (usedBytes) => {
     progress.start("Measuring folders");
 
-    const homeSizes = folderSizes(["-d", "1", home]);
-    const outside = outsideHome(homebrew).map((folder) => {
-      const [folderSize] = folderSizes(["-s", folder]);
+    const homeSizes = await folderSizes(["-d", "1", home]);
+    const outside = [];
 
-      return folderSize;
-    }).filter(Boolean);
+    for (const folder of outsideHome(homebrew)) {
+      const [folderSize] = await folderSizes(["-s", folder]);
+
+      if (folderSize) {
+        outside.push(folderSize);
+      }
+    }
+
     const measured = [...outside, ...homeSizes.filter(([folder]) => folder === home)];
 
     heading("Largest folders");
     printSizes([...homeSizes.filter(([folder]) => folder !== home).slice(0, SHOWN_GROUPS), ...outside]);
     heading("Inside ~/Library");
-    printSizes(folderSizes(["-d", "2", join(home, "Library")]).slice(1, SHOWN_GROUPS + 1));
+    printSizes((await folderSizes(["-d", "2", join(home, "Library")])).slice(1, SHOWN_GROUPS + 1));
 
     const unmeasured = usedBytes - measured.reduce((sum, [, bytes]) => sum + bytes, 0);
 
     print(`\n${gibibytes(unmeasured)} GiB used but unmeasured. Likely the protected folders below.`);
   };
 
-  const protectedFolders = () => {
+  const protectedFolders = async () => {
     heading("Protected from this terminal");
 
     for (const folder of OFTEN_PROTECTED) {
       try {
-        readdirSync(join(home, folder));
+        await readdir(join(home, folder));
       } catch (error) {
         if (error instanceof Error && "code" in error && error.code === "EPERM") {
           print(`~/${folder}`);
@@ -250,7 +248,7 @@ function reportParts({ home, print, progress }, homebrew) {
     }
   };
 
-  const activity = () => {
+  const activity = async () => {
     progress.start("Walking recent activity");
 
     /** @type {Map<number, Map<string, number>>} window in days to the bytes each group gained in it */
@@ -263,28 +261,19 @@ function reportParts({ home, print, progress }, homebrew) {
     const pending = [home, ...(homebrew ? [homebrew] : []), "/private/tmp", "/private/var/folders"];
 
     for (let folder = pending.pop(); folder !== undefined; folder = pending.pop()) {
-      let entries;
+      const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
 
-      try {
-        entries = readdirSync(folder, { withFileTypes: true });
-      } catch {
-        continue;
-      }
+      pending.push(...entries.filter((entry) => entry.isDirectory()).map((entry) => join(folder, entry.name)));
 
-      for (const entry of entries) {
-        const path = join(folder, entry.name);
+      const files = entries.filter((entry) => entry.isFile()).map((entry) => join(folder, entry.name));
 
-        if (entry.isDirectory()) {
-          pending.push(path);
-        } else if (entry.isFile()) {
-          let stat;
+      // A folder's files are read together: one at a time, the wait per file adds up.
+      const stats = await Promise.all(files.map((path) => lstat(path).catch(() => null)));
 
-          try {
-            stat = lstatSync(path);
-          } catch {
-            continue;
-          }
+      for (const [index, stat] of stats.entries()) {
+        const path = files[index];
 
+        if (stat) {
           // A hard link is the same disk space, so it counts once.
           const identity = `${stat.dev}:${stat.ino}`;
 
@@ -324,15 +313,12 @@ function reportParts({ home, print, progress }, homebrew) {
     printSizes(bigFiles.sort(largestFirst).slice(0, SHOWN_FILES));
   };
 
-  const simulators = () => {
+  const simulators = async () => {
     heading("iOS simulators");
 
-    const { stdout } = spawnSync("xcrun", ["simctl", "runtime", "list", "-v"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
+    const { stdout } = await runProgram("xcrun", ["simctl", "runtime", "list", "-v"]);
 
-    print((stdout ?? "").split("\n").filter((line) => SIMULATOR_LINE.test(line)).join("\n"));
+    print(stdout.split("\n").filter((line) => SIMULATOR_LINE.test(line)).join("\n"));
   };
 
   return { freeSpace, folders, protectedFolders, activity, simulators };
@@ -355,8 +341,7 @@ export async function main(argv, context) {
     throw new SafetyError(`disk-audit takes no arguments, not "${argv.join(" ")}".\n\n${HELP}`);
   }
 
-  // On another system the audit's first macOS command, `df -k /System/Volumes/Data`, would stop it with a stack
-  // trace.
+  // Elsewhere the data volume, `sysctl vm.swapusage` and `xcrun simctl` are missing, so every part would be empty.
   if (!HOST_RULES.diskAuditTools) {
     context.print(`${context.command} works only on macOS, and this system is ${HOST_RULES.name}.`);
 
@@ -365,10 +350,10 @@ export async function main(argv, context) {
 
   const parts = reportParts(context, await homebrewFolder());
 
-  parts.folders(parts.freeSpace());
-  parts.protectedFolders();
-  parts.activity();
-  parts.simulators();
+  await parts.folders(await parts.freeSpace());
+  await parts.protectedFolders();
+  await parts.activity();
+  await parts.simulators();
   context.progress.stop();
 
   return EXIT_OK;

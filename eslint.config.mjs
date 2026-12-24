@@ -179,8 +179,9 @@ export default [
     rules: { "no-restricted-syntax": ["error", ...NO_INLINE_VALUES, ...NO_POSITIONAL_ACCESS, ...NO_PLATFORM_CHECKS] },
   },
   {
-    // devkit's tests keep fixture values inline too, but take the operating system from the platform rules.
-    files: ["devkit/tests/**/*.mjs"],
+    // devkit's tests keep fixture values inline too, but take the operating system from the platform rules. Its test
+    // helpers, such as setup.mjs, follow the full rules.
+    files: ["devkit/tests/**/*.test.mjs"],
     rules: {
       "no-restricted-syntax": ["error", ...NO_PLATFORM_CHECKS],
       "no-restricted-imports": ["error", { name: "node:test", message: "Import test functions from vitest." }],

@@ -29,7 +29,7 @@ A major version, because commands that use `--apply`, `--build-days` or `--temp-
 
 ### Changed
 
-- In a terminal, `nmclean`, `install`, `devclean` and `token` no longer stop after the plan: they show the pick list and ask for "yes" right away. Esc or any answer other than "yes" changes nothing. Without a terminal they still only print the plan. See [decision 3](../docs/adr/0004-devkit-confirm-no-schedule.md).
+- In a terminal, `nmclean`, `install`, `devclean` and `token` no longer stop after the plan: they show the pick list and ask for "yes" right away. Esc or any answer other than "yes" changes nothing. Without a terminal they still only print the plan. See [the decision](../docs/adr/0004-devkit-confirm-no-schedule.md).
 - `--yes` alone now takes everything without questions, also without a terminal. It replaces `--apply --yes`.
 - In the pick list, the `[x]` of a selected line is green where the terminal shows colors.
 

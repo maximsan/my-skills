@@ -3,6 +3,10 @@
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const DEFAULT_JOBS = 4;
+
+// `du` of a full home folder, or of a worktree with its node_modules, can take minutes: longer than the usual limit
+// on a child process.
+export const DU_TIMEOUT_MS = 60 * 60 * 1000;
 export const NODE_MODULES = "node_modules";
 export const PACKAGE_JSON = "package.json";
 

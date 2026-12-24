@@ -13,8 +13,9 @@ import {
   TEXT_ENCODING,
 } from "../shared/index.mjs";
 
-// Reads only: every project of the workspace, with its folder, and no dependencies.
-const PNPM_PROJECTS = "pnpm ls --recursive --depth -1 --json";
+// Every project of the workspace, with its folder, and no dependencies. A repo's .pnpmfile.cjs is code that pnpm
+// would otherwise run, even for a plan.
+const PNPM_PROJECTS = "pnpm ls --recursive --depth -1 --json --ignore-pnpmfile";
 
 const SIMPLE_COMPONENT = /^[A-Za-z0-9_@.-]+$/;
 const STAR = "*";

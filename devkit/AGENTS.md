@@ -1,6 +1,6 @@
 # Working in this repo
 
-- **Macs first, then Linux and Windows,** as the repo's [decision record](../docs/adr/0001-one-repo-sets-up-every-mac-and-project.md) says. devkit was first built for a Windows 365 Cloud PC: there the user has no administrator rights and probably no Developer Mode. A Windows check must hold on that machine.
+- **Macs first, then Windows and Linux,** as the repo's [decision record](../docs/adr/0001-one-repo-sets-up-every-mac-and-project.md) says. devkit was first built for a Windows 365 Cloud PC: there the user has no administrator rights and probably no Developer Mode. A Windows check must hold on that machine.
 - **Docs.** Terms: the repo's [glossary](../docs/GLOSSARY.md#devkit). What the scripts refuse, check and keep: [docs/safety-model.md](docs/safety-model.md). Decisions: the repo's [decision folder](../docs/adr/), one file per decision, named `devkit-…`. Changes per version: [CHANGELOG.md](CHANGELOG.md), written by Changesets; a change a user notices gets a changeset, as the repo's [CONTRIBUTING.md](../CONTRIBUTING.md) says. The README is the owner's cheat sheet: commands, setup and links.
 - **Done means `pnpm check` passes,** run from the repo's top folder. The house rules, each with its reason, are in the repo's `eslint.config.mjs`.
 

@@ -2,14 +2,14 @@
 "devkit": major
 ---
 
-devkit moves into this repo, as [Review disk-audit and decide whether devkit joins the repo](https://github.com/maximsan/my-skills/issues/10) rules, and gains three commands that only read: `disk-audit`, `worktree-audit` and `check-machine`.
+devkit moves into this repo, as [Review disk-audit and decide whether devkit joins the repo](https://github.com/maximsan/my-skills/issues/10) decided, and gains three commands that only read: `disk-audit`, `worktree-audit` and `check-machine`.
 
 A major version, because devkit now needs Node 26 or later. It ran on Node 18.
 
 - Old: devkit lived in its own repo, `maximsan/devkit`, with npm, Node's own test runner and its own release scripts. CI ran it on Windows and Linux, with an extra Node 18 run.
 - New: it lives in `devkit/`, a package of this repo's pnpm workspace, without its old history. The repo's lint, type check and Vitest run cover it, and Changesets writes its changelog. CI runs its tests on Linux, macOS and Windows with Node 26.
-- On a machine with this repo, `npm link` in `devkit/` links the command, until `setup` does it. `npm pack` still builds one file for a machine without the repo.
-- The terms of devkit's glossary joined `docs/GLOSSARY.md`, and its decisions joined `docs/adr/` as the files named `devkit-…`. The repo keeps one of each.
+- On a machine with this repo, `npm link` in `devkit/` links the `devkit` command. `claude-rules setup` will link it instead, once [Build setup: hooks, command policies, settings, dotfiles and devkit](https://github.com/maximsan/my-skills/issues/41) is built. `npm pack` still builds one file for a machine without the repo.
+- The terms of devkit's glossary joined `docs/GLOSSARY.md`, and its decisions joined `docs/adr/` as the files named `devkit-…`. The repo keeps one glossary and one decision folder.
 
 `install` and `devclean` handle pnpm and bun too.
 
@@ -23,10 +23,13 @@ The `disk-audit` skill's three scripts became the three new commands, with fixes
 - `worktree-audit` searches the current folder, or the folders named, down to each repo at any depth.
   - Old: it searched `~/projects`, exactly 3 levels deep.
   - It still lists each worktree once, picking one folder per repo by `git rev-parse --git-common-dir`.
-- `worktree-audit` no longer has the Codex chat column, read from Codex's private database, or the `~/.codex/worktrees` search. A worktree changed in the last 7 days still counts as recent.
+- `worktree-audit` drops the Codex chat column, which it read from Codex's private database.
+- `worktree-audit` drops its search of `~/.codex/worktrees`.
+- A worktree whose top folder changed in the last 7 days still counts as recent.
 - `disk-audit` reads the Homebrew folder from `brew --prefix`, and leaves it out when Homebrew isn't installed.
   - Old: it read `/opt/homebrew`.
-- `disk-audit` still prints one line and exits 1 off macOS.
+- `disk-audit` still prints one line and exits 1 off macOS. The line now goes to standard output, like every devkit message.
+- A mistyped option of the three commands is refused with exit code 2, as in every devkit command.
 
 Changes waiting in the old repo for its next release:
 
@@ -39,4 +42,4 @@ Changes waiting in the old repo for its next release:
 - `pull` said "all up to date" when it had skipped every repo. It now says "nothing pulled".
 - The `~/.claude` note in `devclean` no longer breaks a sentence across two lines.
 - `token` asks for the token in a hidden terminal prompt. Token arguments are no longer accepted.
-- `install` checks workspace `node_modules` folders before installing and skips repos with unsafe or unsupported workspace paths.
+- `install` checks workspace `node_modules` folders before installing. It skips a repo whose workspace path is a link, can't be read, or uses a pattern devkit can't resolve.

@@ -39,16 +39,18 @@ const YARN_CONFIG = ".yarnrc.yml";
 // "yarn@4.5.0+sha512..." -> name "yarn", major "4".
 const PACKAGE_MANAGER_FIELD = /^([a-z]+)@(\d+)/;
 
-const SUPPORTED_MANAGERS = ["npm", "yarn", "pnpm", "bun"];
-const SUPPORTED_LIST = new Intl.ListFormat("en", { type: "conjunction" }).format(SUPPORTED_MANAGERS);
-
-/** @type {Readonly<Record<Manager, string[]>>} each manager's lockfiles, in the order the help lists them */
+/** Each supported package manager's lockfiles. */
 const LOCKFILES = Object.freeze({
   npm: ["package-lock.json", "npm-shrinkwrap.json"],
   yarn: ["yarn.lock"],
   pnpm: ["pnpm-lock.yaml"],
   bun: ["bun.lock", "bun.lockb"],
 });
+
+/** @typedef {keyof typeof LOCKFILES} Manager */
+
+const MANAGERS = /** @type {Manager[]} */ (Object.keys(LOCKFILES));
+const MANAGER_LIST = new Intl.ListFormat("en", { type: "conjunction" }).format(MANAGERS);
 
 const COMMANDS = Object.freeze({
   npm: "npm ci",
@@ -81,8 +83,6 @@ or a packageManager field that names another manager than the lockfile, or one d
 Workspace patterns must use literal paths, * or ** components; unsupported patterns are skipped. pnpm's
 workspaces come from pnpm itself.
 `;
-
-/** @typedef {"npm" | "yarn" | "pnpm" | "bun"} Manager */
 
 /**
  * How to install a repo: the package manager, its generation (Yarn only), and the exact command.
@@ -132,15 +132,14 @@ export async function detectPackageManager(repoReal) {
     return found.some(Boolean);
   };
 
-  const managers = /** @type {Manager[]} */ (SUPPORTED_MANAGERS);
-  const found = await Promise.all(managers.map((manager) => hasAny(LOCKFILES[manager])));
-  const locked = managers.filter((_manager, index) => found[index]);
+  const found = await Promise.all(MANAGERS.map((manager) => hasAny(LOCKFILES[manager])));
+  const locked = MANAGERS.filter((_manager, index) => found[index]);
   const { packageManager } = read.manifest;
   const declared = typeof packageManager === "string" ? packageManager.match(PACKAGE_MANAGER_FIELD) : null;
   const [, declaredName, declaredMajor] = declared ?? [];
 
-  if (declaredName && !SUPPORTED_MANAGERS.includes(declaredName)) {
-    return { skip: `uses ${declaredName} (only ${SUPPORTED_LIST} are supported)` };
+  if (declaredName && !MANAGERS.some((manager) => manager === declaredName)) {
+    return { skip: `uses ${declaredName} (only ${MANAGER_LIST} are supported)` };
   }
 
   if (locked.length > 1) {

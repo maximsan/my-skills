@@ -135,7 +135,7 @@ describe("main", () => {
     assert.deepEqual(rowsOf(output()).map((row) => row.split("\t").at(-2)), ["draft"]);
   });
 
-  test("audits the repo the current folder is in, with a worktree in one of its dot-folders", async () => {
+  test("audits the repo whose top folder is the current folder, with a worktree in a dot-folder", async () => {
     const tool = makeRepo(join(workspace, "own"), "tool");
 
     git(tool, "worktree", "add", "--quiet", join(tool, ".claude", "worktrees", "spike"), "-b", "spike");

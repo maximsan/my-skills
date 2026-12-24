@@ -149,11 +149,12 @@ function collect(start, timeout) {
  * Run a program without a shell, so a folder name in its arguments is never read as shell syntax. Never rejects.
  * @param {string} program  the program, e.g. "lsof"
  * @param {string[]} args  its arguments
- * @param {{ cwd?: string }} [options]  working folder; Node's own install folder by default
+ * @param {{ cwd?: string, timeout?: number }} [options]  working folder, Node's own install folder by default; and
+ *   milliseconds before the program and its tree are killed
  * @returns {Promise<CommandResult>} exit status and output
  */
-export function runProgram(program, args, { cwd = NEUTRAL_CWD } = {}) {
-  return collect((done) => execFile(program, args, childOptions(cwd), done), COMMAND_TIMEOUT_MS);
+export function runProgram(program, args, { cwd = NEUTRAL_CWD, timeout = COMMAND_TIMEOUT_MS } = {}) {
+  return collect((done) => execFile(program, args, childOptions(cwd), done), timeout);
 }
 
 /**

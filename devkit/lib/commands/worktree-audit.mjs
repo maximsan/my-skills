@@ -9,6 +9,8 @@
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import {
+  DAY_MS,
+  DU_TIMEOUT_MS,
   EXIT_OK,
   exists,
   git,
@@ -23,7 +25,6 @@ import {
 
 const DEFAULT_BRANCHES = ["origin/HEAD", "origin/main", "origin/master"];
 const RECENT_DAYS = 7;
-const DAY_IN_MS = 86_400_000;
 const KIBIBYTES_PER_GIBIBYTE = 1024 * 1024;
 
 /** The first 10 characters of an ISO timestamp are its date, e.g. `2026-11-05`. */
@@ -111,7 +112,7 @@ export function statusOf({ inUse, changes, merged, onGitHub, recent }) {
  * @returns {boolean} true when the date is at most `RECENT_DAYS` before now
  */
 export function isRecent(isoDate, nowMs) {
-  return nowMs - Date.parse(isoDate) <= RECENT_DAYS * DAY_IN_MS;
+  return nowMs - Date.parse(isoDate) <= RECENT_DAYS * DAY_MS;
 }
 
 /**
@@ -125,14 +126,12 @@ export function isInUse(folder, workingFolders) {
 }
 
 /**
- * Standard output of a program, or null when it fails.
- * @param {string} program the program to run, such as `lsof`
- * @param {string[]} args the arguments passed to the program
- * @param {string} [folder] the folder to run it in
- * @returns {Promise<string | null>} what the program printed, trimmed, or null when it failed
+ * What a finished command printed, or null when it failed.
+ * @param {Promise<import('../shared/index.mjs').CommandResult>} run  the command, started
+ * @returns {Promise<string | null>} its standard output, trimmed, or null when it failed
  */
-async function output(program, args, folder) {
-  const result = program === "git" ? await git(args) : await runProgram(program, args, { cwd: folder });
+async function printed(run) {
+  const result = await run;
 
   return result.ok ? result.stdout.trim() : null;
 }
@@ -166,13 +165,12 @@ async function foldersHoldingGit(root) {
 async function oneFolderPerRepo(roots) {
   /** @type {Map<string, string>} each repo's shared git folder to the first folder of the repo found */
   const byRepo = new Map();
-  const folders = (await Promise.all(roots.map(async (root) =>
-    ((await exists(path.join(root, GIT_FOLDER))) ? [root] : foldersHoldingGit(root))))).flat();
+  const found = await Promise.all(roots.map(async (root) =>
+    ((await exists(path.join(root, GIT_FOLDER))) ? [root] : foldersHoldingGit(root))));
 
-  for (const folder of folders) {
-    const sharedGitFolder = await output(
-      "git",
-      ["-C", folder, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+  for (const folder of found.flat()) {
+    const sharedGitFolder = await printed(
+      git(["-C", folder, "rev-parse", "--path-format=absolute", "--git-common-dir"]),
     );
 
     if (sharedGitFolder !== null && !byRepo.has(sharedGitFolder)) {
@@ -188,7 +186,7 @@ async function oneFolderPerRepo(roots) {
  * @returns {Promise<Set<string>>} the folders, each once
  */
 async function processFolders() {
-  const listing = (await output("lsof", ["-d", "cwd", "-Fn"])) ?? "";
+  const listing = (await printed(runProgram("lsof", ["-d", "cwd", "-Fn"]))) ?? "";
 
   return new Set(listing.split(LINE_BREAK).filter((line) => line.startsWith("n")).map((line) => line.slice(1)));
 }
@@ -199,7 +197,8 @@ async function processFolders() {
  * @returns {Promise<string>} the size in gibibytes with one decimal; `0.0` when `du` fails
  */
 async function sizeInGibibytes(folder) {
-  const [kibibytes] = ((await output("du", ["-sk", folder])) ?? "0").split("\t");
+  const listing = await printed(runProgram("du", ["-sk", folder], { timeout: DU_TIMEOUT_MS }));
+  const [kibibytes] = (listing ?? "0").split("\t");
 
   return (Number(kibibytes) / KIBIBYTES_PER_GIBIBYTE).toFixed(1);
 }
@@ -212,16 +211,16 @@ async function sizeInGibibytes(folder) {
  */
 async function isMerged(folder, commit) {
   for (const branch of DEFAULT_BRANCHES) {
-    if ((await output("git", ["-C", folder, "merge-base", "--is-ancestor", commit, branch])) !== null) {
+    if ((await printed(git(["-C", folder, "merge-base", "--is-ancestor", commit, branch]))) !== null) {
       return true;
     }
   }
 
-  const pullRequests = await output(
+  const pullRequests = await printed(runProgram(
     "gh",
     ["pr", "list", "--search", commit, "--state", "merged", "--limit", "1", "--json", "number", "--jq", "length"],
-    folder,
-  );
+    { cwd: folder },
+  ));
 
   return Number(pullRequests) > 0;
 }
@@ -236,14 +235,14 @@ async function isMerged(folder, commit) {
  *   folder as `~`
  */
 async function audited({ folder, branch }, { tipsOnGitHub, workingFolders, home }) {
-  const commit = await output("git", ["-C", folder, "rev-parse", "HEAD"]);
-  const status = (await output("git", ["-C", folder, "status", "--porcelain"])) ?? "";
+  const commit = await printed(git(["-C", folder, "rev-parse", "HEAD"]));
+  const changedFiles = (await printed(git(["-C", folder, "status", "--porcelain"]))) ?? "";
   const touched = (await stat(folder)).mtime.toISOString().slice(0, ISO_DATE_LENGTH);
 
   return {
     status: statusOf({
       inUse: isInUse(folder, workingFolders),
-      changes: status.split(LINE_BREAK).filter(Boolean).length,
+      changes: changedFiles.split(LINE_BREAK).filter(Boolean).length,
       merged: commit !== null && (await isMerged(folder, commit)),
       onGitHub: commit !== null && tipsOnGitHub.has(commit),
       recent: isRecent(touched, Date.now()),
@@ -296,11 +295,11 @@ export async function main(argv, context) {
   context.progress.start("Checking worktrees", repoFolders.length);
 
   for (const repoFolder of repoFolders) {
-    const listing = (await output("git", ["-C", repoFolder, "worktree", "list", "--porcelain"])) ?? "";
+    const listing = (await printed(git(["-C", repoFolder, "worktree", "list", "--porcelain"]))) ?? "";
     const worktrees = parseWorktrees(listing).slice(1);
 
     if (worktrees.length > 0) {
-      const remote = (await output("git", ["-C", repoFolder, "ls-remote", "origin"])) ?? "";
+      const remote = (await printed(git(["-C", repoFolder, "ls-remote", "origin"]))) ?? "";
       const tipsOnGitHub = new Set(remote.split(LINE_BREAK).map((line) => {
         const [tipCommit] = line.split("\t");
 

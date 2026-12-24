@@ -31,7 +31,7 @@ Measure first, verify each candidate, ask, then delete and measure again.
    ```
 
    It searches the current folder, or the folders named, down to each repo at any depth. Done when each worktree has
-   a status. Reference below says which statuses are candidates.
+   a status. The section Worktree statuses below says which statuses are candidates.
 
 3. **Look for a project's own cleaner.** Each repo may already have one: search its `tool/` and `scripts/` folders and its `docs/` for disk or cache cleaning, and read the rules it enforces on worktree location. Prefer that tool over a hand-made command. Done when every repo holding a large candidate is checked.
 
@@ -54,7 +54,8 @@ It prints the free disk and the load average: how many processes wanted a proces
 
 ## Worktree statuses
 
-Inactive means the worktree's folder hasn't changed for a week.
+Inactive means nothing was added to or removed from the worktree's top folder in the last 7 days: the audit reads
+that folder's change date.
 
 - `merged`: inactive, and the work is in the default branch or in a merged pull request. The strongest candidate.
 - `pushed, not merged`: inactive and recoverable from GitHub, but possibly unfinished research or an open pull request. The owner decides.
@@ -70,9 +71,10 @@ Inactive means the worktree's folder hasn't changed for a week.
 - **Simulators.** `simctl` reports a smaller size than a deleted runtime can free, because part of it sits in protected folders.
 - **History.** `~/.codex/sessions`, `~/.claude/projects` and app databases such as Cursor's `state.vscdb` hold conversations. List them as kept.
 - **Personal folders.** Report sizes for `Documents`, `Pictures` and `Movies`, and leave each decision about them to the owner.
-- **Squash merges.** A squash-merged pull request lands as one new commit with one parent, so the branch's last
-  commit is not in the default branch. An ancestry check then reads landed work as lost. Prove it landed by content
-  first, then remove: `git diff --quiet <branch> origin/main -- <files>`. Claude Code's ExitWorktree still reports
-  the branch's commits as unmerged and needs `discard_changes: true`. A branch renamed with `git branch -m` survives
-  the worktree's removal; delete it by hand.
+- **Squash merges.** A squash merge puts a branch's work into the default branch as one new commit.
+  - Git then reports the branch's last commit as missing from the default branch, though its work landed.
+  - Before removing the worktree, prove the work landed by comparing files: `git diff --quiet <branch> origin/main -- <files>`.
+  - Claude Code's tool for leaving a worktree, ExitWorktree, still calls those commits unmerged. Pass it
+    `discard_changes: true`.
+  - A branch renamed with `git branch -m` stays after its worktree is removed. Delete that branch by hand.
 - **Unmeasured space.** Name the protected folders `devkit disk-audit` lists. The owner can read them in System Settings, under General, then Storage.

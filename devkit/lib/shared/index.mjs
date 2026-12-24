@@ -6,6 +6,7 @@
 export {
   DAY_MS,
   DEFAULT_JOBS,
+  DU_TIMEOUT_MS,
   EXIT_FAILED,
   EXIT_OK,
   EXIT_REFUSED,
@@ -32,6 +33,7 @@ export { readState, writeState } from "./state.mjs";
 export { PICK_AND_CONFIRM_HELP, parseArgs, runCommand } from "./cli.mjs";
 
 /** @typedef {import('./run.mjs').BaseOptions} BaseOptions */
+/** @typedef {import('./processes.mjs').CommandResult} CommandResult */
 /** @typedef {import('./repo-folder.mjs').KeepRule} KeepRule */
 /** @typedef {import('./run.mjs').PlanItem} PlanItem */
 /** @typedef {import('./run.mjs').PlanSection} PlanSection */

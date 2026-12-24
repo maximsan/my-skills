@@ -230,7 +230,7 @@ test("a recursive workspace pattern checks deeper package folders", async () => 
   assert.match(output(), /packages\/area\/web\/node_modules.*tracked/);
 });
 
-test("a pnpm workspace node_modules containing tracked files blocks the whole install", async () => {
+test("a pnpm workspace node_modules containing tracked files skips the repo", async () => {
   const root = join(workspace, "pnpm-workspace-tracked");
   const repo = makeRepo(root, "app", { ignore: "" });
 

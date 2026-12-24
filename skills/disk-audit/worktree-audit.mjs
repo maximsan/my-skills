@@ -12,7 +12,10 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+
+import { shownPath } from "./home-path.mjs";
+import { runOnMacOSOnly } from "./macos-only.mjs";
 
 const HOME = homedir();
 const CODEX_WORKTREES = join(HOME, ".codex", "worktrees");
@@ -139,12 +142,13 @@ function output(program, args, folder) {
 }
 
 /**
- * The main checkouts under `root`, down to `depth` levels.
+ * The folders under `root`, down to `depth` levels, that hold a `.git` entry:
+ * main checkouts, and linked worktrees, whose `.git` is a file.
  * @param {string} root the folder to search
  * @param {number} [depth] how many folder levels below `root` to look
- * @returns {string[]} the folder of each main checkout found
+ * @returns {string[]} each folder found
  */
-function mainCheckouts(root, depth = DEEPEST_REPO) {
+function gitFolders(root, depth = DEEPEST_REPO) {
   if (depth === 0 || !existsSync(root)) {
     return [];
   }
@@ -154,20 +158,29 @@ function mainCheckouts(root, depth = DEEPEST_REPO) {
     .flatMap((entry) => {
       const folder = join(root, entry.name);
 
-      return existsSync(join(folder, ".git")) ? [folder] : mainCheckouts(folder, depth - 1);
+      return existsSync(join(folder, ".git")) ? [folder] : gitFolders(folder, depth - 1);
     });
 }
 
 /**
- * The main checkouts that Codex worktrees belong to, wherever they live.
- * @returns {string[]} the folder of each main checkout
+ * One folder of each repo under `roots`: the first one found. Any folder of a
+ * repo lists all its worktrees, so one is enough.
+ * @param {string[]} roots the folders to search
+ * @returns {string[]} one folder per repo, in the order found
  */
-function checkoutsOfCodexWorktrees() {
-  return mainCheckouts(CODEX_WORKTREES).flatMap((worktree) => {
-    const commonGitFolder = output("git", ["-C", worktree, "rev-parse", "--path-format=absolute", "--git-common-dir"]);
+export function oneFolderPerRepo(roots) {
+  /** @type {Map<string, string>} each repo's shared git folder to the first folder of the repo found */
+  const byRepo = new Map();
 
-    return commonGitFolder ? [dirname(commonGitFolder)] : [];
-  });
+  for (const folder of roots.flatMap((root) => gitFolders(root))) {
+    const sharedGitFolder = output("git", ["-C", folder, "rev-parse", "--path-format=absolute", "--git-common-dir"]);
+
+    if (sharedGitFolder !== null && !byRepo.has(sharedGitFolder)) {
+      byRepo.set(sharedGitFolder, folder);
+    }
+  }
+
+  return [...byRepo.values()];
 }
 
 /**
@@ -264,7 +277,7 @@ function audited({ folder, branch }, tipsOnGitHub, workingFolders, conversations
     touched,
     conversation,
     branch: branch ?? "detached",
-    folder: folder.replace(HOME, "~"),
+    folder: shownPath(folder, HOME),
   };
 }
 
@@ -274,17 +287,18 @@ function audited({ folder, branch }, tipsOnGitHub, workingFolders, conversations
  */
 function main(givenRoots) {
   const roots = givenRoots.length > 0 ? givenRoots : [join(HOME, "projects")];
-  const checkouts = new Set([...roots.flatMap((root) => mainCheckouts(root)), ...checkoutsOfCodexWorktrees()]);
+  const repoFolders = oneFolderPerRepo([...roots, CODEX_WORKTREES]);
   const workingFolders = processFolders();
   const conversations = openCodexConversations();
   const rows = [];
   const missing = [];
 
-  for (const checkout of checkouts) {
-    const worktrees = parseWorktrees(output("git", ["-C", checkout, "worktree", "list", "--porcelain"]) ?? "").slice(1);
+  for (const repoFolder of repoFolders) {
+    const listing = output("git", ["-C", repoFolder, "worktree", "list", "--porcelain"]) ?? "";
+    const worktrees = parseWorktrees(listing).slice(1);
 
     if (worktrees.length > 0) {
-      const remote = output("git", ["-C", checkout, "ls-remote", "origin"]) ?? "";
+      const remote = output("git", ["-C", repoFolder, "ls-remote", "origin"]) ?? "";
       const tips = new Set(remote.split("\n").map((line) => {
         const [tipCommit] = line.split("\t");
 
@@ -314,5 +328,7 @@ function main(givenRoots) {
 }
 
 if (import.meta.main) {
-  main(process.argv.slice(2));
+  const [, , ...givenRoots] = process.argv;
+
+  runOnMacOSOnly("worktree-audit.mjs", () => main(givenRoots));
 }

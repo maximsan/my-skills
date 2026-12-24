@@ -250,7 +250,7 @@ export function main(argv) {
     throw new Error(USAGE);
   }
 
-  if (lookup === "find") {
+  if (lookup === "find" && argument.trim() !== "") {
     find(argument);
 
     return;

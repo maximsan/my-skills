@@ -1,9 +1,12 @@
 ---
 name: disk-audit
-description: "Audit disk space and propose a cleanup. Use when the disk is nearly full, a free-disk check fails, the user asks what takes space or grew, asks which worktrees can go, before a long build or test run, or when a test suite fails under load."
+description: "Audit disk space on macOS and propose a cleanup. Use when the disk is nearly full, a free-disk check fails, the user asks what takes space or grew, asks which worktrees can go, before a long build or test run, or when a test suite fails under load."
 ---
 
 # Disk audit
+
+The audit works only on macOS: `disk-audit.mjs` and `worktree-audit.mjs` read macOS folders and run macOS tools,
+and stop with one line on another system.
 
 Measure first, verify each candidate, ask, then delete and measure again. The scripts only read.
 

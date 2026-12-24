@@ -86,6 +86,12 @@ describe("tracker usage", () => {
       assert.throws(() => main(argv), /^Error: Usage: node tracker\.mjs find <word> \| pickup <number>$/);
     }
   });
+
+  test("an empty or blank word gets the usage line, because it matches every issue", () => {
+    for (const word of ["", " ", "\t"]) {
+      assert.throws(() => main(["find", word]), /^Error: Usage: node tracker\.mjs find <word> \| pickup <number>$/);
+    }
+  });
 });
 
 describe("reading gh's output", () => {

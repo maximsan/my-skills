@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, test } from "vitest";
 
-import { isInUse, isRecent, parseWorktrees, STATUS, statusOf } from "./worktree-audit.mjs";
+import { isInUse, isRecent, oneFolderPerRepo, parseWorktrees, STATUS, statusOf } from "./worktree-audit.mjs";
 
 const CLEAN = { inUse: false, changes: 0, merged: false, onGitHub: false, recent: false };
 const NOW = Date.parse("2026-11-05T12:00:00Z");
@@ -76,5 +80,58 @@ describe("isInUse", () => {
 
   test("ignores a folder that only shares a prefix", () => {
     assert.ok(!isInUse("/wt/one", new Set(["/wt/one-more"])));
+  });
+});
+
+describe("oneFolderPerRepo", () => {
+  /** @type {string[]} */
+  const made = [];
+
+  afterEach(() => {
+    for (const folder of made.splice(0)) {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  /**
+   * Runs `git` in `folder`, with an author set so a commit works on a machine without one.
+   * @param {string} folder the folder to run it in
+   * @param {string[]} args the `git` arguments
+   */
+  function git(folder, args) {
+    execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], {
+      cwd: folder,
+      stdio: "ignore",
+    });
+  }
+
+  /**
+   * A new repo with one commit, in `folder`.
+   * @param {string} folder where the repo goes
+   */
+  function makeRepo(folder) {
+    mkdirSync(folder);
+    git(folder, ["init", "--quiet"]);
+    git(folder, ["commit", "--quiet", "--allow-empty", "--message", "start"]);
+  }
+
+  test("a linked worktree next to its main checkout adds no second folder", () => {
+    const root = mkdtempSync(join(tmpdir(), "worktree-audit-"));
+
+    made.push(root);
+    makeRepo(join(root, "app"));
+    git(join(root, "app"), ["worktree", "add", "--quiet", join(root, "app-feature"), "-b", "feature"]);
+
+    assert.equal(oneFolderPerRepo([root]).length, 1);
+  });
+
+  test("two repos give two folders", () => {
+    const root = mkdtempSync(join(tmpdir(), "worktree-audit-"));
+
+    made.push(root);
+    makeRepo(join(root, "app"));
+    makeRepo(join(root, "site"));
+
+    assert.deepEqual(oneFolderPerRepo([root]).sort(), [join(root, "app"), join(root, "site")]);
   });
 });

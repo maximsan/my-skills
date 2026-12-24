@@ -13,6 +13,9 @@ import { lstatSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+import { shownPath } from "./home-path.mjs";
+import { runOnMacOSOnly } from "./macos-only.mjs";
+
 const HOME = homedir();
 const DATA_VOLUME = "/System/Volumes/Data";
 const KIBIBYTE = 1024;
@@ -158,7 +161,7 @@ function heading(title) {
  */
 function printSizes(sizes) {
   for (const [folder, bytes] of sizes) {
-    console.log(`${gibibytes(bytes)} GiB  ${folder.replace(HOME, "~")}`);
+    console.log(`${gibibytes(bytes)} GiB  ${shownPath(folder, HOME)}`);
   }
 }
 
@@ -311,5 +314,5 @@ function main() {
 }
 
 if (import.meta.main) {
-  main();
+  runOnMacOSOnly("disk-audit.mjs", main);
 }

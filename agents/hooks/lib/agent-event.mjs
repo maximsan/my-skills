@@ -85,7 +85,8 @@ export function answerShellCall(blockReason, input) {
   try {
     event = JSON.parse(input);
   } catch {
-    // Input no hook can read lets the command run. Cursor blocks it when the hook answers with no JSON.
+    // When a hook can't read its input, it lets the command run, so a broken hook never stops every command. Cursor
+    // still needs a JSON answer, or it blocks the command.
     event = { hook_event_name: input.includes(CURSOR_SHELL_EVENT) ? CURSOR_SHELL_EVENT : "" };
   }
 

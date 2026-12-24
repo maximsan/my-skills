@@ -18,8 +18,8 @@ const ZSH_PATH_END = "/zsh";
 const ESCAPE_LENGTH = 2;
 
 /**
- * zsh reads `==` inside these as an operator, so `[[ a == b ]]` and `$(( a == b ))` are safe. This gate skips them
- * whole, so it misses a word such as `=ls` inside `[[ ]]`, which zsh still turns into a path.
+ * zsh reads `==` inside `[[ ]]` and `(( ))` as an operator, so `[[ a == b ]]` and `$(( a == b ))` are safe. This gate
+ * skips both whole, so it misses a word such as `=ls` inside `[[ ]]`, which zsh still turns into a path.
  */
 const UNEXPANDED_PAIRS = [
   { open: "[[", close: "]]" },

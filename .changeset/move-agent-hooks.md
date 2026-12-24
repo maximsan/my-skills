@@ -19,8 +19,9 @@ The agent hooks live in `agents/hooks/`, and each reads the input of every agent
   `grep` whose pattern held `|gh pr create`. The hooks now split a command line the way bash and zsh do.
 - `review-gate`'s message no longer prints the line that records a review, so an agent can't copy it and skip the
   review. It points to `review-and-fix`.
-- `prose-gate` checks only `gh` issue and PR bodies. Its checks of questions and doc files read only Claude Code's
-  tool calls, and Claude Code doesn't run it.
+- `prose-gate`:
+  - Old: it also checked the text of Claude Code's questions and the Markdown Claude Code wrote to docs.
+  - New: it checks only `gh` issue and PR bodies, because Claude Code doesn't run `prose-gate`.
 - `lint-on-edit` is dropped: the repo's own lint covers the hooks.
 - No agent runs these copies yet. `setup` registers them in
   [Build setup: hooks, command policies, settings, dotfiles and devkit](https://github.com/maximsan/my-skills/issues/41).

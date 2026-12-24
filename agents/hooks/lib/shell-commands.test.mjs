@@ -2,6 +2,7 @@
 // The shell command reader: a gate sees the commands a shell would run, not the raw text.
 
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { describe, test } from "vitest";
 import { gitSubcommand, shellCommands } from "./shell-commands.mjs";
 
@@ -90,6 +91,25 @@ describe("shellCommands", () => {
     ]);
   });
 
+  test("drops a wrapper's own options and their values", () => {
+    const command = "sudo -E git add -A; sudo -u root git add -A; env -i git push; timeout 5 git push";
+
+    assert.deepEqual(shellCommands(command), [
+      ["git", "add", "-A"],
+      ["git", "add", "-A"],
+      ["git", "push"],
+      ["git", "push"],
+    ]);
+  });
+
+  test("reads $'…' inside a substitution, where a backslash escapes the quote", () => {
+    assert.deepEqual(shellCommands(String.raw`echo $(echo $'a\')b') ; gh pr create`), [
+      ["echo", "a')b"],
+      ["echo", String.raw`$(echo $'a\')b')`],
+      ["gh", "pr", "create"],
+    ]);
+  });
+
   test("drops the keyword before a loop's command", () => {
     assert.deepEqual(shellCommands("for u in u1 u2; do git worktree add ../audit-$u; done"), [
       ["for", "u", "in", "u1", "u2"],
@@ -110,6 +130,11 @@ describe("gitSubcommand", () => {
       args: ["origin"],
       folder: "../repo",
     });
+  });
+
+  test("skips options whose value is the next word, and reads each -C from the folder before it", () => {
+    assert.equal(gitSubcommand(["git", "--namespace", "foo", "add", "-A"])?.subcommand, "add");
+    assert.equal(gitSubcommand(["git", "-C", "a", "-C", "b", "push"])?.folder, join("a", "b"));
   });
 
   test("is null for another program or a bare git", () => {

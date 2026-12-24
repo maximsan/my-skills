@@ -8,8 +8,10 @@
 // - A heredoc's body, a comment, and a redirection with its target are dropped.
 // - A command substitution, `$(…)` or backticks, stays in its word as written, and its commands are read as commands
 //   of their own, also inside double quotes, because the shell runs them.
-// - Variable assignments and the wrappers `env`, `sudo`, `command`, `exec`, `nohup` and `time` are dropped from the
-//   start of a command, so each command starts with the program it runs.
+// - Variable assignments and wrappers such as `sudo -E` or `timeout 5` are dropped from the start of a command, with
+//   the wrapper's own options, so each command starts with the program it runs.
+
+import { isAbsolute, join } from "node:path";
 
 /** The characters that end a simple command. */
 const COMMAND_BREAKS = new Set([";", "&", "|", "(", ")", "\n"]);
@@ -20,8 +22,21 @@ const WORD_BREAKS = new Set([" ", "\t", "<", ">"]);
 /** The words that can come before the program a command runs, such as the `do` of a `for` loop. */
 const LEADING_KEYWORDS = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "{"]);
 
-/** The commands that run the command after them. */
-const WRAPPERS = new Set(["env", "sudo", "command", "exec", "nohup", "time"]);
+/** The commands that run the command after them, each with its options that take the next word as their value. */
+const WRAPPERS = new Map([
+  ["env", new Set(["-u", "-C", "-S"])],
+  ["sudo", new Set(["-u", "-g", "-h", "-p", "-C", "-D", "-U", "-r", "-t", "-T"])],
+  ["command", new Set()],
+  ["exec", new Set(["-a"])],
+  ["nohup", new Set()],
+  ["time", new Set()],
+  ["nice", new Set(["-n"])],
+  ["timeout", new Set(["-s", "-k"])],
+  ["noglob", new Set()],
+]);
+
+/** `timeout`'s first word after its options is the time limit, not the program. */
+const TAKES_DURATION = "timeout";
 
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const HEREDOC_START = /^(?<operator><<(?<stripTabs>-?)[ \t]*\\?(?<quote>['"]?)(?<delimiter>[\w.-]+)\k<quote>)/;
@@ -31,7 +46,15 @@ const FILE_DESCRIPTOR = /^\d+$/;
 const LEADING_TABS = /^\t+/;
 
 /** git's own options that take the next word as their value, before the subcommand. */
-const GIT_OPTIONS_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree"]);
+const GIT_OPTIONS_WITH_VALUE = new Set([
+  "-C",
+  "-c",
+  "--git-dir",
+  "--work-tree",
+  "--namespace",
+  "--config-env",
+  "--super-prefix",
+]);
 
 /** A backslash and the character it escapes; also `$(` and `$'`. */
 const PAIR_LENGTH = 2;
@@ -87,7 +110,8 @@ function substitutionClose(text, from) {
     const char = text[index];
 
     if (char === "'" || char === "\"") {
-      index = pastQuote(text, index, char === "\"");
+      // In $'…' a backslash escapes the quote, as it does in "…".
+      index = pastQuote(text, index, char === "\"" || text[index - 1] === "$");
     } else if (char === "\\") {
       index += PAIR_LENGTH;
     } else {
@@ -278,11 +302,37 @@ export function pastHeredocs(text, start, heredocs) {
 }
 
 /**
- * Whether a word may be dropped from the start of a command, because the program comes after it.
- * @param {string} word the word
- * @returns {boolean} true for a keyword, a variable assignment or a wrapper such as `sudo`
+ * A command's words from the program it runs on: without the keywords, variable assignments and wrappers before it.
+ * @param {string[]} words the command's words
+ * @returns {string[]} the program and its arguments
  */
-const precedesProgram = (word) => LEADING_KEYWORDS.has(word) || WRAPPERS.has(word) || ASSIGNMENT.test(word);
+function fromProgram(words) {
+  /** @type {Set<string> | undefined} */
+  let wrapperOptions;
+  let durationPending = false;
+  let index = 0;
+
+  while (index < words.length) {
+    const word = words[index];
+
+    if (LEADING_KEYWORDS.has(word) || ASSIGNMENT.test(word)) {
+      index += 1;
+    } else if (WRAPPERS.has(word)) {
+      wrapperOptions = WRAPPERS.get(word);
+      durationPending = word === TAKES_DURATION;
+      index += 1;
+    } else if (wrapperOptions && word.startsWith("-")) {
+      index += wrapperOptions.has(word) ? OPTION_AND_VALUE : 1;
+    } else if (durationPending) {
+      durationPending = false;
+      index += 1;
+    } else {
+      break;
+    }
+  }
+
+  return words.slice(index);
+}
 
 /**
  * The simple commands in a shell command line, each as its words.
@@ -303,8 +353,10 @@ export function shellCommands(text) {
   let index = 0;
 
   const endCommand = () => {
-    if (current.length > 0) {
-      commands.push(current);
+    const command = fromProgram(current);
+
+    if (command.length > 0) {
+      commands.push(command);
     }
 
     current = [];
@@ -362,9 +414,7 @@ export function shellCommands(text) {
     } else {
       const { word, end, substitutions } = readWord(text, index);
 
-      if (current.length > 0 || !precedesProgram(word)) {
-        current.push(word);
-      }
+      current.push(word);
 
       for (const substitution of substitutions) {
         commands.push(...shellCommands(substitution));
@@ -401,7 +451,10 @@ export function gitSubcommand(words) {
     const option = afterGit[index];
 
     if (option === "-C") {
-      folder = afterGit[index + 1] ?? null;
+      // Each -C is read from the folder of the one before it.
+      const next = afterGit[index + 1] ?? "";
+
+      folder = folder && !isAbsolute(next) ? join(folder, next) : next;
     }
 
     index += GIT_OPTIONS_WITH_VALUE.has(option) ? OPTION_AND_VALUE : 1;

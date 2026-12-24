@@ -97,7 +97,8 @@ function pushOperands(args) {
  *   nothing or deletes a branch
  */
 export function pushTarget(command) {
-  const push = shellCommands(command).map(gitSubcommand).find((git) => git?.subcommand === "push");
+  const pushWords = shellCommands(command).find(isPush);
+  const push = pushWords && gitSubcommand(pushWords);
 
   if (!push) {
     return null;

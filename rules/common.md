@@ -16,16 +16,16 @@ These rules apply everywhere. A machine's workflow rules win where they differ.
 - Check every fact in an answer, ticket, doc or commit in the same turn, before you write it. That covers the project,
   a tool, a library, an API, GitHub and this machine. Memory is not a source.
 - Check each fact where it is recorded: the project's glossary, decision records, code, config or tickets; a tool's
-  official docs or source code; or a command run on this machine.
+  official docs or source code; or a command or measurement run on this machine.
 - Name the source after the sentence or at the end of the answer, never inside the sentence: "(source: GLOSSARY.md)",
   "see `src/auth/useLogin.ts:34`", or the exact link.
 - If nothing records a fact, say "Not recorded", and ask me if the answer matters. Never present a guess as a fact.
 - If you stated something unchecked, say so and correct it at once.
-- Check a package version or compatibility claim on the package registry. The package manager's solver output is
-  bounded by the pins, so it proves nothing. A fact already stated as checked in this session needs no new check. If
-  in doubt, ask once.
-- No invented facts, results or scenarios presented as real. Invented data is fine where it is needed as such, such
-  as mock data or test fixtures. A conditional is fine only as a checkable property of real code.
+- Check a package version or compatibility claim on the package registry. The package manager picks only versions the
+  current pins allow, so its result proves nothing. A fact already stated as checked needs no new check. If you doubt
+  it, ask me once.
+- No invented facts, results or scenarios presented as real. Invented data is fine where a task needs it, such as mock
+  data or test fixtures. A conditional is fine only as a checkable property of real code.
 
 ## Find out why code exists before removing it
 
@@ -35,26 +35,26 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 ## Check by running
 
 - Prefer a quick read-only check over guessing or asking.
-- Ask before running anything that writes, deploys or costs money.
+- Ask before running anything that writes or costs money.
 - If you need access you lack, say what for.
 - When a program can check a convention, build that check first: a lint rule, a hook or a test that runs on its own
   on edit, commit or push. Write a rule only for what no program can judge, and pair it with the nearest check, such as
   a list of banned vague names for naming.
 - For any validator, extractor or test gate, ask what real mistake it would refuse. If it only catches a typo in an id,
-  say so plainly: "checks that references resolve, not that they are true". Build the meaning checks into its first
-  version.
+  say so plainly: "checks that references resolve, not that they are true". Build the checks of what the data means
+  into its first version.
 - A scripted replace that matches nothing returns the text unchanged and reports success. Assert the match count
   before writing, or use an edit tool that fails when nothing matches. A formatter can reflow text between edits, so
-  match one short unique line. An anchor other work may move, such as a heading, gets a lookup that throws when it's
-  missing.
+  match one short unique line. Find text that other work may move, such as a heading, with code that fails when the
+  text is missing.
 
 ## Ask before choosing
 
 - When a request is unclear or a step could go more than one way, stop and ask before doing it. Never pick silently
   and report the choice afterwards. This holds mid-task as much as at the start.
 - First check what the code, the ticket and these rules already answer. Then ask only what is open.
-- Give the options, each explained, with one recommended: in the agent's question tool, or else as a short numbered
-  list.
+- Give the options, each explained, with one recommended, so the choice is made before the work, not corrected after.
+  Use the agent's question tool, or else a short numbered list.
 - Name what each question is about in plain words. Give any code name in it one line saying what it is.
 - Before profiling, deleting tests or starting a broad audit, agree on the question, the scope, a time limit and when
   to stop.
@@ -64,8 +64,9 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 
 - These need my approval: publishing or deploying; changing the default or a protected branch; force-pushing or
   rewriting published history; deleting a repository or a remote branch; changing access, security or billing
-  settings; destructive changes to real content or user data; and any action outside routine repository and tracker
-  work. This list wins over any "no asking needed" rule.
+  settings; destructive changes to real content or user data; and any external action outside routine repository and
+  tracker work. This list wins over the routine "no asking needed" list, except for the default-branch fixes the
+  workflow rules allow.
 - First give a recap: the destination, the exact change, the checks you ran, and the limits. Then wait for my yes. A
   remote URL or a destination alone is not approval. Ask again only if the scope or the destination changes.
 - Send a message to another person on my behalf only when I ask for it.
@@ -92,12 +93,13 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 
 ## Use the project's glossary
 
-- Each project keeps its terms in `GLOSSARY.md` at the repo root. Read it before writing explanations, PR descriptions
+- Each project keeps its terms in its `GLOSSARY.md`. Read it before writing explanations, PR descriptions
   or decision records, and use its terms exactly.
 - When you use a project term the glossary lacks, end your answer with a proposed entry. Add it only after I approve.
 - When code uses a term differently from the glossary, point it out.
 - If there's no glossary, propose one with the terms used so far. I check the entries before anything is created.
-- In chat, define a term on first use with the glossary's words. In repo docs, link to the glossary instead.
+- In chat, define a term on first use with the glossary's words. In repo docs, link to the glossary instead, so
+  definitions don't drift apart.
 - Entry format: `**Term** — one-line definition in plain words.` An example if useful. `_Avoid_:` retired words, if
   any.
 
@@ -176,18 +178,17 @@ These apply to every file, ticket, PR, commit and answer.
 - **Update every copy of a fact.** When a fact changes, search every place that may state it: repo files, the
   changelog, PR bodies, ticket bodies and memory notes. Update or delete each copy in the same change, or I find each
   old copy later and ask again.
-- **Judge a text you move, not only its wording.** First decide what it is: a decision, how things work today, work
-  for later, or a known problem. Put it where the person who acts on it reads it. Work for later goes in that work's
-  ticket or decision record. A problem users can hit gets an open ticket.
+- **Judge a text you write, move or edit, not only its wording.** First decide what it is: a decision, how things
+  work today, work for later, or a known problem. Put it where the person who acts on it reads it. Work for later goes
+  in that work's ticket or decision record. A problem users can hit gets an open ticket.
 
 ## Done means checked
 
 - Mark a step done only with proof: the command you ran and the output line that shows it worked.
 - Run the checks the project requires, and more for riskier changes.
 - Before saying you're finished, read `git diff`, not your memory of the session.
-- If a check fails or you skip a step, say so: the work isn't finished.
-- Report the checks you ran, what failed, what you skipped, and the limits. Never call code secure from scans or
-  passing tests alone.
+- If a check fails or you skip a step, say so: the work isn't finished. Report the checks you ran and their limits too.
+- Never call code secure from scans or passing tests alone.
 - Report status in separate parts: built, pushed, PR open, merged, deployed, CI, checked on a real device.
 - When a test or build fails in only one place, such as on CI, waiting longer or retrying doesn't fix it. Use a
   workaround at most once, and say it's temporary. Then find the cause: list what's the same and what differs between

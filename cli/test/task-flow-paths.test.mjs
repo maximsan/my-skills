@@ -30,7 +30,6 @@ const WORKFLOW_PATH = new RegExp(
 /**
  * Files outside task-flow/ that may name a workflow path:
  * - the debug skill, which names the paths the task flow's ledger needs;
- * - the TypeScript rules, which link the TypeScript setup guide, kept with the task flow's templates;
  * - the glossary, whose task flow section may (checked on its own below);
  * - this test, which lists them;
  * - the changelog and legacy/, which record the past. Whether they count is an open question in the ticket.
@@ -38,7 +37,6 @@ const WORKFLOW_PATH = new RegExp(
  */
 const ALLOWED = new Set([
   "skills/debug/SKILL.md",
-  "rules/typescript.md",
   "docs/GLOSSARY.md",
   "cli/test/task-flow-paths.test.mjs",
   "CHANGELOG.md",

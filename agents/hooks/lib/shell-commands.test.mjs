@@ -110,6 +110,49 @@ describe("shellCommands", () => {
     ]);
   });
 
+  test("reads long wrapper options, with the value in the next word or after =", () => {
+    const command = "sudo --user root git add -A; sudo --user=root git add .; env --unset X git push; "
+      + "nice --adjustment 5 git push; timeout --signal KILL 5 git push";
+
+    assert.deepEqual(shellCommands(command), [
+      ["git", "add", "-A"],
+      ["git", "add", "."],
+      ["git", "push"],
+      ["git", "push"],
+      ["git", "push"],
+    ]);
+  });
+
+  test("reads a cluster of short options whose last letter takes the next word", () => {
+    assert.deepEqual(shellCommands("sudo -Eu root git add -A; sudo -uroot git add ."), [
+      ["git", "add", "-A"],
+      ["git", "add", "."],
+    ]);
+  });
+
+  test("drops more wrappers and their options", () => {
+    const command = "sudo -R /jail git push; env -P /bin -a name git push; builtin git push; nocorrect git push; "
+      + "doas -u root git push; caffeinate -t 60 git push; xargs -n 1 git push";
+
+    assert.deepEqual(shellCommands(command), Array.from({ length: 7 }, () => ["git", "push"]));
+  });
+
+  test("finds no program when a wrapper only prints or checks the command after it", () => {
+    assert.deepEqual(shellCommands("command -v git add -A; sudo -l git add -A; doas -C /etc/doas.conf git add -A"), []);
+  });
+
+  test("ends a wrapper's options at --", () => {
+    assert.deepEqual(shellCommands("sudo -- git add -A"), [["git", "add", "-A"]]);
+  });
+
+  test("reads an escaped $ before a quote inside a substitution as a plain quote", () => {
+    assert.deepEqual(shellCommands(String.raw`echo $(echo \$'a\') ; gh pr create`), [
+      ["echo", "$a\\"],
+      ["echo", String.raw`$(echo \$'a\')`],
+      ["gh", "pr", "create"],
+    ]);
+  });
+
   test("drops the keyword before a loop's command", () => {
     assert.deepEqual(shellCommands("for u in u1 u2; do git worktree add ../audit-$u; done"), [
       ["for", "u", "in", "u1", "u2"],
@@ -135,6 +178,15 @@ describe("gitSubcommand", () => {
   test("skips options whose value is the next word, and reads each -C from the folder before it", () => {
     assert.equal(gitSubcommand(["git", "--namespace", "foo", "add", "-A"])?.subcommand, "add");
     assert.equal(gitSubcommand(["git", "-C", "a", "-C", "b", "push"])?.folder, join("a", "b"));
+  });
+
+  test("skips --attr-source and its value", () => {
+    assert.equal(gitSubcommand(["git", "--attr-source", "HEAD", "add", "-A"])?.subcommand, "add");
+  });
+
+  test("reads a chained -C path from the home folder or a variable as its own folder", () => {
+    assert.equal(gitSubcommand(["git", "-C", "a", "-C", "~/b", "push"])?.folder, "~/b");
+    assert.equal(gitSubcommand(["git", "-C", "a", "-C", "$HOME/b", "push"])?.folder, "$HOME/b");
   });
 
   test("is null for another program or a bare git", () => {

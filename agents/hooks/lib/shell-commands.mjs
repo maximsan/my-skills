@@ -9,7 +9,8 @@
 // - A command substitution, `$(…)` or backticks, stays in its word as written, and its commands are read as commands
 //   of their own, also inside double quotes, because the shell runs them.
 // - Variable assignments and wrappers such as `sudo -E` or `timeout 5` are dropped from the start of a command, with
-//   the wrapper's own options, so each command starts with the program it runs.
+//   the wrapper's own options, so each command starts with the program it runs. A wrapper option that only prints
+//   or checks, such as `command -v`, means the command runs no program, so the command is dropped.
 
 import { isAbsolute, join } from "node:path";
 
@@ -22,21 +23,59 @@ const WORD_BREAKS = new Set([" ", "\t", "<", ">"]);
 /** The words that can come before the program a command runs, such as the `do` of a `for` loop. */
 const LEADING_KEYWORDS = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "{"]);
 
-/** The commands that run the command after them, each with its options that take the next word as their value. */
-const WRAPPERS = new Map([
-  ["env", new Set(["-u", "-C", "-S"])],
-  ["sudo", new Set(["-u", "-g", "-h", "-p", "-C", "-D", "-U", "-r", "-t", "-T"])],
-  ["command", new Set()],
-  ["exec", new Set(["-a"])],
-  ["nohup", new Set()],
-  ["time", new Set()],
-  ["nice", new Set(["-n"])],
-  ["timeout", new Set(["-s", "-k"])],
-  ["noglob", new Set()],
-]);
+/**
+ * @typedef {object} Wrapper a command that runs the command after it
+ * @property {string[]} valueOptions its options that take a value: the rest of the word, or else the next word
+ * @property {string[]} [listingOptions] its options that make it print or check something instead of running the
+ *   command after it, such as `command -v`
+ * @property {number} [operands] how many words after its options come before the program, such as `timeout`'s
+ *   time limit
+ */
 
-/** `timeout`'s first word after its options is the time limit, not the program. */
-const TAKES_DURATION = "timeout";
+/** The commands that run the command after them, read from each one's man page. */
+const WRAPPERS = new Map(Object.entries({
+  env: {
+    valueOptions: ["-a", "--argv0", "-u", "--unset", "-C", "--chdir", "-P", "-S", "--split-string", "--env0-from"],
+  },
+  sudo: {
+    valueOptions: [
+      "-C",
+      "--close-from",
+      "-D",
+      "--chdir",
+      "-g",
+      "--group",
+      "--host",
+      "-p",
+      "--prompt",
+      "-R",
+      "--chroot",
+      "-T",
+      "--command-timeout",
+      "-U",
+      "--other-user",
+      "-u",
+      "--user",
+      "-r",
+      "-t",
+    ],
+    listingOptions: ["-e", "--edit", "-l", "--list", "-K", "--remove-timestamp", "-V", "--version", "-v", "--validate"],
+  },
+  doas: { valueOptions: ["-a", "-C", "-u"], listingOptions: ["-C", "-L"] },
+  command: { valueOptions: [], listingOptions: ["-v", "-V"] },
+  builtin: { valueOptions: [] },
+  exec: { valueOptions: ["-a"] },
+  nohup: { valueOptions: [] },
+  time: { valueOptions: [] },
+  nice: { valueOptions: ["-n", "--adjustment"] },
+  timeout: { valueOptions: ["-k", "--kill-after", "-s", "--signal"], operands: 1 },
+  caffeinate: { valueOptions: ["-t", "-w"] },
+  xargs: {
+    valueOptions: ["-E", "-I", "-J", "-L", "-n", "--max-args", "-P", "--max-procs", "-R", "-S", "-s", "--max-chars"],
+  },
+  noglob: { valueOptions: [] },
+  nocorrect: { valueOptions: [] },
+}));
 
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const HEREDOC_START = /^(?<operator><<(?<stripTabs>-?)[ \t]*\\?(?<quote>['"]?)(?<delimiter>[\w.-]+)\k<quote>)/;
@@ -53,13 +92,16 @@ const GIT_OPTIONS_WITH_VALUE = new Set([
   "--work-tree",
   "--namespace",
   "--config-env",
-  "--super-prefix",
+  "--attr-source",
 ]);
+
+/** A `-C` path that starts at the home folder or at a variable, so it is not read from the folder before it. */
+const STARTS_ELSEWHERE = /^[~$]/;
 
 /** A backslash and the character it escapes; also `$(` and `$'`. */
 const PAIR_LENGTH = 2;
 
-/** A git option and its value. */
+/** An option and its value, as two words. */
 const OPTION_AND_VALUE = 2;
 
 /** In double quotes a backslash escapes only these; before any other character it stays. */
@@ -109,9 +151,11 @@ function substitutionClose(text, from) {
   while (index < text.length) {
     const char = text[index];
 
-    if (char === "'" || char === "\"") {
+    if (char === "$" && text[index + 1] === "'") {
       // In $'…' a backslash escapes the quote, as it does in "…".
-      index = pastQuote(text, index, char === "\"" || text[index - 1] === "$");
+      index = pastQuote(text, index + 1, true);
+    } else if (char === "'" || char === "\"") {
+      index = pastQuote(text, index, char === "\"");
     } else if (char === "\\") {
       index += PAIR_LENGTH;
     } else {
@@ -302,29 +346,79 @@ export function pastHeredocs(text, start, heredocs) {
 }
 
 /**
+ * How many words one of a wrapper's options takes up.
+ * @param {string} word the option, such as `-u`, `-Eu`, `--user` or `--user=root`
+ * @param {Wrapper} wrapper the wrapper the option belongs to
+ * @returns {number | null} the option's word count, or null when the option means the wrapper runs no command
+ */
+function optionLength(word, wrapper) {
+  const listingOptions = wrapper.listingOptions ?? [];
+
+  if (word.startsWith("--")) {
+    const [name] = word.split("=");
+
+    if (listingOptions.includes(name)) {
+      return null;
+    }
+
+    return wrapper.valueOptions.includes(name) && !word.includes("=") ? OPTION_AND_VALUE : 1;
+  }
+
+  // In a cluster such as `-Eu root`, the first letter that takes a value takes the rest of the word, or else the
+  // next word.
+  const letters = [...word.slice(1)];
+
+  for (const [position, letter] of letters.entries()) {
+    const option = `-${letter}`;
+
+    if (listingOptions.includes(option)) {
+      return null;
+    }
+
+    if (wrapper.valueOptions.includes(option)) {
+      return position === letters.length - 1 ? OPTION_AND_VALUE : 1;
+    }
+  }
+
+  return 1;
+}
+
+/**
  * A command's words from the program it runs on: without the keywords, variable assignments and wrappers before it.
  * @param {string[]} words the command's words
- * @returns {string[]} the program and its arguments
+ * @returns {string[]} the program and its arguments; none when a wrapper's option means it runs no command
  */
 function fromProgram(words) {
-  /** @type {Set<string> | undefined} */
-  let wrapperOptions;
-  let durationPending = false;
+  /** @type {Wrapper | undefined} */
+  let wrapper;
+  let optionsEnded = false;
+  let operandsLeft = 0;
   let index = 0;
 
   while (index < words.length) {
     const word = words[index];
+    const isOption = wrapper && !optionsEnded && word.startsWith("-");
 
     if (LEADING_KEYWORDS.has(word) || ASSIGNMENT.test(word)) {
       index += 1;
     } else if (WRAPPERS.has(word)) {
-      wrapperOptions = WRAPPERS.get(word);
-      durationPending = word === TAKES_DURATION;
+      wrapper = WRAPPERS.get(word);
+      optionsEnded = false;
+      operandsLeft = wrapper?.operands ?? 0;
       index += 1;
-    } else if (wrapperOptions && word.startsWith("-")) {
-      index += wrapperOptions.has(word) ? OPTION_AND_VALUE : 1;
-    } else if (durationPending) {
-      durationPending = false;
+    } else if (isOption && word === "--") {
+      optionsEnded = true;
+      index += 1;
+    } else if (isOption && wrapper) {
+      const length = optionLength(word, wrapper);
+
+      if (length === null) {
+        return [];
+      }
+
+      index += length;
+    } else if (operandsLeft > 0) {
+      operandsLeft -= 1;
       index += 1;
     } else {
       break;
@@ -454,7 +548,7 @@ export function gitSubcommand(words) {
       // Each -C is read from the folder of the one before it.
       const next = afterGit[index + 1] ?? "";
 
-      folder = folder && !isAbsolute(next) ? join(folder, next) : next;
+      folder = folder && !isAbsolute(next) && !STARTS_ELSEWHERE.test(next) ? join(folder, next) : next;
     }
 
     index += GIT_OPTIONS_WITH_VALUE.has(option) ? OPTION_AND_VALUE : 1;

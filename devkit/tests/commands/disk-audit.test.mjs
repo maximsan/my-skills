@@ -27,16 +27,23 @@ afterEach(() => {
 });
 
 describe("groupOf", () => {
+  // Built with the host's separator, as the audit's own walk builds them.
+  const home = join("/Users", "me");
+
   test("keeps three levels below the home folder", () => {
-    assert.equal(groupOf("/Users/me/.codex/worktrees/one/brewpath/lib/a.dart", "/Users/me"), "~/.codex/worktrees/one");
+    const file = join(home, ".codex", "worktrees", "one", "brewpath", "lib", "a.dart");
+
+    assert.equal(groupOf(file, home), join("~", ".codex", "worktrees", "one"));
   });
 
   test("keeps three levels of a path outside it", () => {
-    assert.equal(groupOf("/opt/homebrew/Cellar/qt/6/lib", "/Users/me"), "/opt/homebrew/Cellar");
+    const folder = join("/opt", "homebrew", "Cellar", "qt", "6", "lib");
+
+    assert.equal(groupOf(folder, home), join("/opt", "homebrew", "Cellar"));
   });
 
   test("reads a home-like prefix as outside", () => {
-    assert.equal(groupOf("/Users/meg/a/b/c/d", "/Users/me"), "/Users/meg/a");
+    assert.equal(groupOf(join("/Users", "meg", "a", "b", "c", "d"), home), join("/Users", "meg", "a"));
   });
 });
 

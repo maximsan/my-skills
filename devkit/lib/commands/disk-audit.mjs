@@ -5,7 +5,7 @@
 // which can exceed real growth when a new copy replaced an old one. Takes minutes on a full disk.
 
 import { lstat, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import {
   DAY_MS,
   DU_TIMEOUT_MS,
@@ -91,7 +91,7 @@ export function outsideHome(homebrew) {
  * @returns {string} the group's folder, with the home folder shown as `~`
  */
 export function groupOf(path, home) {
-  return tildePath(path, home).split("/").slice(0, GROUP_DEPTH + 1).join("/");
+  return tildePath(path, home).split(sep).slice(0, GROUP_DEPTH + 1).join(sep);
 }
 
 /**

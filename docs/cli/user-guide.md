@@ -127,7 +127,7 @@ Set up this computer
   May change: projects/CLAUDE.md, projects/.claude/skills, ~/.claude/settings.json. Nothing else.
 
 Looking around
-  ✔ Node 20.11.0 and git 2.44.0 found
+  ✔ Node 26.13.1 and git 2.44.0 found
   ✔ This repo is at ~/projects/prompts
   · Found 2 app folders next to it: admin, web-shop
 
@@ -254,7 +254,6 @@ the ticket's ID in its first line. A `task.md` already there is never replaced.
 
 ```
 Write the task first, in ~/projects/investigations/web-shop/ORD-123/task.md: what's wrong, how to see it, and how you'll know it's done.
-Five minutes there saves an hour later.
 
 Started inside web-shop instead? Put ../ in front: /task-investigate ../investigations/web-shop/ORD-123/task.md
 
@@ -283,7 +282,7 @@ look right and still fail to run.
 
 ```
 Results
-  ✔ Node 18 or newer — v20.11.0
+  ✔ Node 26 or newer — v26.13.1
   ✔ git — 2.44.0
   ✔ Shared rules in projects/CLAUDE.md — the lines are there, and every @ line points at a real file
   ✔ Skills link projects/.claude/skills — 12 skills

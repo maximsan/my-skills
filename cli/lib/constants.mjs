@@ -7,5 +7,5 @@
 /** The command name `npm install -g` puts on PATH, from package.json's "bin". */
 export const COMMAND_NAME = "claude-rules";
 
-/** The oldest Node with everything used here: readline/promises with abort signals, util.parseArgs, node:test. */
-export const MINIMUM_NODE_MAJOR = 18;
+/** The oldest Node the repo runs on, as docs/adr/0001 decides. */
+export const MINIMUM_NODE_MAJOR = 26;

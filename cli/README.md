@@ -25,7 +25,7 @@ claude-rules
 
 That opens a menu. Press Enter to take **Set up this computer**, and say yes when it offers to add an app.
 
-You need Node 18 or newer, and git. This repo has to sit in the same folder as your apps.
+You need Node 26 or newer, and git. This repo has to sit in the same folder as your apps.
 
 ## Documentation
 

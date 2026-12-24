@@ -7,7 +7,7 @@
     "claude-rules": "cli/main.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=26"
   },
   "scripts": {
     "lint": "eslint .",
@@ -21,7 +21,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
-    "@types/node": "^18.19.130",
+    "@types/node": "^26.6.12",
     "eslint": "^10.13.0",
     "eslint-plugin-jsdoc": "^65.4.0",
     "globals": "^17.13.0",

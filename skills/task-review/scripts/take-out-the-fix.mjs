@@ -14,7 +14,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 export const EXIT = { RED: 0, GREEN: 1, NOTHING_CHANGED: 2, RESTORE_FAILED: 3 };
@@ -376,10 +376,7 @@ const parseRequest = (args) => {
   }
 };
 
-const [, scriptPath] = process.argv;
-const isEntryPoint = scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href;
-
-if (isEntryPoint) {
+if (import.meta.main) {
   const request = parseRequest(process.argv.slice(2));
 
   if (typeof request === "string") {

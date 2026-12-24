@@ -27,6 +27,8 @@ once, at the edge, into a real type. After that it's trusted and needs no guards
 Use `unknown` and narrow it, never `any`. `any` disables checking everywhere the value travels. `unknown` forces the
 question at the one place it matters.
 
+In a project that uses Zod, the `using-zod` skill holds the current Zod API.
+
 ## Never widen a type to make an error go away
 
 An `as`, a `?`, a loosened union, or a `!` added because the compiler complained is the same failure as a guard you

@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { shellCommands } from "./shell-commands.mjs";
+import { gitSubcommand, shellCommands } from "./shell-commands.mjs";
 
 describe("shellCommands", () => {
   test("splits where a command ends", () => {
@@ -40,6 +40,7 @@ describe("shellCommands", () => {
       ["git", "commit", "-q", "-F", "-"],
       ["git", "push"],
     ]);
+    assert.deepEqual(shellCommands("cat <<\\EOF\nrm -rf x\nEOF"), [["cat"]]);
   });
 
   test("drops a redirection and its target", () => {
@@ -58,10 +59,34 @@ describe("shellCommands", () => {
   });
 
   test("reads a command substitution as a command of its own, also in double quotes", () => {
-    assert.deepEqual(shellCommands("url=$(gh pr create --fill)"), [["url=$"], ["gh", "pr", "create", "--fill"]]);
-    assert.deepEqual(shellCommands(`url="$(gh pr create --fill)"`), [
+    assert.deepEqual(shellCommands("url=$(gh pr create --fill)"), [["gh", "pr", "create", "--fill"]]);
+    assert.deepEqual(shellCommands(`echo "$(gh pr create --fill)"`), [
       ["gh", "pr", "create", "--fill"],
-      ["url=$(gh pr create --fill)"],
+      ["echo", "$(gh pr create --fill)"],
+    ]);
+    assert.deepEqual(shellCommands("git -C $(pwd) add -A"), [["pwd"], ["git", "-C", "$(pwd)", "add", "-A"]]);
+  });
+
+  test("ignores a parenthesis inside quotes when it finds a substitution's end", () => {
+    assert.deepEqual(shellCommands(`echo "$(echo '(')" ; gh pr create`), [
+      ["echo", "("],
+      ["echo", "$(echo '(')"],
+      ["gh", "pr", "create"],
+    ]);
+  });
+
+  test("reads $'…' quoting, where a backslash escapes the quote", () => {
+    assert.deepEqual(shellCommands(String.raw`echo $'a\'b' ; gh pr create`), [
+      ["echo", "a'b"],
+      ["gh", "pr", "create"],
+    ]);
+  });
+
+  test("drops variable assignments and wrappers before the program", () => {
+    assert.deepEqual(shellCommands("GIT_TRACE=1 git add -A && sudo git add . && env X=1 command git status"), [
+      ["git", "add", "-A"],
+      ["git", "add", "."],
+      ["git", "status"],
     ]);
   });
 
@@ -75,5 +100,20 @@ describe("shellCommands", () => {
 
   test("reads a quote left open to the end", () => {
     assert.deepEqual(shellCommands(`gh pr edit 840 --title "open`), [["gh", "pr", "edit", "840", "--title", "open"]]);
+  });
+});
+
+describe("gitSubcommand", () => {
+  test("skips git's own options, and names the folder of -C", () => {
+    assert.deepEqual(gitSubcommand(["git", "-C", "../repo", "-c", "core.x=1", "--no-pager", "push", "origin"]), {
+      subcommand: "push",
+      args: ["origin"],
+      folder: "../repo",
+    });
+  });
+
+  test("is null for another program or a bare git", () => {
+    assert.equal(gitSubcommand(["gh", "pr", "create"]), null);
+    assert.equal(gitSubcommand(["git", "--version"]), null);
   });
 });

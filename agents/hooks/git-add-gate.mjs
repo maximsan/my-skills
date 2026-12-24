@@ -7,15 +7,9 @@
 // each file by its path.
 
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { answerShellCall } from "./lib/agent-event.mjs";
-import { shellCommands } from "./lib/shell-commands.mjs";
+import { answerShellCall, isRunDirectly } from "./lib/agent-event.mjs";
+import { gitSubcommand, shellCommands } from "./lib/shell-commands.mjs";
 
-/** git's own options that take a value before the subcommand. */
-const OPTIONS_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree"]);
-
-/** Such an option and its value. */
-const OPTION_AND_VALUE = 2;
 const SHORT_OPTIONS = /^-[a-zA-Z]+$/;
 
 /**
@@ -39,18 +33,9 @@ function stagesEverything(arg) {
 export function sweepingAdds(command) {
   return shellCommands(command)
     .filter((words) => {
-      const [program] = words;
-      let index = 1;
+      const git = gitSubcommand(words);
 
-      if (program !== "git") {
-        return false;
-      }
-
-      while (index < words.length && words[index].startsWith("-")) {
-        index += OPTIONS_WITH_VALUE.has(words[index]) ? OPTION_AND_VALUE : 1;
-      }
-
-      return words[index] === "add" && words.slice(index + 1).some(stagesEverything);
+      return git?.subcommand === "add" && git.args.some(stagesEverything);
     })
     .map((words) => words.join(" "));
 }
@@ -73,8 +58,6 @@ export function blockReason({ command }) {
   );
 }
 
-const [, scriptPath] = process.argv;
-
-if (scriptPath === fileURLToPath(import.meta.url)) {
+if (isRunDirectly(import.meta.url)) {
   answerShellCall(blockReason, readFileSync(0, "utf8"));
 }

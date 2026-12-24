@@ -111,7 +111,7 @@ describe("worktreeBlockReason", () => {
 });
 
 describe("the hook, run on a real repository", () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "worktree-gate-")));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), "worktree-gate-")));
 
   execFileSync("git", ["init", "-q", root]);
   afterAll(() => rmSync(root, { recursive: true, force: true }));

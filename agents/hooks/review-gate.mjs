@@ -4,16 +4,15 @@
 // `gh pr create` until the review-and-fix skill has reviewed the commit the pull request would be opened from. It
 // also blocks a `git push` of an unreviewed commit to a branch that already has an open PR.
 //
-// The skill's last step writes that commit to `<git dir>/claude-reviewed`. Every agent sends the same command, so a
-// review recorded by one agent counts for the others.
+// The skill's last step writes that commit to `<git dir>/claude-reviewed`. Every agent reads that same file, so a
+// review recorded in one agent counts in the others.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { answerShellCall } from "./lib/agent-event.mjs";
-import { shellCommands } from "./lib/shell-commands.mjs";
+import { resolve } from "node:path";
+import { answerShellCall, isRunDirectly } from "./lib/agent-event.mjs";
+import { gitSubcommand, shellCommands } from "./lib/shell-commands.mjs";
 
 export const REVIEWED_COMMIT_FILE = "claude-reviewed";
 
@@ -23,6 +22,9 @@ const BRANCH_PREFIX = /^refs\/heads\//;
 const HEAD_EQUALS = "--head=";
 const HEAD_OPTIONS = new Set(["--head", "-H"]);
 const SHORT_COMMIT_LENGTH = 8;
+
+/** The `git push` options that take the next word as their value. */
+const PUSH_OPTIONS_WITH_VALUE = new Set(["-o", "--push-option", "--repo", "--receive-pack", "--exec"]);
 
 /**
  * Whether a command is `gh pr create`.
@@ -36,7 +38,7 @@ const isPrCreate = ([program, group, action]) => program === "gh" && group === "
  * @param {string[]} words one command's words
  * @returns {boolean} true for `git push`
  */
-const isPush = ([program, action]) => program === "git" && action === "push";
+const isPush = (words) => gitSubcommand(words)?.subcommand === "push";
 
 /**
  * Runs git in a folder.
@@ -65,28 +67,50 @@ export function opensPullRequest(command) {
 }
 
 /**
- * The local commit a `git push` sends and the remote branch it lands on. Reads the first refspec; without one,
- * `branch` is null and git pushes the current branch.
+ * The words of a `git push` that are neither options nor option values: the remote, then the refspecs.
+ * @param {string[]} args the words after `push`
+ * @returns {string[]} the remote and the refspecs
+ */
+function pushOperands(args) {
+  /** @type {string[]} */
+  const operands = [];
+  let skipNext = false;
+
+  for (const word of args) {
+    if (skipNext) {
+      skipNext = false;
+    } else if (PUSH_OPTIONS_WITH_VALUE.has(word)) {
+      skipNext = true;
+    } else if (!word.startsWith("-")) {
+      operands.push(word);
+    }
+  }
+
+  return operands;
+}
+
+/**
+ * What a `git push` sends: the local commit, the remote branch it lands on, and the folder `git -C` names. Reads the
+ * first refspec; without one, `branch` is null and git pushes the current branch.
  * @param {string} command the shell command
- * @returns {{ source: string, branch: string | null } | null} null when the command pushes nothing or deletes a branch
+ * @returns {{ source: string, branch: string | null, folder: string | null } | null} null when the command pushes
+ *   nothing or deletes a branch
  */
 export function pushTarget(command) {
-  const push = shellCommands(command).find(isPush);
+  const push = shellCommands(command).map(gitSubcommand).find((git) => git?.subcommand === "push");
 
   if (!push) {
     return null;
   }
 
-  const [, , ...pushArgs] = push;
-
-  if (pushArgs.includes("--delete") || pushArgs.includes("-d")) {
+  if (push.args.includes("--delete") || push.args.includes("-d")) {
     return null;
   }
 
-  const [, refspec] = pushArgs.filter((word) => !word.startsWith("-"));
+  const [, refspec] = pushOperands(push.args);
 
   if (!refspec) {
-    return { source: "HEAD", branch: null };
+    return { source: "HEAD", branch: null, folder: push.folder };
   }
 
   if (refspec.startsWith(":")) {
@@ -95,7 +119,7 @@ export function pushTarget(command) {
 
   const [source, destination = source] = refspec.replace(FORCE_MARK, "").split(":");
 
-  return { source, branch: destination.replace(BRANCH_PREFIX, "") };
+  return { source, branch: destination.replace(BRANCH_PREFIX, ""), folder: push.folder };
 }
 
 /**
@@ -134,9 +158,7 @@ function shortCommit(commit) {
  * @returns {string} the absolute folder
  */
 function absoluteFolder(target, baseFolder) {
-  const expanded = target.replace(HOME_START, homedir());
-
-  return isAbsolute(expanded) ? expanded : resolve(baseFolder, expanded);
+  return resolve(baseFolder, target.replace(HOME_START, homedir()));
 }
 
 /**
@@ -309,17 +331,23 @@ function pushBlockReason(command, sessionFolder, git, openPullRequest) {
     return null;
   }
 
-  const folder = lastCdFolder(command, sessionFolder, isPush) ?? sessionFolder;
+  const cdFolder = lastCdFolder(command, sessionFolder, isPush) ?? sessionFolder;
+  const folder = target.folder ? absoluteFolder(target.folder, cdFolder) : cdFolder;
   const branch
     = target.branch && target.branch !== "HEAD" ? target.branch : git(folder, "rev-parse", "--abbrev-ref", "HEAD");
   const pushedCommit = git(folder, "rev-parse", target.source);
   const gitDir = git(folder, "rev-parse", "--absolute-git-dir");
 
-  if (!branch || pushedCommit === null || gitDir === null || !openPullRequest(folder, branch)) {
+  if (!branch || pushedCommit === null || gitDir === null) {
     return null;
   }
 
   const reviewedCommit = readReviewedCommit(gitDir);
+
+  // The cheap checks come first: asking GitHub for an open PR goes over the network.
+  if (reviewedCommit === pushedCommit || !openPullRequest(folder, branch)) {
+    return null;
+  }
 
   if (isCleanMergeOfDefault(folder, pushedCommit, reviewedCommit, git)) {
     return null;
@@ -355,15 +383,13 @@ export function blockReason({ command, folder: sessionFolder }, git = runGit, op
 
   const reviewedCommit = readReviewedCommit(gitDir);
 
-  if (isCleanMergeOfDefault(folder, headCommit, reviewedCommit, git)) {
+  if (reviewedCommit === headCommit || isCleanMergeOfDefault(folder, headCommit, reviewedCommit, git)) {
     return null;
   }
 
   return unreviewedReason({ folder, headCommit, reviewedCommit });
 }
 
-const [, scriptPath] = process.argv;
-
-if (scriptPath === fileURLToPath(import.meta.url)) {
+if (isRunDirectly(import.meta.url)) {
   answerShellCall((shell) => blockReason(shell), readFileSync(0, "utf8"));
 }

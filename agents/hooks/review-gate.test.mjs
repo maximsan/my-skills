@@ -41,6 +41,11 @@ describe("opensPullRequest", () => {
     assert.ok(!opensPullRequest("git commit -m 'run gh pr create later'"));
   });
 
+  test("matches gh pr create after quoting or a substitution that holds a quote or a parenthesis", () => {
+    assert.ok(opensPullRequest(String.raw`echo $'a\'b' ; gh pr create`));
+    assert.ok(opensPullRequest(`echo "$(echo '(')" ; gh pr create`));
+  });
+
   test("ignores gh pr create after a | inside quotes or a heredoc", () => {
     assert.ok(!opensPullRequest(String.raw`grep -rn "x\|gh pr create" skills/`));
     assert.ok(!opensPullRequest(`cat <<'EOF' > answer.md\nIt blocked the pattern "x\\|gh pr create".\nEOF`));
@@ -54,11 +59,11 @@ describe("opensPullRequest", () => {
 
 describe("lastCdFolder", () => {
   test("resolves ~ to the home folder", () => {
-    assert.equal(lastCdFolder("cd ~/projects/app && gh pr create", "/"), join(homedir(), "projects/app"));
+    assert.equal(lastCdFolder("cd ~/projects/app && gh pr create", "/"), resolve(homedir(), "projects/app"));
   });
 
   test("takes the last cd before gh pr create", () => {
-    assert.equal(lastCdFolder("cd /a && git fetch && cd /b && gh pr create && cd /c && ls", "/"), "/b");
+    assert.equal(lastCdFolder("cd /a && git fetch && cd /b && gh pr create && cd /c && ls", "/"), resolve("/b"));
   });
 
   test("resolves a relative folder from the session folder", () => {
@@ -111,7 +116,7 @@ describe("prFolder", () => {
   const noGit = () => assert.fail("git must not run");
 
   test("prefers a cd over the head option", () => {
-    assert.equal(prFolder("cd /b && gh pr create --head feat/x", "/a", noGit), "/b");
+    assert.equal(prFolder("cd /b && gh pr create --head feat/x", "/a", noGit), resolve("/b"));
   });
 
   test("falls back to the session folder when the branch has no worktree", () => {
@@ -151,20 +156,35 @@ describe("pushTarget", () => {
     assert.deepEqual(pushTarget("git push origin HEAD:feat/plus-access"), {
       source: "HEAD",
       branch: "feat/plus-access",
+      folder: null,
     });
     assert.deepEqual(pushTarget("git push -u origin feat/plus-access"), {
       source: "feat/plus-access",
       branch: "feat/plus-access",
+      folder: null,
     });
     assert.deepEqual(pushTarget("git push --force-with-lease origin +fix/a:refs/heads/fix/b"), {
       source: "fix/a",
       branch: "fix/b",
+      folder: null,
     });
   });
 
   test("sends the current branch when the command names none", () => {
-    assert.deepEqual(pushTarget("git push"), { source: "HEAD", branch: null });
-    assert.deepEqual(pushTarget("cd ~/repo && git push origin 2>&1 | tail -3"), { source: "HEAD", branch: null });
+    assert.deepEqual(pushTarget("git push"), { source: "HEAD", branch: null, folder: null });
+    assert.deepEqual(pushTarget("cd ~/repo && git push origin 2>&1 | tail -3"), {
+      source: "HEAD",
+      branch: null,
+      folder: null,
+    });
+  });
+
+  test("skips the value of a push option, and names the folder of git -C", () => {
+    assert.deepEqual(pushTarget("git -C ../repo push -o ci.skip origin feat/plus-access"), {
+      source: "feat/plus-access",
+      branch: "feat/plus-access",
+      folder: "../repo",
+    });
   });
 
   test("ignores a push that deletes a branch", () => {
@@ -180,7 +200,7 @@ describe("pushTarget", () => {
 });
 
 describe("the hook, run on a real repository", () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "review-gate-")));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), "review-gate-")));
   const main = join(root, "main");
   const worktree = join(root, "feature");
 
@@ -249,7 +269,7 @@ describe("the hook, run on a real repository", () => {
     assert.equal(runHook({ cwd: main, tool_name: "AskUserQuestion", tool_input: {} }).status, 0);
   });
 
-  test("refuses an unreviewed worktree branch", () => {
+  test("blocks an unreviewed worktree branch", () => {
     forgetReview(worktree);
 
     const hookRun = runHook(bashCall("gh pr create --head feat/plus-access"));
@@ -258,7 +278,7 @@ describe("the hook, run on a real repository", () => {
     assert.ok(hookRun.stderr.includes(`in ${git(worktree, "rev-parse", "--show-toplevel")} first`), hookRun.stderr);
   });
 
-  test("refuses it in Cursor with a JSON answer", () => {
+  test("blocks it in Cursor with a JSON answer", () => {
     forgetReview(worktree);
 
     const hookRun = runHook({
@@ -288,7 +308,7 @@ describe("the hook, run on a real repository", () => {
     assert.equal(hookRun.status, 0, hookRun.stderr);
   });
 
-  test("refuses again once a commit lands after the review", () => {
+  test("blocks again once a commit lands after the review", () => {
     recordReview(worktree);
     git(worktree, "commit", "-q", "--allow-empty", "-m", "after review");
 
@@ -310,7 +330,7 @@ describe("the hook, run on a real repository", () => {
      */
     const pushFrom = (command) => ({ command, folder: worktree });
 
-    test("refuses an unreviewed commit pushed to a branch with an open PR", () => {
+    test("blocks an unreviewed commit pushed to a branch with an open PR", () => {
       forgetReview(worktree);
 
       const push = pushFrom("git push origin HEAD:feat/plus-access");
@@ -338,7 +358,7 @@ describe("the hook, run on a real repository", () => {
 });
 
 describe("isCleanMergeOfDefault, on a real repository", () => {
-  const folder = realpathSync(mkdtempSync(join(tmpdir(), "review-gate-merge-")));
+  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), "review-gate-merge-")));
 
   /** @type {string} */
   let reviewed;
@@ -399,7 +419,7 @@ describe("isCleanMergeOfDefault, on a real repository", () => {
     assert.equal(isClean(), true);
   });
 
-  test("stops a merge with a hand edit", () => {
+  test("counts a merge with a hand edit as not clean", () => {
     branchFromReview("edited");
     git("merge", "-q", "--no-commit", "main");
     writeFileSync(join(folder, "feature.txt"), "edited during the merge\n");
@@ -409,7 +429,7 @@ describe("isCleanMergeOfDefault, on a real repository", () => {
     assert.equal(isClean(), false);
   });
 
-  test("stops a merge whose conflict was resolved by hand", () => {
+  test("counts a merge whose conflict was resolved by hand as not clean", () => {
     git("checkout", "-q", "main");
     commitFile("shared.txt", "main changed it\n");
     git("update-ref", "refs/remotes/origin/HEAD", "main");
@@ -428,7 +448,7 @@ describe("isCleanMergeOfDefault, on a real repository", () => {
     assert.equal(isClean(), false);
   });
 
-  test("stops a merge of a branch that is not the default", () => {
+  test("counts a merge of a branch that is not the default as not clean", () => {
     branchFromReview("side");
     git("checkout", "-q", "-b", "other", "main~1");
     commitFile("other.txt", "other\n");

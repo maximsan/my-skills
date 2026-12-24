@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 // @ts-check
-// The prose gate. It stops prose about to reach a person when a sentence holds an aside between two em dashes, the
-// one writing rule a script catches reliably.
+// The prose gate. Codex, Cursor and OpenCode run it before each shell command, with the command as JSON on stdin. It
+// checks the body file of a `gh issue|pr create|edit|comment --body-file` command, and blocks the command when a
+// sentence holds an aside between two em dashes. That is the one writing rule a script catches reliably.
 //
-// Codex, Cursor and OpenCode run it before each shell command. For them it checks the body file of a
-// `gh issue|pr create|edit|comment --body-file` command. Claude Code doesn't run it. The other checks read Claude
-// Code's tool calls: the text of an AskUserQuestion, and Markdown written under a `docs/` folder or to a README (for
-// an Edit, only the lines it adds).
+// Claude Code doesn't run it: [Review the agent hooks](https://github.com/maximsan/my-skills/issues/15) keeps it off
+// there. So the checks that read only Claude Code's tool calls were left out: the text of an AskUserQuestion, and
+// Markdown written under a `docs/` folder or to a README.
 //
-// Findings go back to the agent once per text: the same text sent again passes, so a wrong finding never traps it.
-// The texts already reported are kept, as hashes, in state/prose-seen beside this file, which git ignores.
+// A finding goes back to the agent once per text: the same text sent again passes, so a wrong finding never traps
+// it. The texts already reported are kept, as hashes, in state/prose-seen beside this file, which git ignores.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { shellCall, shellReply } from "./lib/agent-event.mjs";
+import { answerShellCall, isRunDirectly } from "./lib/agent-event.mjs";
 import { shellCommands } from "./lib/shell-commands.mjs";
 
 const SEEN_TEXTS_KEPT = 500;
@@ -53,95 +53,6 @@ export function bodyFile(command, folder) {
   }
 
   return null;
-}
-
-/**
- * Every question and option description, one paragraph each.
- * @param {{ question?: string, options?: { description?: string }[] }[]} questions AskUserQuestion's questions
- * @returns {string} the text
- */
-export function questionText(questions) {
-  return questions
-    .flatMap((question) => [question.question, ...(question.options ?? []).map((option) => option.description)])
-    .filter(Boolean)
-    .join("\n\n");
-}
-
-/**
- * The lines an edit adds, each run of them its own paragraph, so the lines an edit only repeats to find its place
- * are not checked.
- * @param {string} oldText the text the edit replaces
- * @param {string} newText the text it writes
- * @returns {string} the added lines
- */
-export function addedText(oldText, newText) {
-  const unmatchedOldLines = new Map();
-
-  for (const line of oldText.split("\n")) {
-    unmatchedOldLines.set(line, (unmatchedOldLines.get(line) ?? 0) + 1);
-  }
-
-  /** @type {string[][]} */
-  const runs = [[]];
-
-  for (const line of newText.split("\n")) {
-    const unmatched = unmatchedOldLines.get(line) ?? 0;
-
-    if (unmatched > 0) {
-      unmatchedOldLines.set(line, unmatched - 1);
-      runs.push([]);
-    } else {
-      runs.at(-1)?.push(line);
-    }
-  }
-
-  return runs
-    .filter((run) => run.length > 0)
-    .map((run) => run.join("\n"))
-    .join("\n\n");
-}
-
-/**
- * @typedef {object} ToolInput the fields of Claude Code's tool calls this gate reads
- * @property {{ question?: string, options?: { description?: string }[] }[]} [questions] AskUserQuestion's questions
- * @property {string} [file_path] the file a Write or an Edit changes
- * @property {string} [old_string] the text an Edit replaces
- * @property {string} [new_string] the text an Edit writes
- */
-
-/**
- * The prose a tool call is about to send or has written, with a label for it.
- * @param {import("./lib/agent-event.mjs").AgentEvent} event what the agent sent
- * @returns {{ label: string, text: string } | null} the prose, or null when the call carries none
- */
-export function proseInCall(event) {
-  const given = /** @type {ToolInput} */ (event.tool_input ?? {});
-  const shell = shellCall(event);
-
-  if (shell) {
-    const path = bodyFile(shell.command, shell.folder);
-
-    return path && existsSync(path) ? { label: "This body", text: readFileSync(path, "utf8") } : null;
-  }
-
-  if (event.tool_name === "AskUserQuestion") {
-    return { label: "This question", text: questionText(given.questions ?? []) };
-  }
-
-  const written = given.file_path ?? "";
-  const isDoc = written.includes("/docs/") || basename(written) === "README.md";
-
-  if (!["Write", "Edit"].includes(event.tool_name ?? "") || !written.endsWith(".md") || !isDoc) {
-    return null;
-  }
-
-  const label = `The text written to ${basename(written)}`;
-
-  if (event.tool_name === "Edit") {
-    return { label, text: addedText(given.old_string ?? "", given.new_string ?? "") };
-  }
-
-  return existsSync(written) ? { label, text: readFileSync(written, "utf8") } : null;
 }
 
 /**
@@ -184,44 +95,29 @@ export function asides(text) {
 }
 
 /**
- * The message for a blocked call.
- * @param {import("./lib/agent-event.mjs").AgentEvent} event what the agent sent
+ * Why a shell command is blocked.
+ * @param {{ command: string, folder: string }} shell the command and the folder it runs in
  * @param {string} seenTextsFile the file that keeps the hashes of the texts already reported
- * @returns {string | null} the message, or null when the call may go ahead
+ * @returns {string | null} the reason, or null when the command may run
  */
-export function blockMessage(event, seenTextsFile) {
-  const prose = proseInCall(event);
+export function blockReason({ command, folder }, seenTextsFile) {
+  const path = bodyFile(command, folder);
+  const text = path && existsSync(path) ? readFileSync(path, "utf8") : "";
+  const found = asides(text);
 
-  if (!prose?.text) {
+  if (found.length === 0 || !firstSight(text, seenTextsFile)) {
     return null;
   }
-
-  const found = asides(prose.text);
-
-  if (found.length === 0 || !firstSight(prose.text, seenTextsFile)) {
-    return null;
-  }
-
-  const isFileWrite = ["Write", "Edit"].includes(event.tool_name ?? "");
-  const keep = isFileWrite ? "leave the file as it is" : "send the same text again";
 
   return [
-    `${prose.label} has an aside between dashes. Give each fact its own sentence:`,
+    "This body has an aside between dashes. Give each fact its own sentence:",
     ...found.map((sentence) => `  ${sentence.slice(0, SHOWN_CHARACTERS)}`),
-    `Rewrite it, or ${keep} to keep it.`,
+    "Rewrite it, or send the same text again to keep it.",
   ].join("\n");
 }
 
-const [, scriptPath] = process.argv;
-
-if (scriptPath === fileURLToPath(import.meta.url)) {
-  const event = JSON.parse(readFileSync(0, "utf8"));
+if (isRunDirectly(import.meta.url)) {
   const seenTextsFile = fileURLToPath(new URL("state/prose-seen", import.meta.url));
-  const reply = shellReply(event, blockMessage(event, seenTextsFile));
 
-  if (reply.stream) {
-    process[reply.stream].write(reply.text);
-  }
-
-  process.exitCode = reply.exitCode;
+  answerShellCall((shell) => blockReason(shell, seenTextsFile), readFileSync(0, "utf8"));
 }

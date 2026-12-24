@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // @ts-check
-// The tool log. An agent runs it after a skill load, a helper-agent start or an outside (MCP) tool call, with the
-// call as JSON on stdin. It hands the agent a note, so the agent tells the person, in its next message, what was
-// loaded, started or called.
+// The tool log. An agent runs it after a skill load, a helper-agent start or a call to an outside tool, which an MCP
+// server provides. The call comes as JSON on stdin. The hook hands the agent a note, so the agent tells the person,
+// in its next message, what was loaded, started or called.
 //
 // Claude Code names the calls `Skill`, `Agent` and `mcp__<server>__<tool>`. Codex names an outside tool the same way
-// and reads the same answer. Codex's name for a helper-agent start isn't in its docs, so it gets no note yet.
+// and reads the same answer. Codex's docs don't say what it names a helper-agent start; issue #41's test in a real
+// Codex session finds out.
 
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { isRunDirectly } from "./lib/agent-event.mjs";
 
 const OUTSIDE_TOOL = /^mcp__(?<server>.+?)__(?<tool>.+)$/;
 const ANNOUNCE = "Announce it to the user in one short line, under twelve words:";
@@ -50,9 +51,7 @@ export function noteAnswer(note) {
   return JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: note } });
 }
 
-const [, scriptPath] = process.argv;
-
-if (scriptPath === fileURLToPath(import.meta.url)) {
+if (isRunDirectly(import.meta.url)) {
   const note = toolNote(JSON.parse(readFileSync(0, "utf8")));
 
   if (note) {

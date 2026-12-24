@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // @ts-check
 // Warns about clones in the temp folder holding commits on no remote, because macOS may clear that folder on restart.
-// Session start tells the agent; session end tells the person, whose terminal may close before the agent could relay
-// it. Claude Code runs it for both events; Codex, Cursor and OpenCode's plugin for session start.
+// - At session start, the warning goes to the agent.
+// - At session end, it goes to the person, because their terminal may close before the agent could pass it on.
+// - Claude Code runs it at both. Codex, Cursor and OpenCode's plugin run it only at session start.
 //
 // A clone with no remote is a test fixture with nowhere to push, so it is skipped. A clone whose origin is another
 // temp clone counts only the commits past that origin; the origin's own commits are reported on its own line.
@@ -10,7 +11,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isRunDirectly } from "./lib/agent-event.mjs";
 
 const TEMP_FOLDER = "/private/tmp";
 
@@ -106,9 +107,7 @@ export function delivery(event, warning) {
   return { stream: event.hook_event_name === "SessionStart" ? "stdout" : "stderr", text: warning };
 }
 
-const [, scriptPath] = process.argv;
-
-if (scriptPath === fileURLToPath(import.meta.url)) {
+if (isRunDirectly(import.meta.url)) {
   const event = JSON.parse(readFileSync(0, "utf8"));
   const clones = cloneFolders(TEMP_FOLDER)
     .map((folder) => ({ folder, commits: unpushedCommits(folder) }))

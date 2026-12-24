@@ -6,7 +6,10 @@
 // sends the same tool call. Cursor sends `beforeShellExecution`, with the command and the folder at the top level,
 // and reads a JSON answer from stdout. Without valid JSON it blocks the command, so it gets an answer on every call.
 
-/** The agent refuses the tool call and shows stderr to its model. */
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+/** The agent blocks the tool call and shows stderr to its model. */
 export const BLOCK_EXIT_CODE = 2;
 
 const CURSOR_SHELL_EVENT = "beforeShellExecution";
@@ -77,7 +80,15 @@ export function shellReply(event, message) {
  */
 export function answerShellCall(blockReason, input) {
   /** @type {AgentEvent} */
-  const event = JSON.parse(input);
+  let event;
+
+  try {
+    event = JSON.parse(input);
+  } catch {
+    // Input no hook can read lets the command run. Cursor blocks it when the hook answers with no JSON.
+    event = { hook_event_name: input.includes(CURSOR_SHELL_EVENT) ? CURSOR_SHELL_EVENT : "" };
+  }
+
   const shell = shellCall(event);
   const reply = shellReply(event, shell && blockReason(shell));
 
@@ -86,4 +97,19 @@ export function answerShellCall(blockReason, input) {
   }
 
   process.exitCode = reply.exitCode;
+}
+
+/**
+ * Whether a module is the script node was started with, also when node was started through a link to it.
+ * @param {string} moduleUrl the module's `import.meta.url`
+ * @returns {boolean} true when the module runs as a hook, not imported by a test
+ */
+export function isRunDirectly(moduleUrl) {
+  const [, scriptPath] = process.argv;
+
+  try {
+    return realpathSync(scriptPath) === realpathSync(fileURLToPath(moduleUrl));
+  } catch {
+    return false;
+  }
 }

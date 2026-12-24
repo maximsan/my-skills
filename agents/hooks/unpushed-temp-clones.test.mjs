@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { afterAll, describe, test } from "vitest";
 import { cloneFolders, delivery, unpushedCommits, warningText } from "./unpushed-temp-clones.mjs";
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), "temp-clones-")));
+const root = realpathSync.native(mkdtempSync(join(tmpdir(), "temp-clones-")));
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

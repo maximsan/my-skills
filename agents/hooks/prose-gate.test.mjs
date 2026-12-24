@@ -1,12 +1,12 @@
 // @ts-check
-// The prose gate: a body or doc with an aside between em dashes goes back to the agent once.
+// The prose gate: an issue or PR body with an aside between em dashes goes back to the agent once.
 
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, test } from "vitest";
-import { addedText, asides, blockMessage, bodyFile, proseInCall, questionText } from "./prose-gate.mjs";
+import { asides, blockReason, bodyFile } from "./prose-gate.mjs";
 
 describe("asides", () => {
   test("finds a sentence with an aside between em dashes", () => {
@@ -42,77 +42,21 @@ describe("bodyFile", () => {
   });
 });
 
-describe("questionText", () => {
-  test("puts each question and option description in its own paragraph", () => {
-    const questions = [{ question: "Which?", options: [{ label: "A", description: "First." }, { label: "B" }] }];
-
-    assert.equal(questionText(questions), "Which?\n\nFirst.");
-  });
-});
-
-describe("addedText", () => {
-  test("keeps only the lines the edit adds", () => {
-    const anchor = "Each also takes `--source DIR --out DIR`, which is how the tests run it";
-
-    assert.equal(addedText(anchor, `${anchor}\nA new line.`), "A new line.");
-  });
-
-  test("puts each run of added lines in its own paragraph", () => {
-    assert.equal(addedText("kept", "one\nkept\ntwo"), "one\n\ntwo");
-  });
-
-  test("counts a repeated line once for each time the old text has it", () => {
-    assert.equal(addedText("same", "same\nsame"), "same");
-  });
-});
-
-describe("proseInCall", () => {
-  test("checks only what an Edit under docs/ adds", () => {
-    const event = {
-      tool_name: "Edit",
-      tool_input: {
-        file_path: "/repo/docs/content-pipeline.md",
-        old_string: "Old DIR line.",
-        new_string: "Old DIR line.\nNew line.",
-      },
-    };
-
-    assert.deepEqual(proseInCall(event), { label: "The text written to content-pipeline.md", text: "New line." });
-  });
-
-  test("reads a README, and ignores other Markdown outside docs/ and files that are not Markdown", () => {
-    /**
-     * An Edit that adds one line to a file.
-     * @param {string} filePath the file
-     * @returns {object} Claude Code's event for it
-     */
-    const edit = (filePath) => ({
-      tool_name: "Edit",
-      tool_input: { file_path: filePath, old_string: "", new_string: "x" },
-    });
-
-    assert.equal(proseInCall(edit("/repo/README.md"))?.text, "x");
-    assert.equal(proseInCall(edit("/repo/notes.md")), null);
-    assert.equal(proseInCall(edit("/repo/docs/tool.dart")), null);
-  });
-});
-
-describe("blockMessage, for a body sent by a shell command", () => {
+describe("blockReason", () => {
   const folder = mkdtempSync(join(tmpdir(), "prose-gate-"));
   const seenTextsFile = join(folder, "state", "prose-seen");
 
   writeFileSync(join(folder, "body.md"), "The fix — a small one — ships today.\n");
   afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
-  test("reports an aside once, in Codex's and in Cursor's event, then lets the same text through", () => {
-    const codexCall = { tool_name: "Bash", tool_input: { command: "gh pr create --body-file body.md" }, cwd: folder };
-    const cursorCall = {
-      hook_event_name: "beforeShellExecution",
-      command: "gh pr edit 12 --body-file body.md",
-      cwd: folder,
-    };
+  test("reports an aside in a body once, then lets the same text through", () => {
+    const shell = { command: "gh pr create --body-file body.md", folder };
 
-    assert.match(blockMessage(codexCall, seenTextsFile) ?? "", /This body has an aside between dashes/);
-    assert.equal(blockMessage(cursorCall, seenTextsFile), null);
+    assert.match(blockReason(shell, seenTextsFile) ?? "", /This body has an aside between dashes/);
+    assert.equal(blockReason({ command: "gh pr edit 12 --body-file body.md", folder }, seenTextsFile), null);
+  });
+
+  test("lets a command through that publishes no body", () => {
+    assert.equal(blockReason({ command: "gh pr view 12", folder }, seenTextsFile), null);
   });
 });

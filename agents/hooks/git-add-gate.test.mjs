@@ -3,8 +3,11 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 import { sweepingAdds } from "./git-add-gate.mjs";
 import { BLOCK_EXIT_CODE } from "./lib/agent-event.mjs";
 
@@ -27,6 +30,9 @@ describe("sweepingAdds", () => {
     ]);
     assert.deepEqual(sweepingAdds("git -C ../repo add -Av"), ["git -C ../repo add -Av"]);
     assert.deepEqual(sweepingAdds("git status --short && git add -A && git commit -q"), ["git add -A"]);
+    assert.deepEqual(sweepingAdds("env X=1 git add -A"), ["git add -A"]);
+    assert.deepEqual(sweepingAdds("sudo git add ."), ["git add ."]);
+    assert.deepEqual(sweepingAdds("git -C $(pwd) add -A"), ["git -C $(pwd) add -A"]);
   });
 
   test("passes a git add that names its paths", () => {
@@ -61,5 +67,31 @@ describe("the hook", () => {
 
   test("ignores a tool call that is not a shell command", () => {
     assert.equal(runHook({ tool_name: "Edit", tool_input: {} }).status, 0);
+  });
+});
+
+describe("the hook, started in other ways", () => {
+  const root = mkdtempSync(join(tmpdir(), "git-add-gate-"));
+  const linkedFolder = join(root, "hooks");
+
+  // A junction needs no administrator rights on Windows; elsewhere the type is ignored.
+  symlinkSync(dirname(HOOK), linkedFolder, "junction");
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  test("still blocks when node is started through a link to the hooks folder", () => {
+    const hookRun = spawnSync(process.execPath, [join(linkedFolder, "git-add-gate.mjs")], {
+      input: JSON.stringify({ tool_name: "Bash", tool_input: { command: "git add -A" }, cwd: "." }),
+      encoding: "utf8",
+    });
+
+    assert.equal(hookRun.status, BLOCK_EXIT_CODE);
+  });
+
+  test("lets the command run on input it can't read, and still answers Cursor in JSON", () => {
+    const brokenCursorEvent = "{\"hook_event_name\":\"beforeShellExecution\",";
+    const hookRun = spawnSync(process.execPath, [HOOK], { input: brokenCursorEvent, encoding: "utf8" });
+
+    assert.equal(hookRun.status, 0);
+    assert.equal(JSON.parse(hookRun.stdout).permission, "allow");
   });
 });

@@ -12,9 +12,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { answerShellCall } from "./lib/agent-event.mjs";
-import { shellCommands } from "./lib/shell-commands.mjs";
+import { answerShellCall, isRunDirectly } from "./lib/agent-event.mjs";
+import { gitSubcommand, shellCommands } from "./lib/shell-commands.mjs";
 
 /** Each agent's own folder in a project. */
 export const AGENT_FOLDERS = new Map([
@@ -27,14 +26,8 @@ export const AGENT_FOLDERS = new Map([
 /** The commands that move the shell to another folder for what follows. */
 const FOLDER_CHANGES = new Set(["cd", "pushd"]);
 
-/** The `git` options before the subcommand that take the next word as their value. */
-const GIT_OPTIONS_WITH_VALUE = new Set(["-C", "-c"]);
-
 /** The `git worktree add` options that take the next word as their value. */
 const ADD_OPTIONS_WITH_VALUE = new Set(["-b", "-B", "--reason"]);
-
-/** Such an option and its value. */
-const OPTION_AND_VALUE = 2;
 
 const HOME_PREFIX = /^(?:~|\$HOME|\$\{HOME\})(?=\/)/;
 
@@ -47,26 +40,13 @@ const SETUP_ERROR_EXIT_CODE = 1;
  * @returns {{ path: string, changesFolder: boolean } | null} the path, or null for any other command
  */
 function worktreeAdd(words) {
-  const [program] = words;
-  let changesFolder = false;
-  let index = 1;
-
-  if (program !== "git") {
-    return null;
-  }
-
-  while (index < words.length && words[index].startsWith("-")) {
-    changesFolder = changesFolder || words[index] === "-C";
-    index += GIT_OPTIONS_WITH_VALUE.has(words[index]) ? OPTION_AND_VALUE : 1;
-  }
-
-  const [subcommand, action, ...afterAdd] = words.slice(index);
-
-  if (subcommand !== "worktree" || action !== "add") {
-    return null;
-  }
-
+  const git = gitSubcommand(words);
+  const [action, ...afterAdd] = git?.args ?? [];
   let skipNext = false;
+
+  if (git?.subcommand !== "worktree" || action !== "add") {
+    return null;
+  }
 
   for (const word of afterAdd) {
     if (skipNext) {
@@ -74,7 +54,7 @@ function worktreeAdd(words) {
     } else if (ADD_OPTIONS_WITH_VALUE.has(word)) {
       skipNext = true;
     } else if (!word.startsWith("-")) {
-      return { path: word, changesFolder };
+      return { path: word, changesFolder: git.folder !== null };
     }
   }
 
@@ -162,9 +142,9 @@ export function mainCheckout(folder) {
   }
 }
 
-const [, scriptPath, agent = ""] = process.argv;
+const [, , agent = ""] = process.argv;
 
-if (scriptPath === fileURLToPath(import.meta.url)) {
+if (isRunDirectly(import.meta.url)) {
   const agentFolder = AGENT_FOLDERS.get(agent);
 
   if (agentFolder) {

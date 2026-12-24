@@ -4,22 +4,23 @@
 // is zsh, it blocks a command holding a bare word that starts with `=`, such as `echo ===`.
 //
 // zsh reads `=name` as the path of the program `name`: `=ls` becomes `/bin/ls`, and `===` fails with "== not found".
-// A quoted word is safe. This gate keeps its own reader instead of lib/shell-commands.mjs, because it must know
-// whether a word was quoted, and zsh expands nothing inside `[[ ]]` and `(( ))`.
+// A quoted word is safe. This gate reads words itself instead of through lib/shell-commands.mjs, because it must know
+// whether a word was quoted. It shares that module's heredoc reading.
 
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { answerShellCall } from "./lib/agent-event.mjs";
+import { answerShellCall, isRunDirectly } from "./lib/agent-event.mjs";
+import { heredocAt, pastHeredocs } from "./lib/shell-commands.mjs";
 
 const WORD_BREAKS = new Set([" ", "\t", "\n", ";", "&", "|", "(", ")", "<", ">", "`"]);
-const HEREDOC_START = /^(?<operator><<(?<stripTabs>-?)\s*(?<quote>['"]?)(?<delimiter>[\w.-]+)\k<quote>)/;
-const LEADING_TABS = /^\t+/;
 const ZSH_PATH_END = "/zsh";
 
 /** A backslash and the character it escapes. */
 const ESCAPE_LENGTH = 2;
 
-/** zsh expands nothing inside these, so `[[ a == b ]]` and `$(( a == b ))` are safe. */
+/**
+ * zsh reads `==` inside these as an operator, so `[[ a == b ]]` and `$(( a == b ))` are safe. This gate skips them
+ * whole, so it misses a word such as `=ls` inside `[[ ]]`, which zsh still turns into a path.
+ */
 const UNEXPANDED_PAIRS = [
   { open: "[[", close: "]]" },
   { open: "((", close: "))" },
@@ -35,32 +36,6 @@ function lineEnd(command, from) {
   const newlineAt = command.indexOf("\n", from);
 
   return newlineAt === -1 ? command.length : newlineAt;
-}
-
-/**
- * The index just past the heredoc bodies that start at `start`.
- * @param {string} command the shell command
- * @param {number} start the index of the first body line
- * @param {{ delimiter: string, stripTabs: boolean }[]} heredocs the heredocs opened on the line before
- * @returns {number} the index just past the last delimiter line
- */
-function pastHeredocs(command, start, heredocs) {
-  let index = start;
-
-  for (const { delimiter, stripTabs } of heredocs) {
-    while (index < command.length) {
-      const end = lineEnd(command, index);
-      const line = command.slice(index, end);
-
-      index = end + 1;
-
-      if ((stripTabs ? line.replace(LEADING_TABS, "") : line) === delimiter) {
-        break;
-      }
-    }
-  }
-
-  return index;
 }
 
 /**
@@ -122,17 +97,17 @@ export function bareEqualsWords(command) {
   while (index < command.length) {
     const char = command[index];
     const pair = UNEXPANDED_PAIRS.find(({ open }) => command.startsWith(open, index));
-    const heredoc = command.slice(index).match(HEREDOC_START);
+    const heredoc = heredocAt(command.slice(index));
 
     if (word === null && char === "#") {
       index = lineEnd(command, index);
     } else if (pair && (word === null || word === "$")) {
       endWord();
       index = pastClose(command, pair.close, index + pair.open.length);
-    } else if (heredoc?.groups) {
+    } else if (heredoc) {
       endWord();
-      heredocs.push({ delimiter: heredoc.groups.delimiter, stripTabs: heredoc.groups.stripTabs === "-" });
-      index += heredoc.groups.operator.length;
+      heredocs.push(heredoc);
+      index += heredoc.length;
     } else if (char === "\n" && heredocs.length > 0) {
       endWord();
       index = pastHeredocs(command, index + 1, heredocs);
@@ -187,8 +162,6 @@ export function blockReason({ command }, userShell) {
   );
 }
 
-const [, scriptPath] = process.argv;
-
-if (scriptPath === fileURLToPath(import.meta.url)) {
+if (isRunDirectly(import.meta.url)) {
   answerShellCall((shell) => blockReason(shell, process.env.SHELL ?? ""), readFileSync(0, "utf8"));
 }

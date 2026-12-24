@@ -34,6 +34,7 @@ const WORKFLOW_PATH = new RegExp(
  * - the glossary, whose task flow section may (checked on its own below);
  * - this test, which lists them;
  * - the changelog and legacy/, which record the past. Whether they count is an open question in the ticket.
+ * Changesets are allowed too, as entries waiting to go into the changelog.
  */
 const ALLOWED = new Set([
   "skills/debug/SKILL.md",
@@ -61,7 +62,7 @@ const filesOutsideTaskFlow = () =>
 
 test("no file outside task-flow/ names a workflow path, apart from the allowed ones", () => {
   const offenders = filesOutsideTaskFlow()
-    .filter((path) => !ALLOWED.has(path))
+    .filter((path) => !ALLOWED.has(path) && !/^\.changeset\/.*\.md$/.test(path))
     .flatMap((path) =>
       readFileSync(join(REAL_REPO_ROOT, path), "utf8")
         .split(/\r?\n/)

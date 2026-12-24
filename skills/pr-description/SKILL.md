@@ -27,6 +27,9 @@ instructions you have loaded applies first. On top of it:
 7. **Add a small picture when it shows the change faster than words.**
    Examples: a file tree, or a list of which function calls which.
 
+When rewriting a tracked PR, use `github-tracker` to keep its checklist
+current. Keep per-item evidence even when shortening the body.
+
 Then the body's shape:
 
 - It points at the ticket and does not restate it. A decision lives in the

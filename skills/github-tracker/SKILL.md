@@ -1,6 +1,6 @@
 ---
 name: github-tracker
-description: "GitHub issues: before creating an issue, before the first edit on one, when writing or ticking acceptance criteria, when linking a sub-issue, or when rewriting an issue body."
+description: "GitHub issues: when implementation, verification or delivery changes, before reporting completion of tracked work, before creating an issue, before the first edit on one, when writing or ticking acceptance criteria, when linking a sub-issue, or when rewriting an issue body."
 ---
 
 # GitHub tracker
@@ -43,14 +43,27 @@ sections. Open fewer new issues, and leave the existing ones as they are.
 
 ## Ticking
 
-- When the work is done, tick each box it meets, in the PR body and in the
-  issue, with what confirmed it: a test name or a command.
-- Leave a box unticked only when it is unmet, and say why on the same line.
+Update the issue and matching PR checklists whenever implementation,
+verification or delivery changes. Track these stages separately. Before
+editing, reread every affected issue, PR and tracking issue in full.
+Preserve concurrent edits. Build missing checklists from the issue's
+requirements.
+
+- Tick every met requirement. Record the evidence on the same line, such
+  as a test name, command result, observation, approval or merge.
+- Leave unmet or unverified items unticked. Say what remains on each line.
+  Untick items when their evidence no longer applies.
 - A tracking issue lists other issues as checkboxes. Closing an issue ticks
-  nothing there. Tick its box when the tracking issue's own rule says to,
+  nothing there. Recheck it whenever evidence changes.
+  Tick its box when the tracking issue's own rule says to,
   such as on merge. Without a rule, tick it in the same turn the PR merges.
 - A box that covers several issues stays unticked until all of them are
-  done. Note on that line which are left. Split the line only when asked.
+  done. Untick it if any part stops qualifying. Note on that line which
+  are left. Split the line only when asked.
+
+Before reporting completion, reread the saved checklists in the tracker
+and code host. Verify them against the current work and report any update
+you could not make.
 
 ## Writing to the tracker
 

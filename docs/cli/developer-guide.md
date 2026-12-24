@@ -70,7 +70,7 @@ broken.
 | `commands/index.mjs` | The one ordered list of commands. The menu, the command-line reader and `--help` all read it |
 | `commands/setup.mjs` | Once per computer: the shared rules line, the skills link in the projects folder, and the bug-fix reminder in your Claude settings |
 | `hooks/bug-fix-reminder.mjs` | The hook Claude Code runs on each message. Its logic is in `lib/bug-fix-reminder.mjs`; the settings entry `setup` writes is in `lib/claude-settings.mjs` |
-| `hooks/skill-home-gate.mjs` | The hook that refuses a file write into a skill folder under `~/.agents/skills` or `~/.claude/skills` that lands outside this repo's `skills/`. Its logic is in `lib/skill-home.mjs`. The Mac's `~/.claude/settings.json` registers it by hand; `setup` doesn't |
+| `hooks/skill-home-gate.mjs` | The hook that refuses a file write into a skill folder under `~/.agents/skills` or `~/.claude/skills` that lands outside this repo's `skills/`. Its logic is in `lib/skill-home.mjs`. To turn it on, add its entry to `~/.claude/settings.json` by hand; `setup` doesn't write it |
 | `commands/add-app.mjs` | Once per app. Its questions are in `add-app-questions.mjs`, its steps in `add-app-steps.mjs` |
 | `commands/doctor.mjs` | Checks everything, changes nothing. It reuses setup's descriptions and add-app's step checks. Its check for one app is in `doctor-app-check.mjs` |
 | `lib/contract.mjs` | **Read this first.** The shapes of `Command`, `Step`, `CheckResult` and `Context`. Types only, no code |
@@ -268,8 +268,8 @@ answer the lists that way.
 - **Structure tests** (`test/layers.test.mjs`) check the layer rules, that every file starts with `// @ts-check` and a
   header comment, and that every shared name has a doc comment.
 - **Types.** `npm run check` runs `tsc` over every file in `cli/`, and over the scripts skills run, in
-  `skills/<skill>/` and `skills/<skill>/scripts/`. The test of `task-review`'s script is in `cli/test/`. The other
-  skills keep their tests beside their scripts. `tsconfig.json` sets strict checking. So a type in a doc comment that
+  `skills/<skill>/` and `skills/<skill>/scripts/`. Skills with scripts keep their tests beside them, except
+  `task-review`, whose test is in `cli/test/`. `tsconfig.json` sets strict checking. So a type in a doc comment that
   doesn't match the code fails the check, not only a squiggle in the editor.
 
 - **Lint.** `npm run check` runs eslint first. The house rules are in `eslint.config.mjs`, each with its reason. They

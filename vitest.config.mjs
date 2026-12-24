@@ -1,12 +1,13 @@
 // @ts-check
 // vitest.config.mjs - where the tests are. A skill with scripts keeps its tests beside them: in the skill's folder or
-// its scripts folder. task-review's test is the exception, in cli/test/.
+// its scripts folder. task-review's test is the exception, in the task flow's own tests folder. Each part's tests sit
+// in its own tests folder: the core's and machine setup's in cli/test/, the task flow's in task-flow/.
 
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["cli/test/*.test.mjs", "skills/*/*.test.mjs", "skills/*/scripts/*.test.mjs"],
+    include: ["cli/test/*.test.mjs", "skills/*/*.test.mjs", "skills/*/scripts/*.test.mjs", "task-flow/**/*.test.mjs"],
 
     // cli.test.mjs stops a run of the CLI after 15 seconds. This limit is longer, so a stuck run fails with that
     // file's message. The message shows the output so far.

@@ -352,8 +352,8 @@ describe("writing files", () => {
   });
 
   test("on Windows, paths compare case-insensitively, and a junction's \\\\?\\ prefix is dropped", () => {
-    assert.equal(createFiles({ platform: "win32" }).isSamePath("/Projects/Prompts/", "/projects/prompts"), true);
-    assert.equal(createFiles({ platform: "linux" }).isSamePath("/Projects/Prompts", "/projects/prompts"), false);
+    assert.equal(createFiles({ platform: "win32" }).isSamePath("/Projects/Skills/", "/projects/skills"), true);
+    assert.equal(createFiles({ platform: "linux" }).isSamePath("/Projects/Skills", "/projects/skills"), false);
     assert.equal(withoutWindowsPrefix("\\\\?\\C:\\Users\\me\\skills"), "C:\\Users\\me\\skills");
   });
 

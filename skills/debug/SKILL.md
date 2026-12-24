@@ -21,7 +21,7 @@ the ledger folder, one file per run. Where they live:
 | In the task flow | the task folder, `investigations/<app>/<TICKET>/` | `<ledger>/scratch/logs/` |
 | Anywhere else | `<git dir>/debug/<short-name>/` | `<ledger>/logs/` |
 
-- The task flow is on when `rules/workflows/task-flow.md` is loaded.
+- The task flow is on when `task-flow/rules/task-flow.md` is loaded.
 - `git rev-parse --absolute-git-dir` prints `<git dir>`. Git never commits
   `<git dir>/debug/`. Each worktree has its own `<git dir>`, so it keeps its
   own ledgers.
@@ -49,7 +49,7 @@ mark every conclusion that rested on it.
 In the task flow, the user's question can change which cause you look for.
 When it does, write a pivot checkpoint into the task folder's `progress.md`
 before the next check. A pivot checkpoint is the three-line note on a change
-of direction. `rules/workflows/task-flow.md` gives its format.
+of direction. `task-flow/rules/task-flow.md` gives its format.
 
 **Hide secrets** in everything you show or write: put `<REDACTED>` in their
 place. Build checks that read secrets from environment variables.

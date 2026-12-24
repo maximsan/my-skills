@@ -158,6 +158,34 @@ test("Help in the menu prints the help and exits, instead of showing the menu ag
   assert.equal(output.match(/What next\?/g)?.length, 1, output);
 });
 
+test("setup --yes exits 2, because nothing may answer the task flow question for you", async () => {
+  const { code, output } = await runCli(["setup", "--yes"]);
+
+  assert.equal(code, 2);
+  assert.match(output, /doesn't apply to setup/);
+});
+
+test("the task flow question has no default: Enter asks again, and no changes nothing", async () => {
+  const { code, output } = await runCli(["setup"], {
+    env: AS_TERMINAL,
+    reactions: [
+      { when: "Turn on the task flow? [y/n]", answer: "" },
+      { when: "Please answer y or n.", answer: "n" },
+    ],
+  });
+
+  assert.equal(code, 0, output);
+  assert.match(output, /Task flow — skipped/);
+  assert.doesNotMatch(output, /Your apps live in/);
+});
+
+test("the menu's status line comes from the task flow, and says it's off before setup", async () => {
+  const { code, output } = await runCli([], { env: AS_TERMINAL, reactions: [{ when: "What next?", answer: "q" }] });
+
+  assert.equal(code, 0, output);
+  assert.match(output, /^Status: the task flow is off\. claude-rules setup asks whether to turn it on\.$/m);
+});
+
 test("with no terminal, a command that has to ask exits 2 at once", async () => {
   const { code, output } = await runCli(["setup", "--dry-run"]);
 
@@ -168,13 +196,16 @@ test("with no terminal, a command that has to ask exits 2 at once", async () => 
 test.skipIf(NO_CTRL_C)("Ctrl+C at a question exits 130 within 2 seconds, saying nothing changed", async () => {
   const { code, output, exitedAt, reactedAt } = await runCli(["setup", "--dry-run"], {
     env: AS_TERMINAL,
-    reactions: [{ when: "Your apps live in", then: pressCtrlC }],
+    reactions: [{ when: "Turn on the task flow?", answer: "y" }, { when: "Your apps live in", then: pressCtrlC }],
   });
 
-  assert.equal(reactedAt.length, 1, `the question never appeared:\n${output}`);
+  assert.equal(reactedAt.length, 2, `the question never appeared:\n${output}`);
+
+  const pressedAt = reactedAt.at(-1) ?? 0;
+
   assert.equal(code, 130);
   assert.match(output, /Stopped by you\. Nothing was changed\./);
-  assert.ok(exitedAt - reactedAt[0] < 2000, `took ${exitedAt - reactedAt[0]}ms to stop`);
+  assert.ok(exitedAt - pressedAt < 2000, `took ${exitedAt - pressedAt}ms to stop`);
 });
 
 test("declining 'Go ahead?' changes nothing and offers no follow-up", async () => {
@@ -183,6 +214,7 @@ test("declining 'Go ahead?' changes nothing and offers no follow-up", async () =
   const { code, output } = await runCli(["setup"], {
     env: AS_TERMINAL,
     reactions: [
+      { when: "Turn on the task flow?", answer: "y" },
       { when: "Your apps live in", answer: "y" },
       { when: "Go ahead?", answer: "n" },
     ],
@@ -222,6 +254,7 @@ test.skipIf(NO_CTRL_C)("Ctrl+C after setup made its changes says they're kept, n
   const { code, output } = await runCli(["setup"], {
     env: AS_TERMINAL,
     reactions: [
+      { when: "Turn on the task flow?", answer: "y" },
       { when: "Your apps live in", answer: "y" },
       { when: "Go ahead?", answer: "y" },
       { when: "Add an app now?", then: pressCtrlC },

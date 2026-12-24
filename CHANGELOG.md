@@ -320,8 +320,8 @@ Getting started meant reading a 497-line `SETUP.md`, and the first task began wi
 - **`SETUP.md` is five steps:** put the repo next to your apps, install, set up and add the apps, check it works, and
   run your first task. It says how to update a copied folder, not only a clone.
 - **The rest moved where its readers look.** Troubleshooting, removing the setup and setting it up by hand are in
-  [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md). The lite version of the loop, what to do after five tasks
-  and why your notes don't show in `git status` are in [`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md). Keeping
+  [`docs/TROUBLESHOOTING.md`](task-flow/docs/TROUBLESHOOTING.md). The lite version of the loop, what to do after five tasks
+  and why your notes don't show in `git status` are in [`docs/HOW-IT-WORKS.md`](task-flow/docs/HOW-IT-WORKS.md). Keeping
   the rules short is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - **`claude-rules new-task <app> <ticket>`** creates the ticket's folder and `task.md`, and prints the
   `/task-investigate` line to give Claude. Once an app is added, the menu suggests it.
@@ -422,7 +422,7 @@ What it costs:
 After the skill links moved from `setup` to `add-app`, `docs/SETUP.md` still said `setup` links the skills. Neither
 the change nor its review caught it, because five docs each described what the commands do.
 
-- [The user guide](docs/cli/user-guide.md) is now the one place that says what each command does. `SETUP.md`,
+- [The user guide](task-flow/docs/user-guide.md) is now the one place that says what each command does. `SETUP.md`,
   the CLI's README and the glossary name the commands and link to it.
 - [docs/cli/review.md](docs/cli/review.md) lists what a reviewer checks that no test can: paths inside an app, fix
   commands that touch only our own files, and docs. Each rule comes from a bug the checks missed.

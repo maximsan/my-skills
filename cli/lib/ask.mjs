@@ -15,7 +15,7 @@
 
 import { emitKeypressEvents } from "node:readline";
 import { createInterface } from "node:readline/promises";
-import { NeedsTerminalError, StoppedError } from "./errors.mjs";
+import { NeedsTerminalError, StoppedError, UsageError } from "./errors.mjs";
 import {
   describePicked,
   NONE_WORD,
@@ -159,24 +159,29 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
   };
 
   /**
-   * A yes/no question. Enter picks the default, which is shown as the capital letter.
+   * A yes/no question. Enter picks the default, which is shown as the capital letter. A question with no default
+   * (null) needs a typed answer: Enter asks again, and --yes can't answer it.
    * @param {string} question the question shown to the user
-   * @param {boolean} [defaultYes] whether Enter means yes
+   * @param {boolean | null} [defaultYes] whether Enter means yes; null when Enter means nothing
    * @returns {Promise<boolean>} true for yes, false for no
    */
   const confirm = async (question, defaultYes = true) => {
     if (assumeDefaults) {
+      if (defaultYes === null) {
+        throw new UsageError(`"${question}" has no default answer, so --yes can't answer it.`);
+      }
+
       say(`${question} ${defaultYes ? "yes" : "no"} (--yes)`);
 
       return defaultYes;
     }
 
-    const hint = defaultYes ? "[Y/n]" : "[y/N]";
+    const hint = defaultYes === null ? "[y/n]" : defaultYes ? "[Y/n]" : "[y/N]";
 
     for (;;) {
       const answer = (await ask(`${question} ${hint} `)).toLowerCase();
 
-      if (answer === "") {
+      if (answer === "" && defaultYes !== null) {
         return defaultYes;
       }
 
@@ -428,7 +433,8 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
  * The questions a command can ask. Written out, rather than taken from createAsker(), so tests' scripted asker has one
  * shape to match.
  * @typedef {object} Asker
- * @property {(question: string, defaultYes?: boolean) => Promise<boolean>} confirm a yes/no question
+ * @property {(question: string, defaultYes?: boolean | null) => Promise<boolean>} confirm a yes/no question; null
+ *   means it has no default
  * @property {(title: string, items: PickItem[], defaultIndex: number) => Promise<number>} pickOne one item from a
  *   list
  * @property {(title: string, items: PickItem[], marked: number[]) => Promise<number[]>} pickMany any number of items

@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { COMMANDS, findCommand } from "./commands/index.mjs";
+import { COMMANDS, findCommand, readStatuses } from "./commands/index.mjs";
 import { parseArguments, renderHelp } from "./lib/arguments.mjs";
 import { createAsker } from "./lib/ask.mjs";
 import { COMMAND_NAME } from "./lib/constants.mjs";
@@ -18,7 +18,6 @@ import { EXIT_CODES, NeedsTerminalError, StoppedError, UsageError } from "./lib/
 import { createFiles } from "./lib/files.mjs";
 import { createGit } from "./lib/git.mjs";
 import { resolveLayout } from "./lib/layout.mjs";
-import { readSetupProgress } from "./lib/machine-setup.mjs";
 import { MENU_EXTRAS, menuItems, renderMenuStatus, suggestedIndex } from "./lib/menu.mjs";
 import { runCommandWithOutcome } from "./lib/runner.mjs";
 import { createUi } from "./lib/ui.mjs";
@@ -96,7 +95,7 @@ const runWithFollowUp = async (command, context) => {
  * @returns {Promise<number>} the exit code: OK after Quit, otherwise that of the last command that ran
  */
 const runMenu = async (context) => {
-  const { ui, ask, layout, files, platform } = context;
+  const { ui, ask } = context;
 
   if (!context.isInteractive) {
     const commandLines = COMMANDS.map(({ name }) => `${COMMAND_NAME} ${name}`).join(" | ");
@@ -104,18 +103,18 @@ const runMenu = async (context) => {
     throw new UsageError(`The menu needs a terminal. Name a command instead: ${commandLines}.`);
   }
 
-  const progress = readSetupProgress(layout, files, platform);
+  const statuses = readStatuses(context);
 
   ui.line();
 
-  for (const text of renderMenuStatus(progress)) {
+  for (const text of renderMenuStatus(statuses)) {
     ui.line(text);
   }
 
   ui.line();
 
   const items = menuItems(COMMANDS);
-  const index = await ask.pickOne("What next?", items, suggestedIndex(COMMANDS, progress));
+  const index = await ask.pickOne("What next?", items, suggestedIndex(COMMANDS, statuses));
   const choice = items[index];
 
   if (choice === MENU_EXTRAS.quit) {

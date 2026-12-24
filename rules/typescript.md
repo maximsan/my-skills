@@ -1,4 +1,4 @@
-<!-- stack-rules: typescript · main copy: projects/prompts/rules/typescript.md -->
+<!-- stack-rules: typescript · main copy: this repo's rules/typescript.md -->
 
 # TypeScript conventions
 
@@ -7,8 +7,8 @@ True of **all** my TypeScript, not of any one project. `claude-rules add-app` po
 
 **Most type discipline is not in this file, and shouldn't be.** `strict`, `noUncheckedIndexedAccess`, no `any`, no
 `@ts-expect-error`, and no non-null `!` are all `tsconfig` and eslint settings. A setting can't be skimmed past.
-See [templates/typescript-setup.md](../templates/typescript-setup.md) to switch them on. What's below is only
-what tooling can't decide for you.
+See [the TypeScript setup guide](../task-flow/templates/typescript-setup.md) to switch them on. What's below is
+only what tooling can't decide for you.
 
 ---
 

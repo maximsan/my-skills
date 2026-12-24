@@ -1,25 +1,8 @@
 // @ts-check
 // The menu `claude-rules` opens with no command: a pick list of the commands, then Help and Quit, with the suggested
-// next command highlighted.
+// next command highlighted. Each part says where it stands; the menu only shows it.
 
-/** @typedef {import("./machine-setup.mjs").SetupProgress} SetupProgress */
-
-/**
- * Where you are, and the command that comes next. It names the command, not its place in the menu.
- * @param {SetupProgress} progress how far this computer has got with setup and add-app
- * @returns {{ status: string, nextCommand: string }} the status line's text, and the name of the command to suggest
- */
-export const describeProgress = ({ isSetUp, appCount, addedAppCount }) => {
-  if (!isSetUp) {
-    return { status: "this computer is not set up yet.", nextCommand: "setup" };
-  }
-
-  if (addedAppCount === 0) {
-    return { status: "this computer is set up, with no apps added yet.", nextCommand: "add-app" };
-  }
-
-  return { status: `set up, with ${addedAppCount} of ${appCount} apps added.`, nextCommand: "new-task" };
-};
+/** @typedef {import("./contract.mjs").PartStatus} PartStatus */
 
 /** The menu's own entries after the commands, with the letter typed for each where the list falls back to typing. */
 export const MENU_EXTRAS = {
@@ -39,24 +22,25 @@ export const menuItems = (commands) => [
 ];
 
 /**
- * The menu's place for the suggested next command. It is found by name, so the order of COMMANDS stays the only thing
- * that decides where each command sits.
+ * The menu's place for the suggested next command: the first one a part suggests. It is found by name, so the order of
+ * the commands stays the only thing that decides where each command sits. With no suggestion, the menu opens on its
+ * first item.
  * @param {import("./contract.mjs").Command[]} commands every command, in menu order
- * @param {SetupProgress} progress how far this computer has got with setup and add-app
+ * @param {PartStatus[]} statuses where each part stands
  * @returns {number} the command's place in the menu, counting from 0
  */
-export const suggestedIndex = (commands, progress) => {
-  const { nextCommand } = describeProgress(progress);
+export const suggestedIndex = (commands, statuses) => {
+  const nextCommand = statuses.find((status) => status.nextCommand)?.nextCommand;
 
-  return commands.findIndex((command) => command.name === nextCommand);
+  return Math.max(0, commands.findIndex((command) => command.name === nextCommand));
 };
 
 /**
- * The lines above the menu: its name, and where this computer is.
- * @param {SetupProgress} progress how far this computer has got, for the status line
+ * The lines above the menu: its name, and one status line for each part that has one.
+ * @param {PartStatus[]} statuses where each part stands
  * @returns {string[]} the lines to print
  */
-export const renderMenuStatus = (progress) => [
+export const renderMenuStatus = (statuses) => [
   "Claude rules & skills — setup",
-  `Status: ${describeProgress(progress).status}`,
+  ...statuses.map((status) => `Status: ${status.status}`),
 ];

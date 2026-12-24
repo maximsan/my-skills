@@ -1,10 +1,17 @@
 # Developer guide
 
-For people changing `claude-rules`. To *use* it, see the [user guide](user-guide.md). Words you don't know are in the
+For people changing `claude-rules`. To *use* it, see the [user guide](../../task-flow/docs/user-guide.md). Words you don't know are in the
 [glossary](../GLOSSARY.md).
 
 The tool is plain JavaScript for Node 26 or newer. Using it needs no packages. Changing it needs the linter and the
-type checker, installed once with `pnpm install`. The whole tool is in `cli/`. Run these from the repo's top folder:
+type checker, installed once with `pnpm install`. The tool has three parts:
+
+- **the core**, in `cli/`: the runner, the menu, the command line and every side effect;
+- **machine setup**, in `cli/machine-setup/`: the `setup` and `doctor` commands;
+- **the [task flow](../GLOSSARY.md#the-task-flow)**, in `task-flow/cli/`: `add-app`, `new-task`, the bug-fix reminder,
+  and the steps the task flow adds to `setup` and `doctor`.
+
+Run these from the repo's top folder:
 
 ```
 pnpm install                   once: the development tools; on a Node older than 26, pnpm warns
@@ -37,12 +44,30 @@ commands/       WHAT to do: each command is a plain object listing its steps. No
 lib/            HOW to do it: the only code that prints, asks, writes files, runs git, or touches the process
 ```
 
+Each part has its own commands. Machine setup keeps them in `cli/machine-setup/`, and the task flow in
+`task-flow/cli/commands/`, with its own `lib/`, `hooks/` and `test/` beside them.
+
+### Parts
+
+A **part** is a group of commands with an optional status line for the menu. Its shape is `Part` in
+`lib/contract.mjs`. Each part exports one from its `part.mjs`, and `commands/index.mjs` joins them, in menu order:
+machine setup, then the task flow.
+
+The core never uses a part's code. The one exception is `commands/index.mjs`, which lists the parts. Machine setup
+uses the task flow for its steps when the task flow is on; the task flow uses only machine setup's settings module,
+`claude-settings.mjs`. `test/layers.test.mjs` checks all three rules.
+
+The task flow's paths, such as the projects folder and its own rules file, are named only in `task-flow/`. The core's
+`Layout` holds only this repo's own paths; the task flow works out the rest with `taskFlowLayout()` in
+`task-flow/cli/lib/layout.mjs`. `test/task-flow-paths.test.mjs` checks that no file outside `task-flow/` names one,
+apart from the few it lists with their reasons.
+
 `hooks/` holds a second kind of entry point: scripts Claude Code runs itself, not the tool. Each one is a few lines
-that read the hook's input, call `lib/`, and write the answer. They sit beside `main.mjs` and `run.mjs` in the top
+that read the hook's input, call its part's `lib/`, and write the answer. They sit beside `main.mjs` and `run.mjs` in the top
 layer.
 
-The arrows only go down. `lib/` never uses anything in `commands/`, and `commands/` never uses `main.mjs` or
-`run.mjs`. So you can read a command without reading how printing or git work, and you can test `lib/` without any
+The arrows only go down. No `lib/` uses anything in a `commands/` folder or in machine setup's commands, and no
+command uses `main.mjs` or `run.mjs`. So you can read a command without reading how printing or git work, and you can test `lib/` without any
 command.
 
 ### One home for each side effect
@@ -67,25 +92,33 @@ broken.
 |---|---|
 | `main.mjs` | Checks the Node version before anything else loads, then loads `run.mjs` |
 | `run.mjs` | The menu loop, the follow-up offer (setup → add-app), and the safety net for errors and Ctrl+C |
-| `commands/index.mjs` | The one ordered list of commands. The menu, the command-line reader and `--help` all read it |
-| `commands/setup.mjs` | Once per computer: the shared rules line, the skills link in the projects folder, and the bug-fix reminder in your Claude settings |
-| `hooks/bug-fix-reminder.mjs` | The hook Claude Code runs on each message. Its logic is in `lib/bug-fix-reminder.mjs`; the settings entry `setup` writes is in `lib/claude-settings.mjs` |
+| `commands/index.mjs` | The parts, and the one ordered list of commands built from them. The menu, the command-line reader and `--help` all read it |
+| `machine-setup/setup.mjs` | Once per computer: asks whether to turn on the task flow, then runs the task flow's setup steps if you said yes |
+| `machine-setup/doctor.mjs` | Checks Node, git and the `claude-rules` command, then the task flow's checks while it's on. Changes nothing |
+| `machine-setup/claude-settings.mjs` | Reads and writes a hook's entry in your Claude settings |
+| `machine-setup/part.mjs`, `task-flow/cli/part.mjs` | Each part's commands, and the task flow's status line for the menu |
 | `hooks/skill-home-gate.mjs` | The hook that refuses a file write into a skill folder under `~/.agents/skills` or `~/.claude/skills` that lands outside this repo's `skills/`. Its logic is in `lib/skill-home.mjs`. To turn it on, add its entry to `~/.claude/settings.json` by hand; `setup` doesn't write it |
-| `commands/add-app.mjs` | Once per app. Its questions are in `add-app-questions.mjs`, its steps in `add-app-steps.mjs` |
-| `commands/doctor.mjs` | Checks everything, changes nothing. It reuses setup's descriptions and add-app's step checks. Its check for one app is in `doctor-app-check.mjs` |
-| `lib/contract.mjs` | **Read this first.** The shapes of `Command`, `Step`, `CheckResult` and `Context`. Types only, no code |
+| `task-flow/cli/commands/setup-steps.mjs` | The task flow's setup: the shared rules lines, the skill links in the projects folder, and the bug-fix reminder in your Claude settings |
+| `task-flow/cli/commands/doctor-steps.mjs` | The task flow's checks for doctor. They reuse setup's descriptions and add-app's step checks. Its check for one app is in `doctor-app-check.mjs` |
+| `task-flow/cli/hooks/bug-fix-reminder.mjs` | The hook Claude Code runs on each message. Its logic is in `task-flow/cli/lib/bug-fix-reminder.mjs`; the settings entry `setup` writes is built by `machine-setup/claude-settings.mjs` |
+| `task-flow/cli/commands/add-app.mjs` | Once per app. Its questions are in `add-app-questions.mjs`, its steps in `add-app-steps.mjs` |
+| `task-flow/cli/commands/new-task.mjs` | Once per ticket: the ticket's folder and its `task.md` |
+| `lib/contract.mjs` | **Read this first.** The shapes of `Command`, `Step`, `CheckResult`, `Context` and `Part`. Types only, no code |
 | `lib/runner.mjs` | The runner that takes every command through the six stages |
 | `lib/recap.mjs` | How the runner words its results: the plan labels, the recap and report rows, and the closing lines |
-| `lib/layout.mjs` | Where every file lives, worked out from this repo's own location; how paths are shown |
-| `lib/machine-setup.mjs` | The once-per-computer state, read and described the same way for `setup` and `doctor` |
-| `lib/app-paths.mjs` | The one list of what `add-app` creates in an app. Its ignore lines, its summary and doctor's checks come from it |
+| `lib/layout.mjs` | Where this repo's own files live, worked out from its location |
+| `lib/tools.mjs` | Whether Node and git are there, and which copy the `claude-rules` command runs |
+| `task-flow/cli/lib/layout.mjs` | Where the task flow's files live, worked out from the core's layout; how paths are shown |
+| `task-flow/cli/lib/projects-folder.mjs` | The once-per-computer state of the projects folder, read and described the same way for `setup` and `doctor`; whether the task flow is on, and the menu's status line |
+| `task-flow/cli/lib/app-paths.mjs` | The one list of what `add-app` creates in an app. Its ignore lines, its summary and doctor's checks come from it |
 | `lib/git.mjs` | The questions the tool asks git: is this a repo, where's its private ignore file, is this path ignored. Never changes anything |
 | `lib/constants.mjs` | The command name and the minimum Node version. It uses nothing else, so `main.mjs` can load it on any Node |
-| `lib/apps.mjs` | Finds the app folders, and reads one app's facts |
-| `lib/stacks.mjs` | Which stack rule files exist, and which ones an app uses |
-| `lib/app-notes.mjs` | Builds and updates `CLAUDE.local.md`. Pure functions |
-| `lib/exclude-lines.mjs` | The lines for a repo's private ignore file. Pure functions |
-| `lib/skill-links.mjs` | This repo's skills, and what an app's `.claude/skills` holds: our links, ones still to make, and the app's own |
+| `task-flow/cli/lib/apps.mjs` | Finds the app folders, and reads one app's facts |
+| `task-flow/cli/lib/stacks.mjs` | Which stack rule files exist, and which ones an app uses |
+| `task-flow/cli/lib/app-notes.mjs` | Builds and updates `CLAUDE.local.md`. Pure functions |
+| `task-flow/cli/lib/exclude-lines.mjs` | The lines for a repo's private ignore file. Pure functions |
+| `task-flow/cli/lib/skill-links.mjs` | This repo's skills, from both skill folders, and what a `.claude/skills` folder holds: our links, ones still to make, and the folder's own |
+| `task-flow/cli/lib/claude-approvals.mjs` | Your answer to Claude's import approval question, read from `.claude.json` |
 | `lib/arguments.mjs`, `lib/menu.mjs` | The command line, `--help`, and the menu's items. Pure functions |
 | `lib/picker.mjs` | The pick list: what each key does, and the lines it shows. Pure functions |
 | `lib/text.mjs` | Wrapping text, plurals, comparing lines. Pure functions |
@@ -168,41 +201,43 @@ change nothing, and a stopped run carry on where it left off.
 1. Add the rule file, e.g. `rules/java.md`, starting with a `# Java conventions` heading.
 2. That's enough for `add-app` to offer it, unticked. "Without the CLI" in TROUBLESHOOTING.md says "every file directly in
    `rules/` except `common.md`", so it needs no change. A file in `rules/workflows/` is never offered.
-3. To detect it, add one entry to `STACK_DETECTORS` in [lib/stacks.mjs](../../cli/lib/stacks.mjs). The entry
+3. To detect it, add one entry to `STACK_DETECTORS` in [stacks.mjs](../../task-flow/cli/lib/stacks.mjs). The entry
    returns why the stack applies (`"pom.xml found"`), or `null`. Copy the `typescript` entry.
 4. If detection needs a file's contents, not just its name, read it once in `readAppFacts` in
-   [lib/apps.mjs](../../cli/lib/apps.mjs), the way `webpackConfigs` is. The detectors stay pure.
-5. Add the stack to the `STACKS` list in `test/pure.test.mjs`, and a case to its "stack detection" tests.
+   [apps.mjs](../../task-flow/cli/lib/apps.mjs), the way `webpackConfigs` is. The detectors stay pure.
+5. Add the stack to the `STACKS` list in `task-flow/cli/test/pure.test.mjs`, and a case to its "stack detection"
+   tests.
 
 ### Add a step to a command
 
 1. Write a function that returns a `Step`. Copy `createFolders` in
-   [commands/add-app-steps.mjs](../../cli/commands/add-app-steps.mjs).
+   [add-app-steps.mjs](../../task-flow/cli/commands/add-app-steps.mjs).
 2. Put it in the command's `steps()` list, where it should run.
 3. Update the command's `mayChange` and `summary` if the step changes something new. For add-app, add the path to
-   [lib/app-paths.mjs](../../cli/lib/app-paths.mjs): both are built from it, and so are the ignore lines.
+   [app-paths.mjs](../../task-flow/cli/lib/app-paths.mjs): both are built from it, and so are the ignore lines.
 4. Give doctor the matching check:
    - For an app step, add it to `appSafetySteps`, which doctor runs for every app. Then read its result in
-     `collectAppResults`, in [commands/doctor-app-check.mjs](../../cli/commands/doctor-app-check.mjs).
-   - For a computer step, describe its state in [lib/machine-setup.mjs](../../cli/lib/machine-setup.mjs), the way
-     `describeSharedRules` does, and call that from both commands.
+     `collectAppResults`, in [doctor-app-check.mjs](../../task-flow/cli/commands/doctor-app-check.mjs).
+   - For a task flow step on the computer, describe its state in
+     [projects-folder.mjs](../../task-flow/cli/lib/projects-folder.mjs), the way `describeSharedRules` does, and call
+     that from `setup-steps.mjs` and `doctor-steps.mjs`.
 5. Add a test in the command's test file, with an expected plan and recap. Copy the first test in
-   `test/add-app.test.mjs`.
+   `task-flow/cli/test/add-app.test.mjs`.
 
 ### Add a command
 
-1. Create `commands/<name>.mjs`, exporting a `Command`.
-   - Copy [commands/doctor.mjs](../../cli/commands/doctor.mjs) for one that only checks.
-   - Copy [commands/setup.mjs](../../cli/commands/setup.mjs) for one that changes things.
+1. Create `<name>.mjs` in its part's commands folder, exporting a `Command`.
+   - Copy [doctor.mjs](../../cli/machine-setup/doctor.mjs) for one that only checks.
+   - Copy [new-task.mjs](../../task-flow/cli/commands/new-task.mjs) for one that changes things.
    - Keep it in one file. Once it passes about 250 lines, split it into `<name>-questions.mjs` and `<name>-steps.mjs`,
      as add-app does.
-2. Add it to `COMMANDS` in [commands/index.mjs](../../cli/commands/index.mjs). It then appears in the menu,
-   `--help` and the command-line reader, described by its own `title` and `summary`. Its place in the menu comes from its
-   place in `COMMANDS`.
+2. Add it to its part's `commands` in `part.mjs`. [commands/index.mjs](../../cli/commands/index.mjs) joins them into
+   `COMMANDS`, so it then appears in the menu, `--help` and the command-line reader, described by its own `title` and
+   `summary`. Its place in the menu comes from its part's place in `PARTS`, then its place in the part.
 3. If it takes `--yes` or `--dry-run`, list them in its `flags`. That's the only place it's said: `--help` and the
    argument checks read it from there. If it takes an extra word, like add-app's app name, describe it in `usage`.
-4. Add `test/<name>.test.mjs`. Copy `test/setup.test.mjs`.
-5. Add a section for it to the [user guide](user-guide.md), and add it to the menu sample there.
+4. Add `<name>.test.mjs` to its part's tests. Copy `task-flow/cli/test/new-task.test.mjs`.
+5. Add a section for it to the [user guide](../../task-flow/docs/user-guide.md), and add it to the menu sample there.
 
 ---
 
@@ -251,7 +286,7 @@ answer the lists that way.
 `pnpm test`, run from the repo's top folder, runs every test with Vitest. `vitest.config.mjs` lists the folders that hold tests.
 
 - **The sandbox.** Every test that touches the disk gets its own throwaway projects folder, a copy of this repo's
-  rules, a fake home folder, and an empty global git config (via `GIT_CONFIG_GLOBAL`). No test can read or change
+  rules, skills and task flow, a fake home folder, and an empty global git config (via `GIT_CONFIG_GLOBAL`). No test can read or change
   your real setup.
 - **Fakes.** Commands take a `Context` (see `lib/contract.mjs`). Tests pass a scripted question-asker and a UI that
   records what would be printed (both in `test/helpers.mjs`), plus the real file and git code.
@@ -259,17 +294,20 @@ answer the lists that way.
   - The scripted asker fails the test if a question comes up that isn't expected, in that order.
   - It also fails the test if a scripted answer is never asked for, so a removed question can't leave a stale
     answer behind.
+  - `task-flow/cli/test/answers.mjs` holds the answers that turn the task flow on, for tests that need setup run.
   - Tests of `--yes` use the real asker in `--yes` mode, so they see what `--yes` really picks.
 - **Whole-program tests** (`test/cli.test.mjs`) start a sandbox copy of `main.mjs`. They check exit codes, Ctrl+C, and
   that the program always ends. They set `CLAUDE_RULES_ASSUME_TERMINAL=1` so questions can be answered through a
   pipe. That setting is for tests only. Without a terminal, use `--yes`.
 - **Links in the docs** (`test/docs-links.test.mjs`): every relative link in a tracked `.md` file reaches its file,
   and its `#heading` part reaches a heading there.
-- **Structure tests** (`test/layers.test.mjs`) check the layer rules, that every file starts with `// @ts-check` and a
+- **Structure tests** (`test/layers.test.mjs`) check the layer rules, the rules between the parts, that every file starts with `// @ts-check` and a
   header comment, and that every shared name has a doc comment.
-- **Types.** `pnpm check` runs `tsc` over every file in `cli/`, and over the scripts skills run, in
+- **The task flow's paths** (`test/task-flow-paths.test.mjs`): no file outside `task-flow/` names one, apart from the
+  files it lists, and the glossary names them only in its task flow section.
+- **Types.** `pnpm check` runs `tsc` over every file in `cli/` and `task-flow/`, and over the scripts skills run, in
   `skills/<skill>/` and `skills/<skill>/scripts/`. Skills with scripts keep their tests beside them, except
-  `task-review`, whose test is in `cli/test/`. `tsconfig.json` sets strict checking. So a type in a doc comment that
+  `task-review`, whose test is in `task-flow/cli/test/`. `tsconfig.json` sets strict checking. So a type in a doc comment that
   doesn't match the code fails the check, not only a squiggle in the editor.
 
 - **Lint.** `pnpm check` runs eslint first. The house rules are in `eslint.config.mjs`, each with its reason. They

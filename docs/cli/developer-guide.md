@@ -53,9 +53,13 @@ A **part** is a group of commands with an optional status line for the menu. Its
 `lib/contract.mjs`. Each part exports one from its `part.mjs`, and `commands/index.mjs` joins them, in menu order:
 machine setup, then the task flow.
 
-The core never uses a part's code. The one exception is `commands/index.mjs`, which lists the parts. Machine setup
-uses the task flow for its steps when the task flow is on; the task flow uses only machine setup's settings module,
-`claude-settings.mjs`. `test/layers.test.mjs` checks all three rules.
+Three rules keep the parts apart:
+
+1. The core uses no part's code, except `commands/index.mjs`, which lists the parts.
+2. Machine setup may use the task flow's code. It runs the task flow's steps only while the task flow is on.
+3. The task flow imports one file from machine setup: `claude-settings.mjs`, which edits your Claude Code settings.
+
+`test/layers.test.mjs` checks rules 1 and 3.
 
 The task flow's paths, such as the projects folder and its own rules file, are named only in `task-flow/`. The core's
 `Layout` holds only this repo's own paths; the task flow works out the rest with `taskFlowLayout()` in

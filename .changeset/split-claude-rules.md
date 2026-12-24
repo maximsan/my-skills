@@ -6,7 +6,8 @@ The tool is split into three parts: the core, machine setup and the task flow, w
 
 The task flow is the optional way of working with one folder per ticket. Before, its code, rules, skills, templates
 and guides sat among the parts every machine uses, so a Mac that never runs it still carried its paths. Now
-`claude-rules setup` asks on every run "Turn on the task flow?", with no default. A no links and writes nothing.
+`claude-rules setup` asks on every run "Turn on the task flow?", with no default. If you answer no, `setup`
+makes no links and writes no files.
 
 - `setup` no longer takes `--yes`, because its question has no default.
 - `doctor` checks Node, git and the `claude-rules` command on every machine, and the task flow only while it's on.

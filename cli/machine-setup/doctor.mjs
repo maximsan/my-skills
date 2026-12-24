@@ -7,7 +7,7 @@
 import { COMMAND_NAME } from "../lib/constants.mjs";
 import { installCommand, homePath } from "../lib/layout.mjs";
 import { checkTools, readCommandState } from "../lib/tools.mjs";
-import { isOn } from "../../task-flow/cli/commands/setup-steps.mjs";
+import { isTaskFlowOnHere } from "../../task-flow/cli/commands/setup-steps.mjs";
 import {
   readAddedApps,
   taskFlowDoctorAfterwards,
@@ -68,7 +68,7 @@ export const doctor = {
   mayChange: () => [],
 
   lookAround: async (context) => {
-    const isTaskFlowOn = isOn(context);
+    const isTaskFlowOn = isTaskFlowOnHere(context);
 
     return {
       findings: isTaskFlowOn

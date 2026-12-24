@@ -86,9 +86,9 @@
  *   lines, shown only when nothing failed
  * @property {(context: Context, survey: ReadySurvey<Facts>, answers: Answers) => string} [nextStep] the single
  *   "Next:" line, shown only when nothing failed
- * @property {{ question: (context: Context) => string | null, command: string }} [followUp] offered after a run
- *   that finished, e.g. setup → add-app, or add-app → the next app; a null question means there's nothing to offer,
- *   e.g. every app is added
+ * @property {{ question: (context: Context, answers: Answers) => string | null, command: string }} [followUp] offered
+ *   after a run that finished, e.g. setup → add-app, or add-app → the next app; a null question means there's nothing
+ *   to offer, e.g. every app is added
  */
 
 /**

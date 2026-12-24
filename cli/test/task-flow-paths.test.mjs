@@ -45,8 +45,8 @@ const ALLOWED = new Set([
 /** The glossary's own section for the task flow, from its heading to the next one. */
 const TASK_FLOW_SECTION = /^## The task flow$[\s\S]*?(?=^## |(?![\s\S]))/m;
 
-/** The repo's old name, or a Windows path such as `C:\Users` or `docs\ai\`. */
-const OLD_NAME_OR_WINDOWS_PATH = /\bprompts\b|[A-Za-z0-9.%>]\\[A-Za-z0-9.<]/;
+/** The repo's old name, or a Windows path such as `C:/Users`, `C:\Users` or `docs\ai\`. */
+const OLD_NAME_OR_WINDOWS_PATH = /\bprompts\b|\b[A-Za-z]:[/\\]|[A-Za-z0-9.%>]\\[A-Za-z0-9.<]/;
 
 /**
  * The repo's tracked text files outside task-flow/, with forward slashes.

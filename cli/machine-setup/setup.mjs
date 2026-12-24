@@ -10,7 +10,6 @@ import { checkTools, readCommandState } from "../lib/tools.mjs";
 import {
   addAppQuestion,
   askTaskFlowQuestions,
-  isOn,
   taskFlowFindings,
   taskFlowMayChange,
   taskFlowSteps,
@@ -100,7 +99,11 @@ export const setup = {
       ? [`Tip: to use the ${COMMAND_NAME} command from any folder, ${installCommand(layout, homeDirectory)}.`]
       : [],
 
-  nextStep: (context) => (isOn(context) ? TASK_FLOW_NEXT_STEP : `check this computer: ${COMMAND_NAME} doctor`),
+  nextStep: (_context, _survey, answers) =>
+    (answers.taskFlow ? TASK_FLOW_NEXT_STEP : `check this computer: ${COMMAND_NAME} doctor`),
 
-  followUp: { question: addAppQuestion, command: "add-app" },
+  followUp: {
+    question: (context, answers) => (answers?.taskFlow ? addAppQuestion(context) : null),
+    command: "add-app",
+  },
 };

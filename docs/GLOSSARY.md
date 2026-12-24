@@ -117,7 +117,7 @@ anything fails, the temporary file is deleted.
 ## Claude Code
 
 **`@` import** — A line in a rules file that starts with `@`, followed by a file's path, e.g.
-`@C:/Users/me/projects/<this repo>/rules/react.md`. It tells Claude to read that file too. This is how one copy of the
+`@<projects folder>/<this repo>/rules/react.md`. It tells Claude to read that file too. This is how one copy of the
 rules can be used by every app. The tool always writes these with forward slashes (`/`), which Claude understands on
 Windows too.
 
@@ -171,7 +171,7 @@ what `setup` and `add-app` did. It changes nothing. What it checks:
 [user guide](../task-flow/docs/user-guide.md#doctor-check-everything).
 
 **menu** — What you get when you type `claude-rules` with no command: a list of the commands, picked with the arrow
-keys and Enter. The status line at the top says, for each part that has one, where you are, and the list opens on the suggested next command.
+keys and Enter. The status line at the top says where you are, and the list opens on the suggested next command.
 
 **pick list** — A question answered by moving through a list with the arrow keys, such as the menu or "Stack rules:".
 Where the terminal can't send single key presses, it prints numbers to type instead.
@@ -232,7 +232,7 @@ under [The tool's own words](#the-tools-own-words)).
 owns it.
 
 **bug-fix reminder** — a line Claude Code adds to Claude's context when your message mentions a bug, telling it to
-load `failing-test-first`. A hook in your personal Claude Code settings, added by `setup` when the task flow is turned on; it works in the
+load `failing-test-first`. It is a hook in your personal Claude Code settings. `setup` adds it when you turn on the task flow. It works in the
 projects folder and in your apps, but not in this repo.
 
 **scratch folder** — `investigations/<app>/<TICKET>/scratch/`, in the projects folder. Where throwaway and

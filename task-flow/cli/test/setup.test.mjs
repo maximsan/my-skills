@@ -73,14 +73,22 @@ test("a second run finds everything already done, asks no confirmation, and does
 test("setup offers to add an app only while one is left to add", async () => {
   const { context } = makeContext(sandbox);
 
-  assert.equal(setup.followUp?.question(context), null, "not while the task flow is off");
+  /** @type {{ taskFlow: true, mayReplaceOtherLink: boolean }} */
+  const answeredYes = { taskFlow: true, mayReplaceOtherLink: false };
+
+  assert.equal(setup.followUp?.question(context, answeredYes), null, "not while the task flow is off");
 
   await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
-  assert.equal(setup.followUp?.question(context), "Add an app now?");
+  assert.equal(setup.followUp?.question(context, answeredYes), "Add an app now?");
+
+  /** @type {{ taskFlow: false }} */
+  const answeredNo = { taskFlow: false };
+
+  assert.equal(setup.followUp?.question(context, answeredNo), null, "never after a no, even while it's on");
 
   writeFileSync(join(sandbox.layout.projectsDirectory, "web-shop", "CLAUDE.local.md"), `${NOTES_MARKER}\n`);
 
-  assert.equal(setup.followUp?.question(context), null);
+  assert.equal(setup.followUp?.question(context, answeredYes), null);
 });
 
 test("an existing CLAUDE.md keeps its content, gets the lines once, and is backed up", async () => {

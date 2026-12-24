@@ -250,17 +250,18 @@ export const taskFlowSteps = (context, answers) => [
  * @param {Context} context the run's layout, files and platform
  * @returns {boolean} true when the projects folder's CLAUDE.md loads the task flow's rules
  */
-export const isOn = ({ layout, files, platform }) => isTaskFlowOn(taskFlowLayout(layout), files, platform);
+export const isTaskFlowOnHere = ({ layout, files, platform }) => isTaskFlowOn(taskFlowLayout(layout), files, platform);
 
 /**
  * The question setup's follow-up asks: add an app now, while the task flow is on and an app isn't added yet.
  * @param {Context} context the run's layout, files and platform
  * @returns {string | null} the question, or null when there's nothing to offer
  */
-export const addAppQuestion = (context) =>
-  isOn(context) && listAppFolders(taskFlowLayout(context.layout), context.files).some((app) => !app.hasOurNotes)
-    ? "Add an app now?"
-    : null;
+export const addAppQuestion = (context) => {
+  const isAppLeft = listAppFolders(taskFlowLayout(context.layout), context.files).some((app) => !app.hasOurNotes);
+
+  return isTaskFlowOnHere(context) && isAppLeft ? "Add an app now?" : null;
+};
 
 /** setup's "Next:" line once the task flow is on. */
 export const TASK_FLOW_NEXT_STEP = `add your first app: ${COMMAND_NAME} add-app`;

@@ -7,7 +7,7 @@ True of **all** my TypeScript, not of any one project. `claude-rules add-app` po
 
 **Most type discipline is not in this file, and shouldn't be.** `strict`, `noUncheckedIndexedAccess`, no `any`, no
 `@ts-expect-error`, and no non-null `!` are all `tsconfig` and eslint settings. A setting can't be skimmed past.
-See `typescript-setup.md`, with the task flow's templates in this repo, to switch them on. What's below is only
+To switch these settings on, see `typescript-setup.md` in the task flow's templates folder. What's below is only
 what tooling can't decide for you.
 
 ---

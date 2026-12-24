@@ -57,7 +57,7 @@ const describeVersion = (layout) => {
  * @returns {Promise<number>} the exit code of the last command that ran
  */
 const runWithFollowUp = async (command, context) => {
-  const { exitCode, isFinished } = await runCommandWithOutcome(command, context);
+  const { exitCode, isFinished, answers } = await runCommandWithOutcome(command, context);
   const { followUp } = command;
   const canOffer
     = followUp
@@ -72,7 +72,7 @@ const runWithFollowUp = async (command, context) => {
   }
 
   const next = findCommand(followUp.command);
-  const question = followUp.question(context);
+  const question = followUp.question(context, answers);
 
   if (!next || !question) {
     return exitCode;

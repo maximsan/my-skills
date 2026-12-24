@@ -113,7 +113,7 @@ stays as it is. If you answer yes, it:
 - **"Your apps live in C:/Users/me/projects?"** This is a last check that the repo is in the right place. If you
   answer no, it stops and explains, and nothing is changed. Once setup has run, it isn't asked again.
 - **"Replace it with a link to this repo's skills?"** This is only asked if `projects/.claude/skills` is already a
-  link that points somewhere else. The default is no.
+  link that points somewhere else. A yes removes that link, then makes one link per skill. The default is no.
 - **"Go ahead?"**, after showing the plan.
 - **"Add an app now?"**, at the end, if everything worked and an app isn't added yet. After each app, `add-app`
   offers the next one.

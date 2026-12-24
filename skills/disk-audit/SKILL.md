@@ -5,17 +5,21 @@ description: "Audit disk space on macOS and propose a cleanup. Use when the disk
 
 # Disk audit
 
-The disk audit, `disk-audit.mjs`, works only on macOS, because it reads macOS folders and runs macOS tools. On another
-system it prints one line saying it needs macOS.
+The skill runs three commands of devkit, the owner's command-line tool for the folder that holds their repos:
+`disk-audit`, `worktree-audit` and `check-machine`. They only read. Where `devkit` isn't on the path yet, run each
+one as `node "$(realpath ~/.agents/skills/disk-audit)/../../devkit/index.mjs" <command>`.
 
-Measure first, verify each candidate, ask, then delete and measure again. The scripts only read.
+`devkit disk-audit` works only on macOS, because it reads macOS folders and runs macOS tools. On another system it
+prints one line saying it needs macOS.
+
+Measure first, verify each candidate, ask, then delete and measure again.
 
 ## Steps
 
 1. **Measure.** Run this in the background, because it takes minutes:
 
    ```bash
-   node ~/.agents/skills/disk-audit/disk-audit.mjs
+   devkit disk-audit
    ```
 
    Done when you can name what fills the disk, what grew, and how much stayed unmeasured.
@@ -23,10 +27,11 @@ Measure first, verify each candidate, ask, then delete and measure again. The sc
 2. **Sort the worktrees:**
 
    ```bash
-   node ~/.agents/skills/disk-audit/worktree-audit.mjs [folder holding your repos ...]
+   devkit worktree-audit [folder holding your repos ...]
    ```
 
-   Done when each worktree has a status. Reference below says which statuses are candidates.
+   It searches the current folder, or the folders named, down to each repo at any depth. Done when each worktree has
+   a status. Reference below says which statuses are candidates.
 
 3. **Look for a project's own cleaner.** Each repo may already have one: search its `tool/` and `scripts/` folders and its `docs/` for disk or cache cleaning, and read the rules it enforces on worktree location. Prefer that tool over a hand-made command. Done when every repo holding a large candidate is checked.
 
@@ -39,7 +44,7 @@ Measure first, verify each candidate, ask, then delete and measure again. The sc
 ## Before a long build or test run
 
 ```bash
-node ~/.agents/skills/disk-audit/check-machine.mjs [--floor-gb 4] [--volume <path>]
+devkit check-machine [--floor-gb 4] [--volume <path>]
 ```
 
 It prints the free disk and the load average: how many processes wanted a processor core in the last minute. It exits 1 when free disk is under the floor.
@@ -49,10 +54,11 @@ It prints the free disk and the load average: how many processes wanted a proces
 
 ## Worktree statuses
 
-- `merged`: inactive for a week, and the work is in the default branch. The strongest candidate.
-- `pushed, not merged`: inactive for a week and recoverable from GitHub, but possibly unfinished research or an open pull request. The owner decides.
+Inactive means the worktree's folder hasn't changed for a week.
+
+- `merged`: inactive, and the work is in the default branch or in a merged pull request. The strongest candidate.
+- `pushed, not merged`: inactive and recoverable from GitHub, but possibly unfinished research or an open pull request. The owner decides.
 - `recent`, `unpushed`, `has changes`, `in use`: keep the folder. A `recent` worktree may have just started, on a commit already in the default branch.
-- A date in the Codex chat column means an open conversation points at the folder. Say so when asking.
 - Remove with `git worktree remove <folder>`, without `--force`, so git refuses a folder holding changes. The branch stays.
 
 ## Traps
@@ -64,4 +70,9 @@ It prints the free disk and the load average: how many processes wanted a proces
 - **Simulators.** `simctl` reports a smaller size than a deleted runtime can free, because part of it sits in protected folders.
 - **History.** `~/.codex/sessions`, `~/.claude/projects` and app databases such as Cursor's `state.vscdb` hold conversations. List them as kept.
 - **Personal folders.** Report sizes for `Documents`, `Pictures` and `Movies`, and leave each decision about them to the owner.
-- **Unmeasured space.** Name the protected folders the first script lists. The owner can read them in System Settings, under General, then Storage.
+- **Squash merges.** A squash-merged pull request lands as one new commit with one parent, so the branch's last
+  commit is not in the default branch. An ancestry check then reads landed work as lost. Prove it landed by content
+  first, then remove: `git diff --quiet <branch> origin/main -- <files>`. Claude Code's ExitWorktree still reports
+  the branch's commits as unmerged and needs `discard_changes: true`. A branch renamed with `git branch -m` survives
+  the worktree's removal; delete it by hand.
+- **Unmeasured space.** Name the protected folders `devkit disk-audit` lists. The owner can read them in System Settings, under General, then Storage.

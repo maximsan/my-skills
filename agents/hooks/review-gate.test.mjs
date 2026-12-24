@@ -62,6 +62,13 @@ describe("lastCdFolder", () => {
     assert.equal(lastCdFolder("cd ~/projects/app && gh pr create", "/"), resolve(homedir(), "projects/app"));
   });
 
+  test("resolves $HOME and ${HOME} to the home folder", () => {
+    const appFolder = resolve(homedir(), "projects/app");
+
+    assert.equal(lastCdFolder("cd $HOME/projects/app && gh pr create", "/"), appFolder);
+    assert.equal(lastCdFolder("cd ${HOME}/projects/app && gh pr create", "/"), appFolder);
+  });
+
   test("takes the last cd before gh pr create", () => {
     assert.equal(lastCdFolder("cd /a && git fetch && cd /b && gh pr create && cd /c && ls", "/"), resolve("/b"));
   });

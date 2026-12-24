@@ -9,10 +9,10 @@
 // - A command substitution, `$(…)` or backticks, stays in its word as written, and its commands are read as commands
 //   of their own, also inside double quotes, because the shell runs them.
 // - Variable assignments and wrappers such as `sudo -E` or `timeout 5` are dropped from the start of a command, with
-//   the wrapper's own options, so each command starts with the program it runs. A wrapper option that only prints
-//   or checks, such as `command -v`, means the command runs no program, so the command is dropped.
+//   the wrapper's own options, so each command starts with the program it runs. A wrapper option that makes the
+//   wrapper run no program, such as `command -v`, drops the command.
 
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, posix } from "node:path";
 
 /** The characters that end a simple command. */
 const COMMAND_BREAKS = new Set([";", "&", "|", "(", ")", "\n"]);
@@ -24,27 +24,34 @@ const WORD_BREAKS = new Set([" ", "\t", "<", ">"]);
 const LEADING_KEYWORDS = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "{"]);
 
 /**
- * @typedef {object} Wrapper a command that runs the command after it
- * @property {string[]} valueOptions its options that take a value: the rest of the word, or else the next word
- * @property {string[]} [listingOptions] its options that make it print or check something instead of running the
- *   command after it, such as `command -v`
+ * @typedef {object} Wrapper a program, such as `sudo`, that runs the program named after its own options
+ * @property {Set<string>} valueOptions its options that need a value: the rest of the word, or else the next word
+ * @property {Set<string>} [noProgramOptions] its options that make it run no program, such as `command -v`, which
+ *   prints where the program is
+ * @property {Set<string>} [commandOptions] its options whose value is the program and its arguments, such as
+ *   `env -S`
  * @property {number} [operands] how many words after its options come before the program, such as `timeout`'s
  *   time limit
  */
 
-/** The commands that run the command after them, read from each one's man page. */
+/**
+ * The wrappers, with their options as their man pages list them: macOS's, GNU's for `env`, `nice`, `timeout` and
+ * `xargs`, OpenBSD's for `doas`, and zsh's `zshmisc` for `builtin`, `noglob` and `nocorrect`.
+ */
 const WRAPPERS = new Map(Object.entries({
   env: {
-    valueOptions: ["-a", "--argv0", "-u", "--unset", "-C", "--chdir", "-P", "-S", "--split-string", "--env0-from"],
+    valueOptions: new Set(["-a", "--argv0", "-u", "--unset", "-C", "--chdir", "-P", "--env0-from"]),
+    commandOptions: new Set(["-S", "--split-string"]),
   },
   sudo: {
-    valueOptions: [
+    valueOptions: new Set([
       "-C",
       "--close-from",
       "-D",
       "--chdir",
       "-g",
       "--group",
+      "-h",
       "--host",
       "-p",
       "--prompt",
@@ -58,23 +65,53 @@ const WRAPPERS = new Map(Object.entries({
       "--user",
       "-r",
       "-t",
-    ],
-    listingOptions: ["-e", "--edit", "-l", "--list", "-K", "--remove-timestamp", "-V", "--version", "-v", "--validate"],
+    ]),
+    noProgramOptions: new Set([
+      "-e",
+      "--edit",
+      "--help",
+      "-l",
+      "--list",
+      "-K",
+      "--remove-timestamp",
+      "-V",
+      "--version",
+      "-v",
+      "--validate",
+    ]),
   },
-  doas: { valueOptions: ["-a", "-C", "-u"], listingOptions: ["-C", "-L"] },
-  command: { valueOptions: [], listingOptions: ["-v", "-V"] },
-  builtin: { valueOptions: [] },
-  exec: { valueOptions: ["-a"] },
-  nohup: { valueOptions: [] },
-  time: { valueOptions: [] },
-  nice: { valueOptions: ["-n", "--adjustment"] },
-  timeout: { valueOptions: ["-k", "--kill-after", "-s", "--signal"], operands: 1 },
-  caffeinate: { valueOptions: ["-t", "-w"] },
+  doas: { valueOptions: new Set(["-a", "-u"]), noProgramOptions: new Set(["-C", "-L"]) },
+  command: { valueOptions: new Set(), noProgramOptions: new Set(["-v", "-V"]) },
+  builtin: { valueOptions: new Set() },
+  exec: { valueOptions: new Set(["-a"]) },
+  nohup: { valueOptions: new Set() },
+  time: { valueOptions: new Set() },
+  nice: { valueOptions: new Set(["-n", "--adjustment"]) },
+  timeout: { valueOptions: new Set(["-k", "--kill-after", "-s", "--signal"]), operands: 1 },
+  caffeinate: { valueOptions: new Set(["-t", "-w"]) },
   xargs: {
-    valueOptions: ["-E", "-I", "-J", "-L", "-n", "--max-args", "-P", "--max-procs", "-R", "-S", "-s", "--max-chars"],
+    valueOptions: new Set([
+      "-a",
+      "--arg-file",
+      "-d",
+      "--delimiter",
+      "-E",
+      "-I",
+      "-J",
+      "-L",
+      "-n",
+      "--max-args",
+      "-P",
+      "--max-procs",
+      "--process-slot-var",
+      "-R",
+      "-S",
+      "-s",
+      "--max-chars",
+    ]),
   },
-  noglob: { valueOptions: [] },
-  nocorrect: { valueOptions: [] },
+  noglob: { valueOptions: new Set() },
+  nocorrect: { valueOptions: new Set() },
 }));
 
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
@@ -95,8 +132,8 @@ const GIT_OPTIONS_WITH_VALUE = new Set([
   "--attr-source",
 ]);
 
-/** A `-C` path that starts at the home folder or at a variable, so it is not read from the folder before it. */
-const STARTS_ELSEWHERE = /^[~$]/;
+/** A path that starts at the home folder: `~`, `$HOME` or `${HOME}`. */
+export const HOME_START = /^(?:~|\$HOME|\$\{HOME\})(?=$|\/)/;
 
 /** A backslash and the character it escapes; also `$(` and `$'`. */
 const PAIR_LENGTH = 2;
@@ -346,47 +383,93 @@ export function pastHeredocs(text, start, heredocs) {
 }
 
 /**
- * How many words one of a wrapper's options takes up.
- * @param {string} word the option, such as `-u`, `-Eu`, `--user` or `--user=root`
- * @param {Wrapper} wrapper the wrapper the option belongs to
- * @returns {number | null} the option's word count, or null when the option means the wrapper runs no command
+ * @typedef {object} OptionRead one wrapper option, read from a command's words
+ * @property {string} name the option's full name, such as `-u` or `--user`
+ * @property {number} length how many words the option and its value take up
+ * @property {string | null} value the option's value, or null when it has none
  */
-function optionLength(word, wrapper) {
-  const listingOptions = wrapper.listingOptions ?? [];
 
-  if (word.startsWith("--")) {
-    const [name] = word.split("=");
+/**
+ * Whether a wrapper's option needs a value.
+ * @param {string} name the option's full name
+ * @param {Wrapper} wrapper the wrapper
+ * @returns {boolean} true when the option needs a value
+ */
+const needsValue = (name, wrapper) => wrapper.valueOptions.has(name) || Boolean(wrapper.commandOptions?.has(name));
 
-    if (listingOptions.includes(name)) {
-      return null;
-    }
+/**
+ * The full name of a long option, which the wrappers also accept shortened to any start no other option shares.
+ * @param {string} typed the option as typed, without its `=value`, such as `--us`
+ * @param {Wrapper} wrapper the wrapper
+ * @returns {string} the option's full name, such as `--user`; the typed name when no known option, or more than
+ *   one, starts with it
+ */
+function longOptionName(typed, wrapper) {
+  const known = [
+    ...wrapper.valueOptions,
+    ...(wrapper.noProgramOptions ?? []),
+    ...(wrapper.commandOptions ?? []),
+  ].filter((name) => name.startsWith("--"));
 
-    return wrapper.valueOptions.includes(name) && !word.includes("=") ? OPTION_AND_VALUE : 1;
+  if (known.includes(typed)) {
+    return typed;
   }
 
-  // In a cluster such as `-Eu root`, the first letter that takes a value takes the rest of the word, or else the
-  // next word.
+  const matches = known.filter((name) => name.startsWith(typed));
+
+  const [match] = matches;
+
+  return matches.length === 1 ? match : typed;
+}
+
+/**
+ * Reads the wrapper option that starts at one of a command's words.
+ * @param {string[]} words the command's words
+ * @param {number} index the index of the option's word, such as `-u`, `-Eu`, `--user` or `--user=root`
+ * @param {Wrapper} wrapper the wrapper the option belongs to
+ * @returns {OptionRead} the option
+ */
+function readOption(words, index, wrapper) {
+  const word = words[index];
+  const nextWord = words[index + 1] ?? null;
+
+  if (word.startsWith("--")) {
+    const [typed, ...afterEquals] = word.split("=");
+    const name = longOptionName(typed, wrapper);
+
+    if (!needsValue(name, wrapper)) {
+      return { name, length: 1, value: null };
+    }
+
+    return afterEquals.length > 0
+      ? { name, length: 1, value: afterEquals.join("=") }
+      : { name, length: OPTION_AND_VALUE, value: nextWord };
+  }
+
+  // In `-Eu root`, `-u` needs a value. The letters after `u` are the value; with none, the next word is.
   const letters = [...word.slice(1)];
 
   for (const [position, letter] of letters.entries()) {
-    const option = `-${letter}`;
+    const name = `-${letter}`;
+    const rest = letters.slice(position + 1).join("");
 
-    if (listingOptions.includes(option)) {
-      return null;
+    if (wrapper.noProgramOptions?.has(name)) {
+      return { name, length: 1, value: null };
     }
 
-    if (wrapper.valueOptions.includes(option)) {
-      return position === letters.length - 1 ? OPTION_AND_VALUE : 1;
+    if (needsValue(name, wrapper)) {
+      return rest ? { name, length: 1, value: rest } : { name, length: OPTION_AND_VALUE, value: nextWord };
     }
   }
 
-  return 1;
+  return { name: word, length: 1, value: null };
 }
 
 /**
  * A command's words from the program it runs on: without the keywords, variable assignments and wrappers before it.
  * @param {string[]} words the command's words
- * @returns {string[]} the program and its arguments; none when a wrapper's option means it runs no command
+ * @returns {string[]} the program and its arguments; an empty list when a wrapper option, such as `command -v`,
+ *   makes the wrapper run no program
  */
 function fromProgram(words) {
   /** @type {Wrapper | undefined} */
@@ -401,8 +484,8 @@ function fromProgram(words) {
 
     if (LEADING_KEYWORDS.has(word) || ASSIGNMENT.test(word)) {
       index += 1;
-    } else if (WRAPPERS.has(word)) {
-      wrapper = WRAPPERS.get(word);
+    } else if (WRAPPERS.has(posix.basename(word))) {
+      wrapper = WRAPPERS.get(posix.basename(word));
       optionsEnded = false;
       operandsLeft = wrapper?.operands ?? 0;
       index += 1;
@@ -410,13 +493,18 @@ function fromProgram(words) {
       optionsEnded = true;
       index += 1;
     } else if (isOption && wrapper) {
-      const length = optionLength(word, wrapper);
+      const option = readOption(words, index, wrapper);
 
-      if (length === null) {
+      if (wrapper.noProgramOptions?.has(option.name)) {
         return [];
       }
 
-      index += length;
+      if (wrapper.commandOptions?.has(option.name) && option.value !== null) {
+        // `env -S 'git add -A'` splits its value into the program and its first arguments.
+        return fromProgram([...shellCommands(option.value).flat(), ...words.slice(index + option.length)]);
+      }
+
+      index += option.length;
     } else if (operandsLeft > 0) {
       operandsLeft -= 1;
       index += 1;
@@ -548,7 +636,7 @@ export function gitSubcommand(words) {
       // Each -C is read from the folder of the one before it.
       const next = afterGit[index + 1] ?? "";
 
-      folder = folder && !isAbsolute(next) && !STARTS_ELSEWHERE.test(next) ? join(folder, next) : next;
+      folder = folder && !isAbsolute(next) && !HOME_START.test(next) ? join(folder, next) : next;
     }
 
     index += GIT_OPTIONS_WITH_VALUE.has(option) ? OPTION_AND_VALUE : 1;

@@ -130,6 +130,10 @@ describe("shellCommands", () => {
     ]);
   });
 
+  test("reads sudo -h with the host in the next word", () => {
+    assert.deepEqual(shellCommands("sudo -h host git add -A"), [["git", "add", "-A"]]);
+  });
+
   test("drops more wrappers and their options", () => {
     const command = "sudo -R /jail git push; env -P /bin -a name git push; builtin git push; nocorrect git push; "
       + "doas -u root git push; caffeinate -t 60 git push; xargs -n 1 git push";
@@ -137,8 +141,33 @@ describe("shellCommands", () => {
     assert.deepEqual(shellCommands(command), Array.from({ length: 7 }, () => ["git", "push"]));
   });
 
-  test("finds no program when a wrapper only prints or checks the command after it", () => {
+  test("finds no program when a wrapper option makes the wrapper run none", () => {
     assert.deepEqual(shellCommands("command -v git add -A; sudo -l git add -A; doas -C /etc/doas.conf git add -A"), []);
+    assert.deepEqual(shellCommands("sudo --help git add -A"), []);
+  });
+
+  test("reads GNU xargs options that need a value", () => {
+    assert.deepEqual(shellCommands("xargs -a files.txt git add -A; xargs -d , git add -A"), [
+      ["git", "add", "-A"],
+      ["git", "add", "-A"],
+    ]);
+  });
+
+  test("reads the program from the value of env -S", () => {
+    const command = "env -S 'git add -A'; env -S'git add' -A; env --split-string='git add -A'";
+
+    assert.deepEqual(shellCommands(command), Array.from({ length: 3 }, () => ["git", "add", "-A"]));
+  });
+
+  test("reads a long wrapper option shortened to a start no other option shares", () => {
+    assert.deepEqual(shellCommands("sudo --us root git add -A; timeout --sig KILL 5 git push"), [
+      ["git", "add", "-A"],
+      ["git", "push"],
+    ]);
+  });
+
+  test("reads a wrapper named by its path", () => {
+    assert.deepEqual(shellCommands("/usr/bin/env git add -A"), [["git", "add", "-A"]]);
   });
 
   test("ends a wrapper's options at --", () => {
@@ -184,7 +213,7 @@ describe("gitSubcommand", () => {
     assert.equal(gitSubcommand(["git", "--attr-source", "HEAD", "add", "-A"])?.subcommand, "add");
   });
 
-  test("reads a chained -C path from the home folder or a variable as its own folder", () => {
+  test("keeps a second git -C path that starts at the home folder as written", () => {
     assert.equal(gitSubcommand(["git", "-C", "a", "-C", "~/b", "push"])?.folder, "~/b");
     assert.equal(gitSubcommand(["git", "-C", "a", "-C", "$HOME/b", "push"])?.folder, "$HOME/b");
   });

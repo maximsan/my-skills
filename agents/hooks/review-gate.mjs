@@ -12,11 +12,10 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { answerShellCall, isRunDirectly } from "./lib/agent-event.mjs";
-import { gitSubcommand, shellCommands } from "./lib/shell-commands.mjs";
+import { gitSubcommand, HOME_START, shellCommands } from "./lib/shell-commands.mjs";
 
 export const REVIEWED_COMMIT_FILE = "claude-reviewed";
 
-const HOME_START = /^~(?=$|\/)/;
 const FORCE_MARK = /^\+/;
 const BRANCH_PREFIX = /^refs\/heads\//;
 const HEAD_EQUALS = "--head=";
@@ -34,11 +33,22 @@ const PUSH_OPTIONS_WITH_VALUE = new Set(["-o", "--push-option", "--repo", "--rec
 const isPrCreate = ([program, group, action]) => program === "gh" && group === "pr" && action === "create";
 
 /**
+ * A command's `git push`, read after git's own options.
+ * @param {string[]} words one command's words
+ * @returns {ReturnType<typeof gitSubcommand>} the push, or null when the command isn't `git push`
+ */
+function pushCommand(words) {
+  const git = gitSubcommand(words);
+
+  return git?.subcommand === "push" ? git : null;
+}
+
+/**
  * Whether a command is `git push`.
  * @param {string[]} words one command's words
  * @returns {boolean} true for `git push`
  */
-const isPush = (words) => gitSubcommand(words)?.subcommand === "push";
+const isPush = (words) => pushCommand(words) !== null;
 
 /**
  * Runs git in a folder.
@@ -97,7 +107,7 @@ function pushOperands(args) {
  *   nothing or deletes a branch
  */
 export function pushTarget(command) {
-  const push = shellCommands(command).map(gitSubcommand).find((git) => git?.subcommand === "push");
+  const push = shellCommands(command).map(pushCommand).find((git) => git !== null);
 
   if (!push) {
     return null;

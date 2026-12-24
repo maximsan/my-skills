@@ -71,7 +71,7 @@ describe("lastCdFolder", () => {
   });
 
   test("unquotes a folder with spaces", () => {
-    assert.equal(lastCdFolder("cd \"/my repos/app\" && gh pr create", "/"), "/my repos/app");
+    assert.equal(lastCdFolder("cd \"/my repos/app\" && gh pr create", "/"), resolve("/my repos/app"));
   });
 
   test("is null when the command never moves", () => {

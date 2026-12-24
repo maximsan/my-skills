@@ -20,8 +20,9 @@ Keep the subject line under ~60 characters. Example: `feat(skills): add write-te
 | `docs` | README, SETUP, the CLI guides, this file and the changelog. Rules and skills are the product, so they are not `docs` |
 | `test`, `chore` | Tests; tooling and housekeeping |
 
-The scope is the folder the change lives in: `rules`, `skills`, `templates`, `cli`, `legacy`, `docs`.
-Use `claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A change across several folders takes the main one, or no scope.
+The scope is the folder the change lives in: `rules`, `skills`, `templates`, `cli`, `legacy`, `docs`. Use `claude`
+for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A change across several folders
+takes the main one, or no scope.
 
 Body: **why**, not what. The diff already says what. Worth answering:
 
@@ -38,11 +39,12 @@ the same check on every pull request.
 
 ## Changesets
 
-[`CHANGELOG.md`](CHANGELOG.md) records why things changed. Git already shows what changed.
+A changeset is a short Markdown file in `.changeset/` that describes one change. [`CHANGELOG.md`](CHANGELOG.md)
+collects them and records why things changed. Git already shows what changed.
 
 - Add a changeset when you change something for a reason you'd want back later. Skip it for typos and rewording.
-- `pnpm changeset` asks how big the change is and for its text, and writes a file in `.changeset/`. Commit it with
-  the change.
+- `pnpm changeset` asks whether the change is a patch, minor or major version step, then asks for its text, and
+  writes the file. Commit it with the change.
 - The text's first line becomes the entry's line in `CHANGELOG.md`, after the date of the commit that added it. Say
   the change there in one line. The lines after it say why, and what was true before.
 - Write links from the repo's top folder, such as `docs/SETUP.md`, because the text lands in `CHANGELOG.md` there.

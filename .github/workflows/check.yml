@@ -18,7 +18,8 @@ jobs:
           # The checkout keeps Git for Windows' default line endings, as a real Windows clone has.
           - os: windows-latest
             command: pnpm test
-          # The owner's Macs run setup, and the Mac's disk ignores letter case, which one test needs.
+          # The owner runs claude-rules setup on Macs. A Mac's disk ignores letter case, and the test of a differently
+          # cased path runs only on such a disk.
           - os: macos-latest
             command: pnpm test
     runs-on: ${{ matrix.os }}

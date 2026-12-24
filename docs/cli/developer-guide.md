@@ -7,7 +7,7 @@ The tool is plain JavaScript for Node 26 or newer. Using it needs no packages. C
 type checker, installed once with `pnpm install`. The whole tool is in `cli/`. Run these from the repo's top folder:
 
 ```
-pnpm install                   once: the development tools, which need a newer Node than the tool; pnpm warns if not
+pnpm install                   once: the development tools; on a Node older than 26, pnpm warns
 pnpm check                     lint, then type check, then every test
 pnpm format                    fix what the linter can fix by itself
 pnpm test                      every test, each in a throwaway folder
@@ -248,7 +248,7 @@ answer the lists that way.
 
 ## Tests and checks
 
-`pnpm test`, run from the repo's top folder, runs every test with Vitest. `vitest.config.mjs` lists the folders.
+`pnpm test`, run from the repo's top folder, runs every test with Vitest. `vitest.config.mjs` lists the folders that hold tests.
 
 - **The sandbox.** Every test that touches the disk gets its own throwaway projects folder, a copy of this repo's
   rules, a fake home folder, and an empty global git config (via `GIT_CONFIG_GLOBAL`). No test can read or change
@@ -278,7 +278,7 @@ answer the lists that way.
 GitHub runs `pnpm check` on every pull request and every push to `main`, and the tests on Windows and macOS too: see
 `.github/workflows/check.yml`.
 
-A change made for a reason worth keeping gets a changeset, as
+A change made for a reason you'd want back later gets a changeset, as
 [CONTRIBUTING.md](../../CONTRIBUTING.md#changesets) says.
 
 Before calling a change ready, review it with [review.md](review.md): the calls no check can make.

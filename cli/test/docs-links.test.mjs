@@ -101,9 +101,12 @@ test("every relative link in the Markdown reaches its file, and its heading", ()
   const broken = markdownFiles.flatMap((file) => {
     const source = join(REAL_REPO_ROOT, file);
 
+    // Changesets moves a changeset's text into CHANGELOG.md at the top folder, so its links start from there.
+    const linkBase = file.startsWith(".changeset/") ? REAL_REPO_ROOT : dirname(source);
+
     return repoLinksIn(readFileSync(source, "utf8")).flatMap((target) => {
       const [pathPart, anchor] = target.split("#");
-      const destination = pathPart ? join(dirname(source), decodeURIComponent(pathPart)) : source;
+      const destination = pathPart ? join(linkBase, decodeURIComponent(pathPart)) : source;
 
       if (!existsSync(destination)) {
         return [`${file}: ${target} (no such file)`];

@@ -1,21 +1,20 @@
 // @ts-check
+/// <reference lib="esnext.temporal" />
 // How `changeset version` writes each entry into CHANGELOG.md: the date of the commit that added the changeset, then
 // the changeset's text. Changesets writes the version headings itself, so a date can only go on each entry.
 
 import { execFileSync } from "node:child_process";
 
-/** An ISO timestamp starts with the day, YYYY-MM-DD, which is this many characters. */
-const DAY_LENGTH = 10;
-
 /**
  * The day a commit was made.
  * @param {string | undefined} commit the commit that added the changeset; none when it isn't committed yet
- * @returns {string} the day as YYYY-MM-DD; today for a changeset not committed yet
+ * @returns {string} the day as YYYY-MM-DD, in local time; today for a changeset not committed yet
  */
 const dayOf = (commit) =>
   commit === undefined
-    ? new Date().toISOString().slice(0, DAY_LENGTH)
-    : execFileSync("git", ["log", "-1", "--format=%cs", commit], { encoding: "utf8" }).trim();
+    ? Temporal.Now.plainDateISO().toString()
+    : execFileSync("git", ["log", "-1", "--date=format-local:%Y-%m-%d", "--format=%cd", commit], { encoding: "utf8" })
+        .trim();
 
 export default {
   /**

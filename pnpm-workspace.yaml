@@ -1,4 +1,4 @@
-# The repo is one package today. Splitting claude-rules into packages adds them here.
+# The repo holds one package, the claude-rules setup tool. When it is split, each new package is listed here.
 packages:
   - "."
 

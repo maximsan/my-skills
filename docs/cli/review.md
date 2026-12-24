@@ -25,4 +25,4 @@ these are only the calls a reader has to make. Each one comes from a real bug th
   other mention links to the guide and doesn't repeat it.
 - **Every doc comment matches the code it sits on.** Read each changed comment against its code. Comments written by a
   helper agent need this most.
-- **A changeset**, written with `pnpm changeset`, for any change made for a reason worth keeping.
+- **A changeset**, written with `pnpm changeset`, for any change made for a reason you'd want back later.

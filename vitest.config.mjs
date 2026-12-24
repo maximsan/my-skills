@@ -8,8 +8,8 @@ export default defineConfig({
   test: {
     include: ["cli/test/*.test.mjs", "skills/*/*.test.mjs", "skills/*/scripts/*.test.mjs"],
 
-    // Longer than the 15 seconds cli.test.mjs gives a run of the CLI, so a stuck run fails with that test's own
-    // message, which holds the output so far.
+    // cli.test.mjs stops a run of the CLI after 15 seconds. This limit is longer, so a stuck run fails with that
+    // file's message. The message shows the output so far.
     testTimeout: 20_000,
   },
 });

@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          package-manager-cache: false # a job that can write to the repo restores no cache
+          package-manager-cache: false # Changesets' guide: a job that can write to the repo restores no cache
       - run: pnpm install --frozen-lockfile
       - uses: changesets/action@v2
         with:

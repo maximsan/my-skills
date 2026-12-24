@@ -16,8 +16,7 @@
     "test": "vitest run",
     "zip": "node scripts/zip.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "changeset": "changeset",
-    "version": "changeset version"
+    "changeset": "changeset"
   },
   "devDependencies": {
     "@changesets/cli": "3.2.0",

@@ -233,7 +233,7 @@ test.skipIf(NO_CTRL_C)("Ctrl+C after setup made its changes says they're kept, n
   assert.doesNotMatch(output, /Nothing was changed/);
 });
 
-// The slow git stand-in is a shell script, which Windows can't run.
+// The fake git that runs slowly is a shell script, which Windows can't run.
 test.skipIf(process.platform === "win32")(
   "Ctrl+C while a step runs stops there: the rest are 'not run', and it exits 130",
   async () => {

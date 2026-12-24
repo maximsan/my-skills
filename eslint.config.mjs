@@ -137,6 +137,11 @@ export default [
     // Tests keep fixture values and expected-output patterns inline, where they read best, and may ask the
     // process which operating system they run on.
     files: ["cli/test/**/*.mjs", "skills/**/*.test.mjs"],
-    rules: { "no-restricted-syntax": "off" },
+    rules: {
+      "no-restricted-syntax": "off",
+
+      // Vitest runs the tests and never calls a hook registered with Node's runner, so such a check never runs.
+      "no-restricted-imports": ["error", { name: "node:test", message: "Import test functions from vitest." }],
+    },
   },
 ];

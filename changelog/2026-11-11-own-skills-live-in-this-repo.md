@@ -4,9 +4,8 @@ Old: no rule said which skills were the owner's. Each agent had to work it out, 
 
 New:
 
-- Every skill in `skills/` is the owner's. In `~/.agents/skills`, `disk-audit`, `github-tracker` and `using-zod` are
-  links into `skills/`. `pr-description` and `review-and-fix` stay plain folders there until `setup` links them. The
-  owner's other skills aren't in `~/.agents/skills`.
+- Every skill in `skills/` is the owner's. Each owner's skill in `~/.agents/skills` is a link into `skills/`. Until
+  `setup` links them, `pr-description` and `review-and-fix` are plain folders there.
 - `rules/workflows/github-flow.md` says to create a new shared skill here and link it, and to leave packaged skills
   unchanged.
 - `cli/hooks/skill-home-gate.mjs` refuses a Claude Code file write into a skill folder under `~/.agents/skills` or

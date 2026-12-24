@@ -56,7 +56,7 @@ const NO_POSITIONAL_ACCESS = [
   { selector: "CallExpression[callee.property.name='at'][arguments.0.type='Literal']", message: POSITION_MESSAGE },
 ];
 
-// Only the entry points talk to the process: run.mjs for the tool, each script Claude Code runs as a hook, and each
+// Only the entry points talk to the process: run.mjs for the tool, each script an agent runs as a hook, and each
 // script a skill runs. The rest takes the operating system and the home folder from the context.
 const PROCESS_MESSAGE = "Take this from the command's context; only the entry points read it from the process.";
 const NO_PROCESS_READS = [
@@ -130,13 +130,13 @@ export default [
     },
   },
   {
-    files: ["cli/run.mjs", "cli/hooks/*.mjs", "skills/*/*.mjs", "skills/*/scripts/*.mjs"],
+    files: ["cli/run.mjs", "cli/hooks/*.mjs", "agents/hooks/*.mjs", "skills/*/*.mjs", "skills/*/scripts/*.mjs"],
     rules: { "no-restricted-syntax": ["error", ...NO_INLINE_VALUES, ...NO_POSITIONAL_ACCESS] },
   },
   {
     // Tests keep fixture values and expected-output patterns inline, where they read best, and may ask the
     // process which operating system they run on.
-    files: ["cli/test/**/*.mjs", "skills/**/*.test.mjs"],
+    files: ["cli/test/**/*.mjs", "agents/**/*.test.mjs", "skills/**/*.test.mjs"],
     rules: {
       "no-restricted-syntax": "off",
 

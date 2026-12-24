@@ -1,0 +1,79 @@
+// @ts-check
+// The shell command reader: a gate sees the commands a shell would run, not the raw text.
+
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { shellCommands } from "./shell-commands.mjs";
+
+describe("shellCommands", () => {
+  test("splits where a command ends", () => {
+    assert.deepEqual(shellCommands("git status --short && git add -A && git commit -q"), [
+      ["git", "status", "--short"],
+      ["git", "add", "-A"],
+      ["git", "commit", "-q"],
+    ]);
+    assert.deepEqual(shellCommands("git push; gh pr create\nls | tail -3"), [
+      ["git", "push"],
+      ["gh", "pr", "create"],
+      ["ls"],
+      ["tail", "-3"],
+    ]);
+  });
+
+  test("keeps quoted words whole and drops the quotes", () => {
+    assert.deepEqual(shellCommands(`gh pr create --title "a b" --body-file 'my body.md'`), [
+      ["gh", "pr", "create", "--title", "a b", "--body-file", "my body.md"],
+    ]);
+  });
+
+  test("keeps a | or a ; inside quotes in its word", () => {
+    assert.deepEqual(shellCommands(String.raw`grep -rn "x\|gh pr create" skills/`), [
+      ["grep", "-rn", String.raw`x\|gh pr create`, "skills/"],
+    ]);
+    assert.deepEqual(shellCommands("git commit -m 'run gh pr create later; then push'"), [
+      ["git", "commit", "-m", "run gh pr create later; then push"],
+    ]);
+  });
+
+  test("skips a heredoc body and reads the line after it", () => {
+    assert.deepEqual(shellCommands("git commit -q -F - <<'EOF'\nfix: x | gh pr create\nEOF\ngit push"), [
+      ["git", "commit", "-q", "-F", "-"],
+      ["git", "push"],
+    ]);
+  });
+
+  test("drops a redirection and its target", () => {
+    assert.deepEqual(shellCommands("cd ~/repo && git push origin 2>&1 | tail -3"), [
+      ["cd", "~/repo"],
+      ["git", "push", "origin"],
+      ["tail", "-3"],
+    ]);
+    assert.deepEqual(shellCommands("gh issue view 37 --json body > body.md"), [
+      ["gh", "issue", "view", "37", "--json", "body"],
+    ]);
+  });
+
+  test("skips a comment", () => {
+    assert.deepEqual(shellCommands("git status # then gh pr create"), [["git", "status"]]);
+  });
+
+  test("reads a command substitution as a command of its own, also in double quotes", () => {
+    assert.deepEqual(shellCommands("url=$(gh pr create --fill)"), [["url=$"], ["gh", "pr", "create", "--fill"]]);
+    assert.deepEqual(shellCommands(`url="$(gh pr create --fill)"`), [
+      ["gh", "pr", "create", "--fill"],
+      ["url=$(gh pr create --fill)"],
+    ]);
+  });
+
+  test("drops the keyword before a loop's command", () => {
+    assert.deepEqual(shellCommands("for u in u1 u2; do git worktree add ../audit-$u; done"), [
+      ["for", "u", "in", "u1", "u2"],
+      ["git", "worktree", "add", "../audit-$u"],
+      ["done"],
+    ]);
+  });
+
+  test("reads a quote left open to the end", () => {
+    assert.deepEqual(shellCommands(`gh pr edit 840 --title "open`), [["gh", "pr", "edit", "840", "--title", "open"]]);
+  });
+});

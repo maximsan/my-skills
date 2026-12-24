@@ -200,10 +200,11 @@ tool, because a worktree's git dir sits inside the main checkout.
 
 A hook blocks two commands until this file names the current HEAD:
 `gh pr create`, and a `git push` to a branch with an open PR. The hook's
-message also gives the commit and the file path. The hook reads the file
-before the shell command runs, so record the review in one call, then run the
-blocked command in the next. A commit made after the review needs this skill
-again, for what it added.
+message names the commit and the folder, and points to this skill. It never
+gives the line that records the review, so that line comes only from this
+step. The hook reads the file before the shell command runs, so record the
+review in one call, then run the blocked command in the next. A commit made
+after the review needs this skill again, for what it added.
 
 ## 7. Publish
 

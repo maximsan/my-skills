@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 import { REAL_REPO_ROOT } from "./helpers.mjs";
 
 const LINE_BREAK = /\r?\n/;
@@ -75,8 +75,7 @@ const repoLinksIn = (text) =>
   proseLines(text).flatMap((line) =>
     [...line.replace(INLINE_CODE, "").matchAll(LINK)]
       .map((match) => match[1])
-      .filter((target) => !NOT_A_FILE.test(target)),
-  );
+      .filter((target) => !NOT_A_FILE.test(target)));
 
 const markdownFiles = execFileSync("git", ["ls-files", "*.md"], { cwd: REAL_REPO_ROOT, encoding: "utf8" })
   .split(LINE_BREAK)
@@ -102,9 +101,12 @@ test("every relative link in the Markdown reaches its file, and its heading", ()
   const broken = markdownFiles.flatMap((file) => {
     const source = join(REAL_REPO_ROOT, file);
 
+    // Changesets moves a changeset's text into CHANGELOG.md at the top folder, so its links start from there.
+    const linkBase = file.startsWith(".changeset/") ? REAL_REPO_ROOT : dirname(source);
+
     return repoLinksIn(readFileSync(source, "utf8")).flatMap((target) => {
       const [pathPart, anchor] = target.split("#");
-      const destination = pathPart ? join(dirname(source), decodeURIComponent(pathPart)) : source;
+      const destination = pathPart ? join(linkBase, decodeURIComponent(pathPart)) : source;
 
       if (!existsSync(destination)) {
         return [`${file}: ${target} (no such file)`];

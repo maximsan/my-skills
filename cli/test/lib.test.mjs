@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
-import { afterEach, beforeEach, describe, test } from "node:test";
+import { afterEach, beforeEach, describe, test } from "vitest";
 import { createAsker } from "../lib/ask.mjs";
 import { NeedsTerminalError, StepFailure, StoppedError } from "../lib/errors.mjs";
 import { runProcess } from "../lib/exec.mjs";

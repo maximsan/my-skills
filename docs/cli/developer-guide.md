@@ -4,13 +4,13 @@ For people changing `claude-rules`. To *use* it, see the [user guide](user-guide
 [glossary](../GLOSSARY.md).
 
 The tool is plain JavaScript for Node 26 or newer. Using it needs no packages. Changing it needs the linter and the
-type checker, installed once with `npm install`. The whole tool is in `cli/`. Run these from the repo's top folder:
+type checker, installed once with `pnpm install`. The whole tool is in `cli/`. Run these from the repo's top folder:
 
 ```
-npm install                    once: the development tools, which need a newer Node than the tool; npm warns if not
-npm run check                  lint, then type check, then every test
-npm run format                 fix what the linter can fix by itself
-npm test                       every test, in a throwaway folder; needs no install
+pnpm install                   once: the development tools; on a Node older than 26, pnpm warns
+pnpm check                     lint, then type check, then every test
+pnpm format                    fix what the linter can fix by itself
+pnpm test                      every test, each in a throwaway folder
 node cli/main.mjs              run the tool from this copy without installing it
 ```
 
@@ -248,7 +248,7 @@ answer the lists that way.
 
 ## Tests and checks
 
-`npm test`, run from the repo's top folder, runs every `test/*.test.mjs` with Node's built-in test runner.
+`pnpm test`, run from the repo's top folder, runs every test with Vitest. `vitest.config.mjs` lists the folders that hold tests.
 
 - **The sandbox.** Every test that touches the disk gets its own throwaway projects folder, a copy of this repo's
   rules, a fake home folder, and an empty global git config (via `GIT_CONFIG_GLOBAL`). No test can read or change
@@ -267,17 +267,18 @@ answer the lists that way.
   and its `#heading` part reaches a heading there.
 - **Structure tests** (`test/layers.test.mjs`) check the layer rules, that every file starts with `// @ts-check` and a
   header comment, and that every shared name has a doc comment.
-- **Types.** `npm run check` runs `tsc` over every file in `cli/`, and over the scripts skills run, in
+- **Types.** `pnpm check` runs `tsc` over every file in `cli/`, and over the scripts skills run, in
   `skills/<skill>/` and `skills/<skill>/scripts/`. Skills with scripts keep their tests beside them, except
   `task-review`, whose test is in `cli/test/`. `tsconfig.json` sets strict checking. So a type in a doc comment that
   doesn't match the code fails the check, not only a squiggle in the editor.
 
-- **Lint.** `npm run check` runs eslint first. The house rules are in `eslint.config.mjs`, each with its reason. They
-  cover the layout too, so eslint is the only formatter: `npm run format` fixes what it can.
+- **Lint.** `pnpm check` runs eslint first. The house rules are in `eslint.config.mjs`, each with its reason. They
+  cover the layout too, so eslint is the only formatter: `pnpm format` fixes what it can.
 
-- **Changelog.** `npm run check` ends with `scripts/changelog.mjs`, which checks each entry file in `changelog/`.
-  How to add one is in [`changelog/README.md`](../../changelog/README.md).
+GitHub runs `pnpm check` on every pull request and every push to `main`, and the tests on Windows and macOS too: see
+`.github/workflows/check.yml`.
 
-GitHub runs `npm run check` on every pull request and every push to `main`: see `.github/workflows/check.yml`.
+A change made for a reason you'd want back later gets a changeset, as
+[CONTRIBUTING.md](../../CONTRIBUTING.md#changesets) says.
 
 Before calling a change ready, review it with [review.md](review.md): the calls no check can make.

@@ -19,7 +19,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { PassThrough } from "node:stream";
-import { afterEach } from "node:test";
+import { afterEach } from "vitest";
 import { fileURLToPath } from "node:url";
 import { createAsker } from "../lib/ask.mjs";
 import { createFiles } from "../lib/files.mjs";

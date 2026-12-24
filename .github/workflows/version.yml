@@ -1,0 +1,31 @@
+name: version
+
+# Keeps a "Version Packages" pull request open while main has changesets. Merging it raises the version and adds
+# the changesets to CHANGELOG.md. Nothing is published.
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # commit the version changes
+      pull-requests: write # open and update the pull request
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false # Changesets' guide: a job that can write to the repo restores no cache
+      - run: pnpm install --frozen-lockfile
+      - uses: changesets/action@v2
+        with:
+          commit-message: "chore(release): version packages"

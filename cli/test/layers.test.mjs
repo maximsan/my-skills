@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 import { REAL_REPO_ROOT } from "./helpers.mjs";
 
 const CLI = join(REAL_REPO_ROOT, "cli");
@@ -111,8 +111,7 @@ const descriptionLines = (lines, endIndex) => {
       .replace("/**", "")
       .replace("*/", "")
       .replace(/^\s*\*/, "")
-      .trim(),
-  );
+      .trim());
   const firstTag = body.findIndex((line) => line.startsWith("@"));
 
   return body.slice(0, firstTag === -1 ? body.length : firstTag).filter(Boolean);

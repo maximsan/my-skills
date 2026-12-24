@@ -1,5 +1,5 @@
 // @ts-check
-// eslint.config.mjs - lint and formatting rules for the CLI. `npm run lint` checks, `npm run format` fixes.
+// eslint.config.mjs - lint and formatting rules for the CLI. `pnpm lint` checks, `pnpm format` fixes.
 
 import eslintJs from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
@@ -15,7 +15,22 @@ const SHORT_WORDS = ["ui"];
 
 // Names that are short for something; spell out what they hold instead.
 const UNCLEAR_NAMES = [
-  "arr", "buf", "cb", "cfg", "ctx", "fn", "idx", "num", "obj", "opts", "rel", "res", "ret", "str", "tmp", "val",
+  "arr",
+  "buf",
+  "cb",
+  "cfg",
+  "ctx",
+  "fn",
+  "idx",
+  "num",
+  "obj",
+  "opts",
+  "rel",
+  "res",
+  "ret",
+  "str",
+  "tmp",
+  "val",
 ];
 
 // Numbers and regexes live in named module-level constants. ESLint's no-magic-numbers can't express
@@ -110,7 +125,7 @@ export default [
       }],
       "jsdoc/require-description": "error",
 
-      // Types are checked by `npm run typecheck`, which knows Node's types; this rule doesn't.
+      // Types are checked by `pnpm typecheck`, which knows Node's types; this rule doesn't.
       "jsdoc/no-undefined-types": "off",
     },
   },
@@ -122,6 +137,11 @@ export default [
     // Tests keep fixture values and expected-output patterns inline, where they read best, and may ask the
     // process which operating system they run on.
     files: ["cli/test/**/*.mjs", "skills/**/*.test.mjs"],
-    rules: { "no-restricted-syntax": "off" },
+    rules: {
+      "no-restricted-syntax": "off",
+
+      // Vitest runs the tests and never calls a hook registered with Node's runner, so such a check never runs.
+      "no-restricted-imports": ["error", { name: "node:test", message: "Import test functions from vitest." }],
+    },
   },
 ];

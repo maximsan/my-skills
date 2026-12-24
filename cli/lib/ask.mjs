@@ -17,7 +17,14 @@ import { emitKeypressEvents } from "node:readline";
 import { createInterface } from "node:readline/promises";
 import { NeedsTerminalError, StoppedError } from "./errors.mjs";
 import {
-  describePicked, NONE_WORD, openPick, parseNumbers, pickedIndexes, pressKey, renderPick, renderTypedList,
+  describePicked,
+  NONE_WORD,
+  openPick,
+  parseNumbers,
+  pickedIndexes,
+  pressKey,
+  renderPick,
+  renderTypedList,
 } from "./picker.mjs";
 
 /** @typedef {import("./picker.mjs").PickItem} PickItem */

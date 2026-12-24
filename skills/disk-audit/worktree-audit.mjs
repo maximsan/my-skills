@@ -185,8 +185,12 @@ function processFolders() {
  * @returns {Map<string, string>} folder to date, such as `2026-11-05`; empty when Codex has no state file
  */
 function openCodexConversations() {
-  const rows = output("sqlite3", ["-separator", "\t", `file:${CODEX_STATE}?immutable=1`,
-    "select cwd, date(max(updated_at), 'unixepoch', 'localtime') from threads where archived = 0 group by cwd;"]);
+  const rows = output("sqlite3", [
+    "-separator",
+    "\t",
+    `file:${CODEX_STATE}?immutable=1`,
+    "select cwd, date(max(updated_at), 'unixepoch', 'localtime') from threads where archived = 0 group by cwd;",
+  ]);
 
   /** @type {[string, string][]} */
   const folderDates = (rows ?? "").split("\n").filter(Boolean).map((row) => {
@@ -223,8 +227,11 @@ function isMerged(folder, commit) {
     return true;
   }
 
-  const pullRequests = output("gh", ["pr", "list", "--search", commit, "--state", "merged", "--limit", "1",
-    "--json", "number", "--jq", "length"], folder);
+  const pullRequests = output(
+    "gh",
+    ["pr", "list", "--search", commit, "--state", "merged", "--limit", "1", "--json", "number", "--jq", "length"],
+    folder,
+  );
 
   return Number(pullRequests) > 0;
 }

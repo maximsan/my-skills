@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "vitest";
 import { COMMANDS } from "../commands/index.mjs";
 import { findExecutable } from "../lib/exec.mjs";
 import { makeApp, makeSandbox } from "./helpers.mjs";
@@ -97,7 +97,7 @@ const AS_TERMINAL = { CLAUDE_RULES_ASSUME_TERMINAL: "1" };
 const pressCtrlC = (child) => child.kill("SIGINT");
 
 /** Windows has no signal to send: there `child.kill("SIGINT")` ends the process outright, so Ctrl+C can't be faked. */
-const NO_CTRL_C = process.platform === "win32" ? "Windows can't send Ctrl+C to a child process" : false;
+const NO_CTRL_C = process.platform === "win32";
 
 test("--help lists exactly the registered commands", async () => {
   const { code, output } = await runCli(["--help"]);
@@ -165,7 +165,7 @@ test("with no terminal, a command that has to ask exits 2 at once", async () => 
   assert.match(output, /This needs answers — run it in a terminal, or add --yes\./);
 });
 
-test("Ctrl+C at a question exits 130 within 2 seconds, saying nothing changed", { skip: NO_CTRL_C }, async () => {
+test.skipIf(NO_CTRL_C)("Ctrl+C at a question exits 130 within 2 seconds, saying nothing changed", async () => {
   const { code, output, exitedAt, reactedAt } = await runCli(["setup", "--dry-run"], {
     env: AS_TERMINAL,
     reactions: [{ when: "Your apps live in", then: pressCtrlC }],
@@ -216,9 +216,7 @@ test("after add-app, the next app is offered while any are left", async () => {
   assert.doesNotMatch(last.output, /Add another app/, "nothing left to offer");
 });
 
-test("Ctrl+C after setup made its changes says they're kept, not that nothing changed", {
-  skip: NO_CTRL_C,
-}, async () => {
+test.skipIf(NO_CTRL_C)("Ctrl+C after setup made its changes says they're kept, not that nothing changed", async () => {
   makeApp(sandbox, "web-shop");
 
   const { code, output } = await runCli(["setup"], {
@@ -235,11 +233,9 @@ test("Ctrl+C after setup made its changes says they're kept, not that nothing ch
   assert.doesNotMatch(output, /Nothing was changed/);
 });
 
-test(
+// The fake git that runs slowly is a shell script, which Windows can't run.
+test.skipIf(process.platform === "win32")(
   "Ctrl+C while a step runs stops there: the rest are 'not run', and it exits 130",
-  {
-    skip: process.platform === "win32" ? "the slow git stand-in is a shell script" : false,
-  },
   async () => {
     makeApp(sandbox, "web-shop", { packageJson: { dependencies: { react: "^18" } } });
 

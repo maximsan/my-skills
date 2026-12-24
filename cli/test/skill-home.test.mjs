@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, describe, test } from "node:test";
+import { afterAll, describe, test } from "vitest";
 import { fileURLToPath } from "node:url";
 import { realPathOf, skillWriteRefusal } from "../lib/skill-home.mjs";
 
@@ -28,7 +28,7 @@ describe("skill-home gate", () => {
   mkdirSync(claudeSkills, { recursive: true });
   symlinkSync(join(ownSkills, "check-prose"), join(agentSkills, "check-prose"));
   symlinkSync(join(agentSkills, "check-prose"), join(claudeSkills, "check-prose"));
-  after(() => rmSync(root, { recursive: true, force: true }));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
 
   /**
    * The gate's refusal for writing one file in the test folders.
@@ -64,9 +64,8 @@ describe("skill-home gate", () => {
   // read, so the test below is skipped.
   const differentlyCasedSkills = join(root, "home", ".AGENTS", "Skills");
 
-  test(
+  test.skipIf(!existsSync(differentlyCasedSkills))(
     "refuses a write through a differently cased path",
-    { skip: !existsSync(differentlyCasedSkills) && "this disk treats letter case as different" },
     () => {
       assert.notEqual(refusalOfWrite(join(differentlyCasedSkills, "tdd", "SKILL.md")), null);
     },

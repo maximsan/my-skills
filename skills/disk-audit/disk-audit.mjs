@@ -40,15 +40,27 @@ const SIMULATOR_LINE = /^\S+ .* - |Last Used|Size:/;
 
 /** Everything on the data volume that sits outside the home folder. */
 const OUTSIDE_HOME = [
-  "/Applications", "/opt/homebrew", "/Library", "/private/var", "/private/tmp", "/System/Library/AssetsV2",
+  "/Applications",
+  "/opt/homebrew",
+  "/Library",
+  "/private/var",
+  "/private/tmp",
+  "/System/Library/AssetsV2",
 ];
 
 /** Walked for recent activity. */
 const ACTIVITY_ROOTS = [HOME, "/opt/homebrew", "/private/tmp", "/private/var/folders"];
 
 /** Folders macOS hides from a terminal without Full Disk Access. */
-const OFTEN_PROTECTED = [".Trash", "Library/Mail", "Library/Messages", "Library/Application Support/MobileSync",
-  "Library/Application Support/Google/Chrome", "Library/Safari", "Pictures/Photos Library.photoslibrary/originals"];
+const OFTEN_PROTECTED = [
+  ".Trash",
+  "Library/Mail",
+  "Library/Messages",
+  "Library/Application Support/MobileSync",
+  "Library/Application Support/Google/Chrome",
+  "Library/Safari",
+  "Pictures/Photos Library.photoslibrary/originals",
+];
 
 /**
  * Where a file's size is added up: `~/a/b/c`, or the first levels of its path

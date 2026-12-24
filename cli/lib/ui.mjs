@@ -379,7 +379,21 @@ export const createUi = ({ output, env, platform, isDebug }) => {
   };
 
   return {
-    symbols, line, heading, finding, report, plan, progress, next, warn, error, debug, dispose, paint, size, liveBlock,
+    symbols,
+    line,
+    heading,
+    finding,
+    report,
+    plan,
+    progress,
+    next,
+    warn,
+    error,
+    debug,
+    dispose,
+    paint,
+    size,
+    liveBlock,
   };
 };
 

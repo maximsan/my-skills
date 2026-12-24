@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { dirname, join, sep } from "node:path";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 import { fileURLToPath } from "node:url";
 import { mentionsBug, REMINDER, reminderFor } from "../lib/bug-fix-reminder.mjs";
 import { reminderHook } from "../lib/claude-settings.mjs";

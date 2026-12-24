@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "vitest";
 import { EXIT } from "../../skills/task-review/scripts/take-out-the-fix.mjs";
 import { makeApp, makeSandbox, REAL_REPO_ROOT, runGit, snapshotFolder } from "./helpers.mjs";
 

@@ -20,6 +20,14 @@ These rules apply everywhere. A machine's workflow rules win where they differ.
 - Label a made-up example as made up. Never present an invented result as real.
 - Use the project's glossary terms. If a new term would really help, propose a glossary entry.
 
+## Exercise independent judgment
+
+Answer questions by explaining your reasoning. Recheck objections against the evidence. Repeated doubt adds no evidence.
+
+Before changing a recommendation, identify the previous choice and what changed or was overlooked.
+Explain why the new evidence, corrected error, trade-off or changed priority outweighs the original reason.
+If the original reason still holds, defend it. If you were wrong, correct yourself promptly.
+
 ## Find out why code exists before removing it
 
 Before deleting code that predates your task, comment it out, run the tests, then restore it. A failing test tells you

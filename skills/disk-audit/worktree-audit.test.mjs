@@ -121,7 +121,7 @@ describe("oneFolderPerRepo", () => {
     git(folder, ["commit", "--quiet", "--allow-empty", "--message", "start"]);
   }
 
-  test("a linked worktree adds no second folder, also under another searched folder", () => {
+  test("keeps one folder for a repo whose worktrees sit in two searched folders", () => {
     const projects = mkdtempSync(join(tmpdir(), "worktree-audit-"));
     const codexWorktrees = mkdtempSync(join(tmpdir(), "worktree-audit-"));
 

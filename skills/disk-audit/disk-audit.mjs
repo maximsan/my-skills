@@ -308,8 +308,7 @@ function main() {
   reportSimulators();
 }
 
-// The audit reads macOS folders and runs macOS tools, and the first, `df` on the data volume, would stop it with a
-// stack trace elsewhere.
+// On another system the audit's first macOS command, `df -k /System/Volumes/Data`, would stop it with a stack trace.
 if (import.meta.main && process.platform !== "darwin") {
   console.error(`${basename(import.meta.filename)} works only on macOS, and this system is ${process.platform}.`);
   process.exitCode = 1;

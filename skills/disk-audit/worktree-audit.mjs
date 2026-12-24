@@ -141,9 +141,9 @@ function output(program, args, folder) {
 }
 
 /**
- * The folders under `root`, down to `depth` levels, that hold a `.git` entry,
- * folder or file: main checkouts, linked worktrees, and repos made with
- * `git init --separate-git-dir`.
+ * The folders under `root`, down to `depth` levels, that hold a `.git` folder
+ * or file. A repo's own folder holds a `.git` folder. A worktree, and a repo
+ * made with `git init --separate-git-dir`, hold a `.git` file.
  * @param {string} root the folder to search
  * @param {number} [depth] how many folder levels below `root` to look
  * @returns {string[]} each folder found
@@ -163,8 +163,8 @@ function foldersHoldingGit(root, depth = DEEPEST_REPO) {
 }
 
 /**
- * One folder of each repo under `roots`: the first one found. Any folder of a
- * repo lists all its worktrees, so one is enough.
+ * One folder of each repo under `roots`: the first one found. `git worktree
+ * list` run in any folder of a repo prints all its worktrees, so one is enough.
  * @param {string[]} roots the folders to search
  * @returns {string[]} one folder per repo, in the order found
  */

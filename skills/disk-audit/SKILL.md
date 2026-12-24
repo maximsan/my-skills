@@ -5,8 +5,8 @@ description: "Audit disk space on macOS and propose a cleanup. Use when the disk
 
 # Disk audit
 
-The disk audit, `disk-audit.mjs`, works only on macOS. It reads macOS folders and runs macOS tools, and on another
-system it stops with one line.
+The disk audit, `disk-audit.mjs`, works only on macOS, because it reads macOS folders and runs macOS tools. On another
+system it prints one line saying it needs macOS.
 
 Measure first, verify each candidate, ask, then delete and measure again. The scripts only read.
 

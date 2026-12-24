@@ -48,7 +48,7 @@ describe("on a system other than macOS", () => {
   /** Loaded before the script, so the script sees a Linux system on any machine. */
   const ON_LINUX = "data:text/javascript,Object.defineProperty(process, 'platform', { value: 'linux' });";
 
-  /** Stops a script that starts its audit instead, which takes minutes, so the test fails rather than hangs. */
+  /** Stops the script if it starts the full audit, which takes minutes, so the test fails rather than hangs. */
   const STOP_MS = 20_000;
 
   test("disk-audit.mjs prints one line saying it needs macOS and exits 1", () => {

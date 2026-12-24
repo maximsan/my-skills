@@ -1,6 +1,6 @@
 ---
 name: design-preferences
-description: This skill should be used when the user asks to "design a page" or "review this layout", or when building or changing what a page looks like. Holds the owner's visual preferences for hierarchy and section separation.
+description: "Visual design: building or changing how a page looks, or reviewing a layout."
 ---
 
 # Visual preferences

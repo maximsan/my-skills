@@ -52,8 +52,9 @@ task-learn`. Skip `task-investigate` for small changes and `task-review` for tri
   lasting facts.
 - Before answering a follow-up, re-read that file. Add what you just found before you reply.
 
-**When you change direction, write this checkpoint first:** after a hypothesis is ruled out, an approach dropped, or I
-send you elsewhere. Fill every line; `none` is fine.
+**Each time you change direction, write a pivot checkpoint into `progress.md` before the next step.** You change
+direction when a hypothesis is ruled out, an approach is dropped, or I send you elsewhere. Fill every line of the block
+below; `none` is fine.
 
 ```
 ↪ Pivot: <from> → <to>, because <evidence: file:line or output>
@@ -70,7 +71,8 @@ send you elsewhere. Fill every line; `none` is fine.
 - Fix a bug only after a failing test reproduces it: load `failing-test-first`. Show me the failing, then passing,
   output.
 - After two failed fixes, when I ask you to debug, or when you can't explain a case, load `debug` and fix the cause.
-- When no existing file fits, load `create`.
+- When no existing file fits, load `create`. Look for its model file first in the Exemplars table of
+  `docs/ai/NOTES.md`, and write each convention with no precedent as a `Learned:` line in `progress.md`.
 
 ## Out-of-scope things you notice
 

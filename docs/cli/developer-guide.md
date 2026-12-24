@@ -268,8 +268,9 @@ answer the lists that way.
 - **Structure tests** (`test/layers.test.mjs`) check the layer rules, that every file starts with `// @ts-check` and a
   header comment, and that every shared name has a doc comment.
 - **Types.** `npm run check` runs `tsc` over every file in `cli/`, and over the scripts skills run, in
-  `skills/<skill>/scripts/`. Their tests are in `cli/test/` too. `tsconfig.json` sets strict checking. So a type in a
-  doc comment that doesn't match the code fails the check, not only a squiggle in the editor.
+  `skills/<skill>/` and `skills/<skill>/scripts/`. The test of `task-review`'s script is in `cli/test/`. The other
+  skills keep their tests beside their scripts. `tsconfig.json` sets strict checking. So a type in a doc comment that
+  doesn't match the code fails the check, not only a squiggle in the editor.
 
 - **Lint.** `npm run check` runs eslint first. The house rules are in `eslint.config.mjs`, each with its reason. They
   cover the layout too, so eslint is the only formatter: `npm run format` fixes what it can.

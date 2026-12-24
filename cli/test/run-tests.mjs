@@ -23,7 +23,8 @@ const testFilesIn = (folder) =>
     .sort()
     .map((name) => join(folder, name));
 
-// A skill keeps its tests beside its scripts: in the skill's folder, or in its scripts folder.
+// A skill with scripts keeps its tests beside them: in the skill's folder or its scripts folder. task-review's test
+// is the exception, in this folder.
 const skillTestFolders = readdirSync(skillsFolder, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .flatMap((entry) => [join(skillsFolder, entry.name), join(skillsFolder, entry.name, "scripts")])

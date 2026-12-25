@@ -34,8 +34,11 @@ describe("blockReason", () => {
     assert.match(blockReason({ command, folder }) ?? "", /empty\.md is empty/);
   });
 
-  test("passes a body file with text, and a missing one, which gh refuses itself", () => {
+  test("passes a body file with text", () => {
     assert.equal(blockReason({ command: "gh issue edit 654 --body-file body.md", folder }), null);
+  });
+
+  test("passes a missing body file, because gh refuses it", () => {
     assert.equal(blockReason({ command: "gh issue edit 654 --body-file missing.md", folder }), null);
   });
 
@@ -46,6 +49,33 @@ describe("blockReason", () => {
     assert.match(blockReason({ command: written, folder }) ?? "", /test -s f\.md/);
     assert.equal(blockReason({ command: checked, folder }), null);
     assert.equal(blockReason({ command: checked.replace("test -s f.md", "[ -s f.md ]"), folder }), null);
+  });
+
+  test("counts a [[ -s ]] check, and a write with >& to a file", () => {
+    const view = "gh issue view 654 --json body -q .body";
+
+    const checked = `${view} > f.md && [[ -s f.md ]] && gh issue edit 654 -F f.md`;
+
+    assert.equal(blockReason({ command: checked, folder }), null);
+    assert.match(blockReason({ command: `${view} >& f.md && gh issue edit 654 -F f.md`, folder }) ?? "", /test -s/);
+  });
+
+  test("blocks a check that doesn't test the file is not empty", () => {
+    const view = "gh issue view 654 --json body -q .body";
+
+    const command = `${view} > f.md && test ! -s f.md && gh issue edit 654 -F f.md`;
+
+    assert.match(blockReason({ command, folder }) ?? "", /test -s/);
+  });
+
+  test("matches a written file however its path is typed", () => {
+    const command = "gh issue view 654 --json body -q .body > ./f.md && gh issue edit 654 -F f.md";
+
+    assert.match(blockReason({ command, folder }) ?? "", /test -s/);
+  });
+
+  test("passes a folder given as the body file, because gh refuses it", () => {
+    assert.equal(blockReason({ command: `gh issue edit 654 -F ${tmpdir()}`, folder }), null);
   });
 
   test("reads a > inside quotes as text, not as a write", () => {

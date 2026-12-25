@@ -1,32 +1,43 @@
 #!/usr/bin/env node
 // @ts-check
-// The empty-body gate. An agent runs it before each shell command, with the command as JSON on stdin. It blocks a
-// `gh issue|pr create|edit|comment` command whose body file is empty, because gh then replaces the description with
+// The empty-body gate. An agent runs it before each shell command, with the command as JSON on stdin. A body file is
+// the file a `gh issue` or `gh pr` command reads its description from, given with `--body-file` or `-F`. The gate
+// blocks a `create`, `edit` or `comment` whose body file is empty, because gh then replaces the description with
 // nothing.
 //
 // A body file that the same command writes first, as in `gh issue view 12 > f.md && …`, doesn't exist yet when the
 // hook runs. So the command must check the file with `test -s f.md` before sending it.
 
-import { existsSync, readFileSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 import { answerShellCall, isRunDirectly } from "./lib/agent-event.mjs";
 import { bodyFiles } from "./lib/gh-body-files.mjs";
-import { shellCommands, writtenFiles } from "./lib/shell-commands.mjs";
+import { readCommandLine } from "./lib/shell-commands.mjs";
 
-const TEST_PROGRAMS = new Set(["test", "["]);
+/** The commands that check a file is not empty, each with the word that closes it: none, `]` or `]]`. */
+const NOT_EMPTY_CHECKS = new Map([
+  ["test", ""],
+  ["[", "]"],
+  ["[[", "]]"],
+]);
 
 /**
- * Whether a shell command checks that a file is not empty, with `test -s` or `[ -s … ]`.
- * @param {string} command the shell command
- * @param {string} path the file, as typed
- * @returns {boolean} true when one of its commands checks the file
+ * Whether one command checks that a file is not empty.
+ * @param {string[]} words the command's words
+ * @param {string} fullPath the file's absolute path
+ * @param {string} folder the folder the command runs in
+ * @returns {boolean} true for `test -s`, `[ -s … ]` or `[[ -s … ]]` on the file, with nothing else in the command
  */
-function checksNotEmpty(command, path) {
-  return shellCommands(command).some(([program, ...args]) => {
-    const optionAt = args.indexOf("-s");
+function checksNotEmpty([program, option, path, ...closing], fullPath, folder) {
+  const expectedClosing = NOT_EMPTY_CHECKS.get(program);
 
-    return TEST_PROGRAMS.has(program) && optionAt !== -1 && args[optionAt + 1] === path;
-  });
+  return (
+    expectedClosing !== undefined
+    && option === "-s"
+    && path !== undefined
+    && resolve(folder, path) === fullPath
+    && closing.join(" ") === expectedClosing
+  );
 }
 
 /**
@@ -35,19 +46,20 @@ function checksNotEmpty(command, path) {
  * @returns {string | null} the reason, or null when its body files are safe to send
  */
 export function blockReason({ command, folder }) {
-  const written = writtenFiles(command);
+  const { commands, writtenFiles } = readCommandLine(command);
+  const written = new Set(writtenFiles.map((path) => resolve(folder, path)));
 
-  for (const path of bodyFiles(command)) {
-    const fullPath = isAbsolute(path) ? path : join(folder, path);
+  for (const path of bodyFiles(commands)) {
+    const fullPath = resolve(folder, path);
 
-    if (written.includes(path)) {
-      if (!checksNotEmpty(command, path)) {
+    if (written.has(fullPath)) {
+      if (!commands.some((words) => checksNotEmpty(words, fullPath, folder))) {
         return (
           `This command writes ${path} and then sends it as a body. If the write fails, ${path} is empty and the `
           + `description is deleted. Check it first: test -s ${path} && gh …`
         );
       }
-    } else if (existsSync(fullPath) && readFileSync(fullPath, "utf8").trim() === "") {
+    } else if (existsSync(fullPath) && statSync(fullPath).isFile() && readFileSync(fullPath, "utf8").trim() === "") {
       return `${path} is empty. Sending it as a body would delete the description.`;
     }
   }

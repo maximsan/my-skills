@@ -5,8 +5,8 @@
 //
 // It reads what agents type, not every shell feature:
 // - Quotes are removed from each word: '…', "…" and $'…'.
-// - A heredoc's body, a comment, and a redirection with its target are dropped from the words. `writtenFiles` lists
-//   the files that `>` and `>>` write.
+// - A heredoc's body, a comment, and a redirection with its target are dropped from the words. `readCommandLine`
+//   also lists the files that redirections write.
 // - A command substitution, `$(…)` or backticks, stays in its word as written, and its commands are read as commands
 //   of their own, also inside double quotes, because the shell runs them.
 // - Variable assignments and wrappers such as `sudo -E` or `timeout 5` are dropped from the start of a command, with
@@ -120,6 +120,9 @@ const HEREDOC_START = /^(?<operator><<(?<stripTabs>-?)[ \t]*\\?(?<quote>['"]?)(?
 const HERESTRING = "<<<";
 const REDIRECTION = /^(?<operator>&>>?|[<>]+[&|]?)/;
 const FILE_DESCRIPTOR = /^\d+$/;
+
+/** The target of `>&` that copies or closes a file descriptor, as in `>&2` or `>&-`, instead of naming a file. */
+const DESCRIPTOR_TARGET = /^(?:\d+|-)$/;
 const LEADING_TABS = /^\t+/;
 
 /** git's own options that take the next word as their value, before the subcommand. */
@@ -521,7 +524,8 @@ function fromProgram(words) {
  * @typedef {object} CommandLine a shell command line, read
  * @property {string[][]} commands each simple command's words, in the order they appear; the commands inside a
  *   substitution come before the command that holds them, as the shell runs them
- * @property {string[]} writtenFiles each file a `>` or `>>` redirection writes, in the order they appear
+ * @property {string[]} writtenFiles each file a redirection writes, such as `>`, `>>`, `2>` or `&>`, as typed, in the
+ *   order they appear
  */
 
 /**
@@ -529,12 +533,12 @@ function fromProgram(words) {
  * @param {string} text the command line
  * @returns {CommandLine} the command line, read
  */
-function readCommandLine(text) {
+export function readCommandLine(text) {
   /** @type {string[][]} */
   const commands = [];
 
   /** @type {string[]} */
-  const writes = [];
+  const writtenFiles = [];
 
   /** @type {string[]} */
   let current = [];
@@ -555,7 +559,7 @@ function readCommandLine(text) {
   };
 
   /**
-   * Skips blanks, then reads the word there, a redirection's target, and leaves it out of the command's words.
+   * Reads the target of a redirection: the next word after blanks. The target is not added to the command's words.
    * @param {number} from the index after the redirection's operator
    * @returns {{ target: string | null, end: number }} the target, or null when no word follows, and the index just
    *   past it
@@ -606,9 +610,10 @@ function readCommandLine(text) {
         const operator = rest.match(REDIRECTION)?.groups?.operator ?? char;
         const { target, end } = readTarget(index + operator.length);
 
-        // `>&2` copies a file descriptor; it writes no file.
-        if (target !== null && operator.includes(">") && !operator.endsWith("&")) {
-          writes.push(target);
+        const copiesDescriptor = operator.endsWith("&") && DESCRIPTOR_TARGET.test(target ?? "");
+
+        if (target !== null && operator.includes(">") && !copiesDescriptor) {
+          writtenFiles.push(target);
         }
 
         index = end;
@@ -627,7 +632,7 @@ function readCommandLine(text) {
         const inner = readCommandLine(substitution);
 
         commands.push(...inner.commands);
-        writes.push(...inner.writtenFiles);
+        writtenFiles.push(...inner.writtenFiles);
       }
 
       lastWordEnd = end;
@@ -637,7 +642,7 @@ function readCommandLine(text) {
 
   endCommand();
 
-  return { commands, writtenFiles: writes };
+  return { commands, writtenFiles };
 }
 
 /**
@@ -647,13 +652,6 @@ function readCommandLine(text) {
  *   before the command that holds them, as the shell runs them
  */
 export const shellCommands = (text) => readCommandLine(text).commands;
-
-/**
- * The files a shell command line writes with a `>` or `>>` redirection.
- * @param {string} text the command line
- * @returns {string[]} each file, as typed, in the order they appear
- */
-export const writtenFiles = (text) => readCommandLine(text).writtenFiles;
 
 /**
  * The git subcommand a command runs, after git's own options.

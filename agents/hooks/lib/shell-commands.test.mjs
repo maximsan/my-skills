@@ -4,7 +4,14 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, test } from "vitest";
-import { gitSubcommand, shellCommands, writtenFiles } from "./shell-commands.mjs";
+import { gitSubcommand, readCommandLine, shellCommands } from "./shell-commands.mjs";
+
+/**
+ * The files a command line writes.
+ * @param {string} text the command line
+ * @returns {string[]} each written file, as typed
+ */
+const writtenFiles = (text) => readCommandLine(text).writtenFiles;
 
 describe("shellCommands", () => {
   test("splits where a command ends", () => {
@@ -195,7 +202,7 @@ describe("shellCommands", () => {
   });
 });
 
-describe("writtenFiles", () => {
+describe("readCommandLine", () => {
   test("finds each file a > or >> redirection writes", () => {
     assert.deepEqual(writtenFiles("gh issue view 1 > a.md && echo x >> b.md; cmd 2>err.log &>all.log"), [
       "a.md",
@@ -207,6 +214,10 @@ describe("writtenFiles", () => {
 
   test("skips a redirection that reads, and a > inside quotes", () => {
     assert.deepEqual(writtenFiles("cat < in.md; echo \"> x.md\"; cat <<EOF\n> y.md\nEOF"), []);
+  });
+
+  test("finds a >& write to a file, and skips a copy of a file descriptor", () => {
+    assert.deepEqual(writtenFiles("cmd >& out.log; cmd >&2; cmd 2>&1; cmd >&-"), ["out.log"]);
   });
 
   test("finds a write inside a substitution", () => {

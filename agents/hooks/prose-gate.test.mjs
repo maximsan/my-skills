@@ -30,6 +30,7 @@ describe("bodyFile", () => {
   test("finds the body file of a gh issue or pr command", () => {
     assert.equal(bodyFile("gh issue edit 838 --body-file body.md", "/repo"), join("/repo", "body.md"));
     assert.equal(bodyFile("gh pr create -F /tmp/pr.md", "/repo"), "/tmp/pr.md");
+    assert.equal(bodyFile("gh pr create --body-file=body.md", "/repo"), join("/repo", "body.md"));
     assert.equal(
       bodyFile(`gh pr create --title "a b" --body-file 'my body.md'`, "/repo"),
       join("/repo", "my body.md"),

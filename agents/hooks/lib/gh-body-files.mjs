@@ -1,8 +1,6 @@
 // @ts-check
 // Finds the files a shell command sends to gh as an issue or PR body. `prose-gate` and `empty-body-gate` read them.
 
-import { shellCommands } from "./shell-commands.mjs";
-
 const BODY_ACTIONS = new Set(["create", "edit", "comment"]);
 const BODY_FILE_OPTIONS = new Set(["--body-file", "-F"]);
 const BODY_FILE_EQUALS = "--body-file=";
@@ -33,12 +31,12 @@ function commandBodyFiles(words) {
 }
 
 /**
- * The files a shell command sends as a body to `gh issue|pr create|edit|comment`.
- * @param {string} command the shell command
+ * The files a shell command line sends as a body to `gh issue` or `gh pr`, with `create`, `edit` or `comment`.
+ * @param {string[][]} commands the command line's simple commands, from `shellCommands`
  * @returns {string[]} each body file, as typed, in the order they appear; standard input is left out
  */
-export function bodyFiles(command) {
-  return shellCommands(command)
+export function bodyFiles(commands) {
+  return commands
     .flatMap(commandBodyFiles)
     .filter((path) => path !== STANDARD_INPUT);
 }

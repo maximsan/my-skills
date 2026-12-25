@@ -15,6 +15,7 @@ The agent hooks live in `agents/hooks/`, and each reads the input of every agent
   - One copy of each hook, checked by the repo's lint, type check and tests on macOS, Linux and Windows.
   - The hooks that check a shell command answer Cursor in its JSON format.
   - The worktree check knows each agent's own folder.
+  - `empty-body-gate` reads all four agents' input.
   - `log-tool` is written in Node, so it no longer needs Bash and `jq`.
 - `review-gate` read a `|` inside quotes or a heredoc as the start of a new command. So it blocked a read-only
   `grep` whose pattern held `|gh pr create`. The hooks now split a command line the way bash and zsh do.

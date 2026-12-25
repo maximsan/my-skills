@@ -17,6 +17,7 @@ import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { answerShellCall, isRunDirectly } from "./lib/agent-event.mjs";
 import { bodyFiles } from "./lib/gh-body-files.mjs";
+import { shellCommands } from "./lib/shell-commands.mjs";
 
 const SEEN_TEXTS_KEPT = 500;
 const SHOWN_CHARACTERS = 100;
@@ -38,7 +39,7 @@ const ASIDE_DASHES = 2;
  * @returns {string | null} the first body file's path, or null when no command publishes one
  */
 export function bodyFile(command, folder) {
-  const [path] = bodyFiles(command);
+  const [path] = bodyFiles(shellCommands(command));
 
   if (path === undefined) {
     return null;

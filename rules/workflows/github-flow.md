@@ -24,13 +24,13 @@ These are the exceptions to asking first. Fix them, then tell me in the same rep
 - A small problem next to your task: fix it in the branch already open for the task, and name it in the commit and the
   ticket body. Never file it as a new ticket. If it's large, needs a decision that isn't mine, or belongs to another
   area, ask.
-- Failing checks, a failing gate or a broken build on the default branch: fix it on sight.
+- Failing checks, a failing gate or a broken build on the default branch: fix it on sight, on a branch with a PR.
 - A small docs-only fix needs no ticket, branch or PR. Write it into the tree and show it to me. It stays uncommitted
   until I confirm it. Then either of us commits it, to the open branch for related work or to the default branch, and
   you may push it there without asking again. If the fix's branch has already landed, write it into the body of the
   ticket that owns it.
 
-Code goes to the default branch only when I ask.
+Code never goes to the default branch unasked. Only a docs fix I confirmed is pushed there.
 
 Before you leave work for a later ticket:
 
@@ -134,7 +134,7 @@ Other sessions, and I, change the same repos and tracker while you work.
 
 ## Keep your skills in the skills repo
 
-- Create a skill that serves more than one project in `~/projects/my/skills/skills/`, then link it from
+- Create a skill that serves more than one project in this repo's `skills/` folder, then link it from
   `~/.agents/skills` and `~/.claude/skills`. A Claude Code hook refuses a file write into a skill folder
   there that lands outside this repo.
 - Leave a skill installed from a package unchanged, because its next update replaces any change. Tell me what should

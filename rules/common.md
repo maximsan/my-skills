@@ -22,8 +22,9 @@ These rules apply everywhere. A machine's workflow rules win where they differ.
 - If nothing records a fact, say "Not recorded", and ask me if the answer matters. Never present a guess as a fact.
 - If you stated something unchecked, say so and correct it at once.
 - Check a package version or compatibility claim on the package registry. The package manager picks only versions the
-  current pins allow, so its result proves nothing. A fact already stated as checked needs no new check. If you doubt
-  it, ask me once.
+  current pins allow, so its result proves nothing.
+- Reuse a fact checked earlier in this session, unless what it describes may have changed since, such as CI state, a
+  branch after a push, or an issue body. Then check it again. If you doubt a fact, ask me once.
 - No invented facts, results or scenarios presented as real. Invented data is fine where a task needs it, such as mock
   data or test fixtures. A conditional is fine only as a checkable property of real code.
 
@@ -56,8 +57,7 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 - Give the options, each explained, with one recommended, so the choice is made before the work, not corrected after.
   Use the agent's question tool, or else a short numbered list.
 - Name what each question is about in plain words. Give any code name in it one line saying what it is.
-- Before profiling, deleting tests or starting a broad audit, agree on the question, the scope, a time limit and when
-  to stop.
+- Before profiling, deleting tests or starting a broad audit, agree on the question, scope, time limit and when to stop.
 - I'm a native Belarusian speaker. Ask me when unsure about Belarusian wording.
 
 ## Ask before high-impact actions
@@ -65,8 +65,8 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 - These need my approval: publishing or deploying; changing the default or a protected branch; force-pushing or
   rewriting published history; deleting a repository or a remote branch; changing access, security or billing
   settings; destructive changes to real content or user data; and any external action outside routine repository and
-  tracker work. This list wins over the routine "no asking needed" list, except for the default-branch fixes the
-  workflow rules allow.
+  tracker work. This list wins over the routine "no asking needed" list. Its one exception: a docs fix I confirmed may
+  be pushed to the default branch. Code never goes there unasked.
 - First give a recap: the destination, the exact change, the checks you ran, and the limits. Then wait for my yes. A
   remote URL or a destination alone is not approval. Ask again only if the scope or the destination changes.
 - Send a message to another person on my behalf only when I ask for it.
@@ -78,14 +78,13 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 
 - Before creating a file, search for one that already does the job, by what it does. Extend it instead.
 - When you replace something, update or delete the old one.
-- Record a decision once, where the project keeps decisions, as the ruling and its cost. The reasoning stays in the
-  ticket.
+- Record a decision once, where the project keeps decisions, as the ruling and its cost. The reasons stay in the ticket.
 - Before adding a decision record, find the one whose topic the ruling extends, and amend it. Propose a new one only
   after saying why none fits.
 - Keep a decision record to the decision, the limits it sets on future work, and when to revisit it. Cut measurements
   and citations, "what this makes easy", withdrawn options, and anything the code shows once the decision is known.
-- Docs and comments describe how things work now. Change history goes in the changelog. Leave out the story of the
-  session.
+- Docs, READMEs and comments describe how things work now, and keep useful sources and links. Change history goes in
+  the changelog. Leave out the story of the session.
 - Instruction files don't repeat each other or the config.
 - Write counts and version numbers only when the reader needs them. Always check them against the source first. If you
   want to change any of them, explain the reason to me.
@@ -100,18 +99,17 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 - If there's no glossary, propose one with the terms used so far. I check the entries before anything is created.
 - In chat, define a term on first use with the glossary's words. In repo docs, link to the glossary instead, so
   definitions don't drift apart.
-- Entry format: `**Term** — one-line definition in plain words.` An example if useful. `_Avoid_:` retired words, if
-  any.
+- Entry format: `**Term** — one-line definition in plain words.` An example if useful. `_Avoid_:` any retired words.
 
 ## Write code a reader understands on the first read
 
-Write clean, correct code that a reader understands without guessing or opening another file.
+Write clean, correct code with proper patterns, matched to the real problem. A reader understands it without guessing
+or opening another file.
 
 - A workaround that needs a paragraph of comment is wrong code: fix it. A real external bug gets one line and a link.
 - Add complexity only for a real problem you can name today, in one sentence. No layers "for the future", hardcoding,
   copy-paste, tangled code or quick hacks.
-- Prefer early returns and flat steps over nested conditions. Extract an expression that needs a comment into a named
-  value.
+- Prefer early returns and flat steps over nested conditions. Give an expression that needs a comment a named value.
 - Comment only a trap, why a value is what it is, or a third-party integration, never self-evident code. Use the
   language's doc-comment form, such as TSDoc in TypeScript, `///` in Dart or docstrings in Python. A project file may
   tighten this.
@@ -130,9 +128,9 @@ Write clean, correct code that a reader understands without guessing or opening 
 - Every app pins exact package versions, dev dependencies and overrides included: no `^` or `~`. A range lets a
   version jump on a fresh install, so a surprise update looks like a real bug. Pins make each version change show in
   the diff. A published library keeps ranges for its own dependencies.
-- On a security alert for a package, update to a compatible fixed release and run the project's checks. Don't read
-  the package's internals or chase every indirect dependency. Go deeper only when no compatible fix exists, the update
-  breaks something, or a finding stays unclear. Keep the report in proportion too.
+- On a security alert for a package, update to a compatible fixed release and run the project's checks. Don't read or
+  test the package's internals, or chase every indirect dependency. Go deeper only when no compatible fix exists, the
+  update breaks something, or a finding stays unclear. Keep the report in proportion too.
 - When I ask for a review of every file, list the files in scope and account for each one. Say which you read and
   which only a search, scan or test covered. Report what you left out or couldn't open. The review is finished only
   when every file is accounted for. Ordinary work needs no full-project review.
@@ -185,7 +183,9 @@ These apply to every file, ticket, PR, commit and answer.
 ## Done means checked
 
 - Mark a step done only with proof: the command you ran and the output line that shows it worked.
-- Run the checks the project requires, and more for riskier changes.
+- Run the checks the project requires, and more for riskier changes. A change to code, dependencies or behaviour
+  always gets the full checks. A change to static text only, such as copy or one link, gets a light check, such as
+  formatting. Ask before running the full checks when it's unclear they're needed.
 - Before saying you're finished, read `git diff`, not your memory of the session.
 - If a check fails or you skip a step, say so: the work isn't finished. Report the checks you ran and their limits too.
 - Never call code secure from scans or passing tests alone.

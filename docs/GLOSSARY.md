@@ -91,8 +91,8 @@ to report is a step you actually do.
 
 ## This repo's files
 
-**skills repo** — maximsan/my-skills, the repo that holds the shared rules, skills and setup for every agent and
-project, and this tool. There's one copy of each rule and skill, here. Every app points at it.
+**skills repo** — maximsan/my-skills. It holds the shared rules, the skills, the setup for every agent and project,
+and the `claude-rules` tool. There's one copy of each rule and skill in it. Every app points at it.
 _Avoid_: this repo.
 
 **common rules** — `rules/common.md` in the skills repo. How an agent should work on every task, on every machine: read the code

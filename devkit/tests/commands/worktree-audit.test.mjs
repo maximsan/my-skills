@@ -1,9 +1,12 @@
 // @ts-check
 
 import assert from "node:assert/strict";
-import { join } from "node:path";
-import { afterAll, describe, test } from "vitest";
+import { chmodSync, existsSync, mkdirSync, symlinkSync } from "node:fs";
+import { delimiter, join } from "node:path";
+import { afterAll, afterEach, describe, test, vi } from "vitest";
 import {
+  foldersFromLsof,
+  foldersFromProc,
   isInUse,
   isRecent,
   main,
@@ -12,12 +15,20 @@ import {
   statusOf,
 } from "../../lib/commands/worktree-audit.mjs";
 import { tempWorkspace, testContext } from "../setup.mjs";
-import { git, makeRepo } from "../utils.mjs";
+import { HOST_RULES } from "../../lib/shared/platform.mjs";
+import { git, makeRepo, write } from "../utils.mjs";
 
 const { root: workspace, cleanup } = tempWorkspace("worktree-audit");
 const stateDir = join(workspace, "state");
 const CLEAN = { inUse: false, changes: 0, merged: false, onGitHub: false, recent: false };
 const NOW = Date.parse("2026-11-05T12:00:00Z");
+const ON_WINDOWS = HOST_RULES.name === "win32";
+const IN_USE_WARNING = "Warning: neither lsof nor /proc lists the running processes, so no worktree shows "
+  + "\"in use\". A worktree in use may look free.";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 afterAll(cleanup);
 
@@ -158,5 +169,90 @@ describe("main", () => {
 
     assert.equal(await main([], context), 0, output());
     assert.deepEqual(rowsOf(output()).map((row) => row.split("\t").at(-2)).sort(), ["one", "two"]);
+  });
+});
+
+describe("process folders", () => {
+  test("lsof's listing gives each process's folder", () => {
+    assert.deepEqual(foldersFromLsof("p412\nfcwd\nn/wt/one\np977\nfcwd\nn/wt/two"), ["/wt/one", "/wt/two"]);
+    assert.deepEqual(foldersFromLsof(null), []);
+  });
+
+  // Windows makes a symbolic link only with extra rights. Root reads every folder, whatever its permissions.
+  test.skipIf(ON_WINDOWS || process.getuid?.() === 0)(
+    "/proc gives each process's folder, skipping a link it may not read",
+    async () => {
+      const proc = join(workspace, "proc");
+
+      mkdirSync(join(proc, "412"), { recursive: true });
+      symlinkSync("/wt/one", join(proc, "412", "cwd"));
+      mkdirSync(join(proc, "977"));
+      symlinkSync("/wt/other-user", join(proc, "977", "cwd"));
+      mkdirSync(join(proc, "self"));
+      symlinkSync("/wt/self", join(proc, "self", "cwd"));
+      chmodSync(join(proc, "977"), 0o000);
+
+      try {
+        assert.deepEqual(await foldersFromProc(proc), ["/wt/one"]);
+      } finally {
+        chmodSync(join(proc, "977"), 0o755);
+      }
+    },
+  );
+
+  test("a missing /proc gives no folder", async () => {
+    assert.deepEqual(await foldersFromProc(join(workspace, "no-proc")), []);
+  });
+});
+
+// Windows makes a symbolic link to git only with extra rights, and runs no shell script as a program.
+describe.skipIf(ON_WINDOWS)("main, by what lists the running processes", () => {
+  /**
+   * A folder holding a link to `git`, for a PATH without the system's own programs.
+   * @param {string} bin  the folder to make
+   * @returns {string} the folder
+   */
+  function folderWithGit(bin) {
+    const gitFolder = (process.env.PATH ?? "").split(delimiter).find((folder) => existsSync(join(folder, "git")));
+
+    assert.ok(gitFolder, "git is on the PATH");
+    mkdirSync(bin, { recursive: true });
+    symlinkSync(join(gitFolder, "git"), join(bin, "git"));
+
+    return bin;
+  }
+
+  test("without lsof, warns once when /proc lists no process, and still prints the worktree", async () => {
+    const root = join(workspace, "no-lsof");
+    const app = makeRepo(root, "app");
+
+    git(app, "worktree", "add", "--quiet", join(root, "app-feature"), "-b", "feature");
+    vi.stubEnv("PATH", folderWithGit(join(workspace, "bin-git-only")));
+
+    const { context, output } = testContext({ cwd: root, stateDir });
+
+    assert.equal(await main([], context), 0, output());
+    assert.match(output(), /\tfeature\t/);
+    assert.equal(output().split("\n").filter((line) => line === IN_USE_WARNING).length, existsSync("/proc") ? 0 : 1);
+  });
+
+  test("lsof's folders mark a worktree in use, with no warning", async () => {
+    const root = join(workspace, "with-lsof");
+    const app = makeRepo(root, "app");
+    const busy = join(root, "app-busy");
+
+    git(app, "worktree", "add", "--quiet", busy, "-b", "busy");
+
+    const bin = folderWithGit(join(workspace, "bin-lsof"));
+
+    write(join(bin, "lsof"), `#!/bin/sh\nprintf 'p412\\nfcwd\\nn%s\\n' '${busy}'\n`);
+    chmodSync(join(bin, "lsof"), 0o755);
+    vi.stubEnv("PATH", bin);
+
+    const { context, output } = testContext({ cwd: root, stateDir });
+
+    assert.equal(await main([], context), 0, output());
+    assert.match(output(), new RegExp(`^${STATUS.inUse}\t.*\tbusy\t`, "m"));
+    assert.doesNotMatch(output(), /Warning/);
   });
 });

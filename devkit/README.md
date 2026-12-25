@@ -146,6 +146,14 @@ pnpm vitest run devkit                  # devkit's tests only
 
 The house rules, each with its reason, are in the repo's `eslint.config.mjs`. GitHub runs the tests on Linux, macOS and Windows for every pull request, in the repo's `check` workflow.
 
+To run devkit's tests on Linux from macOS or Windows, use Docker from the repo's top folder. The command copies the repo inside the container, installs the check tools for Linux there, and runs the tests as the `node` user. Your own folder stays read-only.
+
+```bash
+docker run --rm --init -u node -v "$PWD":/repo:ro node:26 sh -c 'cp -R /repo /tmp/work && cd /tmp/work && rm -rf node_modules devkit/node_modules && npx --yes pnpm@12.30.1 install --frozen-lockfile && npx --yes pnpm@12.30.1 vitest run devkit'
+```
+
+Keep `--init`. Without it, the container's first process doesn't clear away ended child processes, and the test that kills a timed-out command can fail. The pnpm version is the one the repo's `package.json` names in `packageManager`.
+
 ## Known limits
 
 - **The tests run on Windows only in CI,** never on the Cloud PC. On macOS and Linux the Windows entry of the platform rules is tested too. These Windows behaviours still need a check on the Cloud PC:

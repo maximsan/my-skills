@@ -6,7 +6,7 @@
 // GitHub, and "merged" means it is in the default branch or in a merged pull request, which also finds a squash
 // merge.
 
-import { readdir, stat } from "node:fs/promises";
+import { readdir, readlink, stat } from "node:fs/promises";
 import path from "node:path";
 import {
   DAY_MS,
@@ -24,6 +24,15 @@ import {
 } from "../shared/index.mjs";
 
 const DEFAULT_BRANCHES = ["origin/HEAD", "origin/main", "origin/master"];
+
+/** Where Linux lists its running processes, one folder per process id. */
+const PROC_FOLDER = "/proc";
+
+/** A process's folder in `/proc` is named by its id, such as `412`; `self` and the system's files are not processes. */
+const PROCESS_ID = /^\d+$/;
+
+const IN_USE_WARNING = "Warning: neither lsof nor /proc lists the running processes, so no worktree shows "
+  + "\"in use\". A worktree in use may look free.";
 const RECENT_DAYS = 7;
 const KIBIBYTES_PER_GIBIBYTE = 1024 * 1024;
 
@@ -37,6 +46,7 @@ Reads only: nothing is fetched, changed or removed.
 
 Each folder is searched down to each repo, at any depth. Dot-folders and ${NODE_MODULES} are skipped.
 One row per worktree: its status, size in GB, the date its folder last changed, its branch and its folder.
+"in use" comes from lsof, or on Linux from /proc. When neither lists a running program, a warning says so.
 `;
 
 /** From most to least reason to keep the folder. */
@@ -182,13 +192,36 @@ async function oneFolderPerRepo(roots) {
 }
 
 /**
- * The current folder of each running process.
- * @returns {Promise<Set<string>>} the folders, each once
+ * The current folder of each running process, as `lsof` lists them.
+ * @param {string | null} listing  what `lsof -d cwd -Fn` printed, or null when it is missing or failed
+ * @returns {string[]} the folders; empty when `lsof` named none
+ */
+export function foldersFromLsof(listing) {
+  return (listing ?? "").split(LINE_BREAK).filter((line) => line.startsWith("n")).map((line) => line.slice(1));
+}
+
+/**
+ * The current folder of each process `procFolder` lists, from its `/proc/<pid>/cwd` link, as the proc_pid_cwd(5)
+ * manual page describes. A link this process may not read, such as another user's, is skipped.
+ * @param {string} procFolder  where Linux lists its processes, `/proc`
+ * @returns {Promise<string[]>} the folders; empty when there is no such folder, as on Windows and macOS
+ */
+export async function foldersFromProc(procFolder) {
+  const names = await readdir(procFolder).catch(() => []);
+  const links = await Promise.all(names.filter((name) => PROCESS_ID.test(name))
+    .map((processId) => readlink(path.join(procFolder, processId, "cwd")).catch(() => null)));
+
+  return links.filter((link) => link !== null);
+}
+
+/**
+ * The current folder of each running process: from `lsof`, or, when it names none, from Linux's `/proc`.
+ * @returns {Promise<Set<string>>} the folders, each once; empty when neither source names one
  */
 async function processFolders() {
-  const listing = (await printed(runProgram("lsof", ["-d", "cwd", "-Fn"]))) ?? "";
+  const fromLsof = foldersFromLsof(await printed(runProgram("lsof", ["-d", "cwd", "-Fn"])));
 
-  return new Set(listing.split(LINE_BREAK).filter((line) => line.startsWith("n")).map((line) => line.slice(1)));
+  return new Set(fromLsof.length > 0 ? fromLsof : await foldersFromProc(PROC_FOLDER));
 }
 
 /**
@@ -328,6 +361,10 @@ export async function main(argv, context) {
 
   for (const folder of missing) {
     context.print(`Stale record, folder is gone: ${folder}. git worktree prune clears it.`);
+  }
+
+  if (workingFolders.size === 0) {
+    context.print(IN_USE_WARNING);
   }
 
   return EXIT_OK;

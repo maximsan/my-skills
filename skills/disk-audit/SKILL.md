@@ -1,6 +1,6 @@
 ---
 name: disk-audit
-description: "Audit disk space on macOS and propose a cleanup. Use when the disk is nearly full, a free-disk check fails, the user asks what takes space or grew, asks which worktrees can go, before a long build or test run, or when a test suite fails under load."
+description: "Audit disk space on macOS, and audit worktrees on any system, then propose a cleanup. Use when the disk is nearly full, a free-disk check fails, the user asks what takes space or grew, asks which worktrees can go, before a long build or test run, or when a test suite fails under load."
 ---
 
 # Disk audit
@@ -11,6 +11,10 @@ one as `node "$(realpath ~/.agents/skills/disk-audit)/../../devkit/index.mjs" <c
 
 `devkit disk-audit` works only on macOS, because it reads macOS folders and runs macOS tools. On another system it
 prints one line saying it needs macOS.
+
+`devkit worktree-audit` works on any system. It finds the folder each running program works in with `lsof`, a tool
+that lists open files, or on Linux from `/proc`. When `lsof` and `/proc` both name no folder, as on Windows, it warns
+that a worktree in use may look free.
 
 Measure first, verify each candidate, ask, then delete and measure again.
 

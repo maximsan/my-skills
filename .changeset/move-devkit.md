@@ -25,6 +25,10 @@ The `disk-audit` skill's three scripts became the three new commands, with fixes
   - It still lists each worktree once, picking one folder per repo by `git rev-parse --git-common-dir`.
 - `worktree-audit` drops the Codex chat column, which it read from Codex's private database.
 - `worktree-audit` drops its search of `~/.codex/worktrees`.
+- `worktree-audit` works on every system, as in [Fix four bugs in the disk-audit and github-tracker scripts](https://github.com/maximsan/my-skills/pull/70).
+  - Old: it found the folder each running program works in only with `lsof`, a tool that lists open files. Without `lsof`, every worktree looked free, with no warning.
+  - New: without `lsof`, it reads Linux's `/proc` folder, which holds one `cwd` link per running program, as the `proc_pid_cwd(5)` manual page describes. It skips a link it may not read.
+  - New: when `lsof` and `/proc` both name no folder, as on Windows, it prints one warning line: a worktree in use may look free.
 - A worktree whose top folder changed in the last 7 days still counts as recent.
 - `disk-audit` reads the Homebrew folder from `brew --prefix`, and leaves it out when Homebrew isn't installed.
   - Old: it read `/opt/homebrew`.

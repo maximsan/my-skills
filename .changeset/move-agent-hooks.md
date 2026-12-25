@@ -10,6 +10,7 @@ The agent hooks live in `agents/hooks/`, and each reads the input of every agent
   - BrewPath, one of the owner's apps, had its own worktree check in Dart. It allowed worktrees only in
     `.claude/worktrees/`.
   - `skill-home-gate` sat in `cli/hooks/`.
+  - `empty-body-gate`, which blocks an empty `gh` body file, ran only in Claude Code.
 - New:
   - One copy of each hook, checked by the repo's lint, type check and tests on macOS, Linux and Windows.
   - The hooks that check a shell command answer Cursor in its JSON format.

@@ -13,6 +13,7 @@ as `~/.claude/settings.json` for Claude Code.
 | `git-add-gate.mjs` | Blocks `git add -A`, `--all` and `.` | Claude Code, Codex, Cursor, OpenCode |
 | `zsh-equals-gate.mjs` | Blocks a bare word starting with `=`, which zsh turns into a program's path | Claude Code, Codex, Cursor, OpenCode |
 | `worktree-location-gate.mjs` | Blocks a `git worktree add` that aims outside the agent's own worktree folder. The agent's name is its one argument: `claude`, `codex`, `cursor` or `opencode` | Claude Code, Codex, Cursor, OpenCode |
+| `empty-body-gate.mjs` | Blocks a `gh` issue or PR command whose body file is empty, which would delete the description | Claude Code, Codex, Cursor, OpenCode |
 | `prose-gate.mjs` | Blocks an issue or PR body with an aside between two em dashes. Claude Code doesn't run it | Codex, Cursor, OpenCode |
 | `unpushed-temp-clones.mjs` | Warns about temp-folder clones with commits on no remote | Claude Code, Codex, Cursor, OpenCode |
 | `log-tool.mjs` | After a skill load, a helper-agent start or an outside tool call, tells the agent to announce it in one line | Claude Code; Codex for outside tools |

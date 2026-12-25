@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, test } from "vitest";
-import { gitSubcommand, shellCommands } from "./shell-commands.mjs";
+import { gitSubcommand, shellCommands, writtenFiles } from "./shell-commands.mjs";
 
 describe("shellCommands", () => {
   test("splits where a command ends", () => {
@@ -192,6 +192,25 @@ describe("shellCommands", () => {
 
   test("reads a quote left open to the end", () => {
     assert.deepEqual(shellCommands(`gh pr edit 840 --title "open`), [["gh", "pr", "edit", "840", "--title", "open"]]);
+  });
+});
+
+describe("writtenFiles", () => {
+  test("finds each file a > or >> redirection writes", () => {
+    assert.deepEqual(writtenFiles("gh issue view 1 > a.md && echo x >> b.md; cmd 2>err.log &>all.log"), [
+      "a.md",
+      "b.md",
+      "err.log",
+      "all.log",
+    ]);
+  });
+
+  test("skips a redirection that reads, and a > inside quotes", () => {
+    assert.deepEqual(writtenFiles("cat < in.md; echo \"> x.md\"; cat <<EOF\n> y.md\nEOF"), []);
+  });
+
+  test("finds a write inside a substitution", () => {
+    assert.deepEqual(writtenFiles("echo $(gh pr view 2 > c.md)"), ["c.md"]);
   });
 });
 

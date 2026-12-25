@@ -16,12 +16,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { answerShellCall, isRunDirectly } from "./lib/agent-event.mjs";
-import { shellCommands } from "./lib/shell-commands.mjs";
+import { bodyFiles } from "./lib/gh-body-files.mjs";
 
 const SEEN_TEXTS_KEPT = 500;
 const SHOWN_CHARACTERS = 100;
-const BODY_ACTIONS = new Set(["create", "edit", "comment"]);
-const BODY_FILE_OPTIONS = new Set(["--body-file", "-F"]);
 const FENCED_BLOCK = /^```[\s\S]*?^```/gm;
 const NOT_PROSE_LINE = /^[#|>].*$/gm;
 const INLINE_CODE = /`[^`]*`/g;
@@ -37,22 +35,16 @@ const ASIDE_DASHES = 2;
  * The file a gh command publishes as a body.
  * @param {string} command the shell command
  * @param {string} folder the folder the command runs in
- * @returns {string | null} the body file's path, or null when no command publishes one
+ * @returns {string | null} the first body file's path, or null when no command publishes one
  */
 export function bodyFile(command, folder) {
-  for (const words of shellCommands(command)) {
-    const [program, group, action] = words;
-    const optionAt = words.findIndex((word, index) => BODY_FILE_OPTIONS.has(word) && index + 1 < words.length);
-    const isBodyCommand = program === "gh" && (group === "issue" || group === "pr") && BODY_ACTIONS.has(action);
+  const [path] = bodyFiles(command);
 
-    if (isBodyCommand && optionAt !== -1) {
-      const path = words[optionAt + 1];
-
-      return isAbsolute(path) ? path : join(folder, path);
-    }
+  if (path === undefined) {
+    return null;
   }
 
-  return null;
+  return isAbsolute(path) ? path : join(folder, path);
 }
 
 /**

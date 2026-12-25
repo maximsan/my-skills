@@ -5,7 +5,8 @@
 //
 // It reads what agents type, not every shell feature:
 // - Quotes are removed from each word: '…', "…" and $'…'.
-// - A heredoc's body, a comment, and a redirection with its target are dropped.
+// - A heredoc's body, a comment, and a redirection with its target are dropped from the words. `writtenFiles` lists
+//   the files that `>` and `>>` write.
 // - A command substitution, `$(…)` or backticks, stays in its word as written, and its commands are read as commands
 //   of their own, also inside double quotes, because the shell runs them.
 // - Variable assignments and wrappers such as `sudo -E` or `timeout 5` are dropped from the start of a command, with
@@ -517,14 +518,23 @@ function fromProgram(words) {
 }
 
 /**
- * The simple commands in a shell command line, each as its words.
- * @param {string} text the command line
- * @returns {string[][]} each command's words, in the order they appear; the commands inside a substitution come
- *   before the command that holds them, as the shell runs them
+ * @typedef {object} CommandLine a shell command line, read
+ * @property {string[][]} commands each simple command's words, in the order they appear; the commands inside a
+ *   substitution come before the command that holds them, as the shell runs them
+ * @property {string[]} writtenFiles each file a `>` or `>>` redirection writes, in the order they appear
  */
-export function shellCommands(text) {
+
+/**
+ * Reads a shell command line into its simple commands and the files it writes.
+ * @param {string} text the command line
+ * @returns {CommandLine} the command line, read
+ */
+function readCommandLine(text) {
   /** @type {string[][]} */
   const commands = [];
+
+  /** @type {string[]} */
+  const writes = [];
 
   /** @type {string[]} */
   let current = [];
@@ -545,11 +555,12 @@ export function shellCommands(text) {
   };
 
   /**
-   * Skips blanks, then reads and drops the word there: a redirection's target.
+   * Skips blanks, then reads the word there, a redirection's target, and leaves it out of the command's words.
    * @param {number} from the index after the redirection's operator
-   * @returns {number} the index just past the target
+   * @returns {{ target: string | null, end: number }} the target, or null when no word follows, and the index just
+   *   past it
    */
-  const skipTarget = (from) => {
+  const readTarget = (from) => {
     let targetAt = from;
 
     while (text[targetAt] === " " || text[targetAt] === "\t") {
@@ -559,7 +570,13 @@ export function shellCommands(text) {
     const targetChar = text[targetAt] ?? "";
     const isWordStart = targetChar !== "" && !COMMAND_BREAKS.has(targetChar) && !WORD_BREAKS.has(targetChar);
 
-    return isWordStart ? readWord(text, targetAt).end : targetAt;
+    if (!isWordStart) {
+      return { target: null, end: targetAt };
+    }
+
+    const { word, end } = readWord(text, targetAt);
+
+    return { target: word, end };
   };
 
   while (index < text.length) {
@@ -581,12 +598,20 @@ export function shellCommands(text) {
       }
 
       if (rest.startsWith(HERESTRING)) {
-        index = skipTarget(index + HERESTRING.length);
+        index = readTarget(index + HERESTRING.length).end;
       } else if (heredoc) {
         heredocs.push(heredoc);
         index += heredoc.length;
       } else {
-        index = skipTarget(index + (rest.match(REDIRECTION)?.groups?.operator.length ?? 1));
+        const operator = rest.match(REDIRECTION)?.groups?.operator ?? char;
+        const { target, end } = readTarget(index + operator.length);
+
+        // `>&2` copies a file descriptor; it writes no file.
+        if (target !== null && operator.includes(">") && !operator.endsWith("&")) {
+          writes.push(target);
+        }
+
+        index = end;
       }
     } else if (COMMAND_BREAKS.has(char)) {
       endCommand();
@@ -599,7 +624,10 @@ export function shellCommands(text) {
       current.push(word);
 
       for (const substitution of substitutions) {
-        commands.push(...shellCommands(substitution));
+        const inner = readCommandLine(substitution);
+
+        commands.push(...inner.commands);
+        writes.push(...inner.writtenFiles);
       }
 
       lastWordEnd = end;
@@ -609,8 +637,23 @@ export function shellCommands(text) {
 
   endCommand();
 
-  return commands;
+  return { commands, writtenFiles: writes };
 }
+
+/**
+ * The simple commands in a shell command line, each as its words.
+ * @param {string} text the command line
+ * @returns {string[][]} each command's words, in the order they appear; the commands inside a substitution come
+ *   before the command that holds them, as the shell runs them
+ */
+export const shellCommands = (text) => readCommandLine(text).commands;
+
+/**
+ * The files a shell command line writes with a `>` or `>>` redirection.
+ * @param {string} text the command line
+ * @returns {string[]} each file, as typed, in the order they appear
+ */
+export const writtenFiles = (text) => readCommandLine(text).writtenFiles;
 
 /**
  * The git subcommand a command runs, after git's own options.

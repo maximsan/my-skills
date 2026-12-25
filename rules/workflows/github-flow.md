@@ -27,10 +27,8 @@ These are the exceptions to asking first. Fix them, then tell me in the same rep
 - Failing checks, a failing gate or a broken build on the default branch: fix it on sight, on a branch with a PR.
 - A small docs-only fix needs no ticket, branch or PR. Write it into the tree and show it to me. It stays uncommitted
   until I confirm it. Then either of us commits it, to the open branch for related work or to the default branch, and
-  you may push it there without asking again. If the fix's branch has already landed, write it into the body of the
-  ticket that owns it.
-
-The one push to the default branch that needs no new ask is a docs fix I confirmed.
+  you may push it there without asking again. This is the only push to the default branch that needs no new approval.
+  If the fix's branch has already landed, write it into the body of the ticket that owns it.
 
 Before you leave work for a later ticket:
 

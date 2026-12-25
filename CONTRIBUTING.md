@@ -36,26 +36,30 @@ One idea per commit. If the body needs "and also", it's two commits.
 
 `pnpm check` lints, type-checks and runs every test.
 
-Every push runs the checks first, and a failure stops the push. The push runs them in this order:
+Every push runs the push checks first, in this order, and a failure stops the push:
 
-1. It stops at once when Docker isn't running, with one line saying to start Docker Desktop. The Linux tests are never
-   skipped.
-2. `pnpm check` on your computer.
-3. Every test on Linux, in a Docker container: Node 26, the repo mounted read-only, as a user without root. The
-   container clones the commit you push and installs the check tools there.
+1. The push stops at once when Docker isn't running, with one line saying to start Docker Desktop. Every push runs
+   the Linux tests.
+2. `pnpm check` runs on your computer, on the working folder as it is, uncommitted changes included.
+3. Every test of each pushed commit runs on Linux, in a Docker container: Node 26, the repo's git folder mounted
+   read-only, as a user without root. The container clones the commit and installs the repo's dependencies with
+   `pnpm install` there.
 
-   Keep `--init` in that container's command. It starts a small helper as the container's first program, and the
-   helper cleans up finished child programs. Old devkit's Docker run had `node` as the first program, and without
-   `--init` its test that stops a timed-out command failed.
+   Keep `--init` in that container's command. Docker's `--init` flag starts a small helper as the container's first
+   program, and the helper cleans up finished child programs. devkit's README, before devkit moved into this repo,
+   gave a `docker run` command whose container started `node` first. Without `--init`, devkit's test that stops a
+   timed-out command failed there.
 
-To run the three steps without pushing, run `node tools/push-checks.mjs` from the repo's top folder.
+A push that only deletes a branch runs no push checks. To run the three steps without pushing, on the current
+commit, run `node tools/push-checks.mjs` from the repo's top folder.
 
-The checks are git's `pre-push` hook, in [`tools/push-checks.mjs`](tools/push-checks.mjs). `pnpm install` registers
-it in the repo's git config, beside any hooks of your global git config. When `pnpm install` finds nothing to do, run
-`pnpm run prepare` to register it.
+The push checks are a `pre-push` git hook, in [`tools/push-checks.mjs`](tools/push-checks.mjs). `pnpm install`
+registers it in the repo's git config as a named git hook: one set as `hook.<name>.command`, which git runs beside
+every other git hook for the same event. Your global git config's git hooks keep running. When `pnpm install` finds
+nothing to do, run `pnpm run prepare` to register it.
 
-GitHub runs the checks on Linux, macOS and Windows only after a push to `main`, such as a merged pull request. Windows
-can't run in a container on a Mac, so a branch is tested on Windows only once it lands on `main`.
+GitHub's check workflow runs only after a push to `main`, such as a merged pull request. It runs on Linux, macOS and
+Windows. Windows can't run in a container on a Mac, so a branch is tested on Windows only once it lands on `main`.
 
 ## Changesets
 

@@ -276,8 +276,8 @@ answer the lists that way.
   cover the layout too, so eslint is the only formatter: `pnpm format` fixes what it can.
 
 Every push runs `pnpm check`, then every test on Linux in Docker, as
-[CONTRIBUTING.md](../../CONTRIBUTING.md#checks) says. GitHub runs `pnpm check` on Linux, and the tests on Windows and
-macOS too, only after a push to `main`: see `.github/workflows/check.yml`.
+[CONTRIBUTING.md](../../CONTRIBUTING.md#checks) says. GitHub's check workflow runs only after a push to `main`. It runs
+`pnpm check` on Linux, and the tests on Windows and macOS: see `.github/workflows/check.yml`.
 
 A change made for a reason you'd want back later gets a changeset, as
 [CONTRIBUTING.md](../../CONTRIBUTING.md#changesets) says.

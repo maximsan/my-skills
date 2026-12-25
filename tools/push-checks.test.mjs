@@ -1,12 +1,21 @@
 // @ts-check
 
 import assert from "node:assert/strict";
+import { dirname, join } from "node:path";
 import { describe, test } from "vitest";
-import { DOCKER_MISSING, hookSettings, linuxTestArgs, pushChecks, withoutGitVariables } from "./push-checks.mjs";
+import {
+  DOCKER_MISSING,
+  HOOK_SETTINGS,
+  linuxTestArgs,
+  pushChecks,
+  pushedCommits,
+  withoutGitVariables,
+} from "./push-checks.mjs";
 
-const REPO = "/Users/me/projects/skills";
-const GIT_FOLDER = "/Users/me/projects/skills/.git";
-const COMMIT = "6122dc2f0e1d2c3b4a5968778695a4b3c2d1e0f9";
+// This repo, and two of its commits.
+const REPO = dirname(import.meta.dirname);
+const GIT_FOLDER = join(REPO, ".git");
+const COMMIT = "6122dc2ae56821b4ff87f7720cd83dae2a3599a9";
 
 /**
  * A stand-in for running programs: records each call and answers with the exit status `statusOf` gives.
@@ -46,10 +55,12 @@ function recorder(statusOf) {
   };
 }
 
-const target = { repo: REPO, gitFolder: GIT_FOLDER, commit: COMMIT };
+const OTHER_COMMIT = "01d2364516c94b2e45aac59b08f5c0ee481dbbc6";
+const NO_COMMIT = "0".repeat(COMMIT.length);
+const target = { repo: REPO, gitFolder: GIT_FOLDER, commits: [COMMIT] };
 
 describe("pushChecks", () => {
-  test("stops the push with one line when Docker isn't running, before the long checks", () => {
+  test("stops the push with one line when Docker isn't running, before pnpm check", () => {
     const { calls, printed, run, print } = recorder((program) => (program === "docker" ? 1 : 0));
 
     assert.equal(pushChecks({ ...target, run, print, env: {} }), 1);
@@ -62,6 +73,22 @@ describe("pushChecks", () => {
 
     assert.equal(pushChecks({ ...target, run, print, env: {} }), 2);
     assert.deepEqual(calls.map(({ program }) => program), ["docker", "pnpm"]);
+  });
+
+  test("runs nothing when the push only deletes branches", () => {
+    const { calls, run, print } = recorder(() => 0);
+
+    assert.equal(pushChecks({ ...target, commits: [], run, print, env: {} }), 0);
+    assert.deepEqual(calls, []);
+  });
+
+  test("tests each pushed commit on Linux, and stops at the first that fails", () => {
+    const { calls, run, print } = recorder((program, args) => (args.includes(`COMMIT=${COMMIT}`) ? 1 : 0));
+
+    const commits = [OTHER_COMMIT, COMMIT, "f".repeat(COMMIT.length)];
+
+    assert.equal(pushChecks({ ...target, commits, run, print, env: {} }), 1);
+    assert.deepEqual(calls.filter(({ args }) => args[0] === "run").length, 2);
   });
 
   test("stops the push when the Linux tests fail", () => {
@@ -98,6 +125,23 @@ describe("linuxTestArgs", () => {
   });
 });
 
+describe("pushedCommits", () => {
+  test("names each commit git pushes, once, and leaves out a deleted branch", () => {
+    const stdin = [
+      `refs/heads/feat/move-devkit ${COMMIT} refs/heads/feat/move-devkit ${OTHER_COMMIT}`,
+      `refs/heads/fix/old ${NO_COMMIT} refs/heads/fix/old ${OTHER_COMMIT}`,
+      `refs/tags/v1 ${COMMIT} refs/tags/v1 ${NO_COMMIT}`,
+      "",
+    ].join("\n");
+
+    assert.deepEqual(pushedCommits(stdin), [COMMIT]);
+  });
+
+  test("is empty when git names nothing to push", () => {
+    assert.deepEqual(pushedCommits(""), []);
+  });
+});
+
 describe("withoutGitVariables", () => {
   test("keeps every variable but git's own", () => {
     assert.deepEqual(withoutGitVariables({ HOME: "/Users/me", GIT_DIR: ".git", GIT_WORK_TREE: "." }), {
@@ -106,11 +150,14 @@ describe("withoutGitVariables", () => {
   });
 });
 
-describe("hookSettings", () => {
-  test("names the push checks as one pre-push hook in the repo's own git config", () => {
-    assert.deepEqual(hookSettings(), [
+describe("HOOK_SETTINGS", () => {
+  test("names the push checks as one pre-push hook, run only where the tool and node exist", () => {
+    assert.deepEqual(HOOK_SETTINGS, [
       ["hook.push-checks.event", "pre-push"],
-      ["hook.push-checks.command", "test -f tools/push-checks.mjs || exit 0; exec node tools/push-checks.mjs"],
+      [
+        "hook.push-checks.command",
+        "test -f tools/push-checks.mjs && command -v node >/dev/null || exit 0; exec node tools/push-checks.mjs",
+      ],
     ]);
   });
 });

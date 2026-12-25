@@ -30,7 +30,7 @@ const DEFAULT_BRANCHES = ["origin/HEAD", "origin/main", "origin/master"];
 const PROCESS_ID = /^\d+$/;
 
 /** Printed when no source names a running process's folder, so the "in use" status can't be trusted. */
-export const IN_USE_WARNING = "Warning: lsof and /proc both list no running program. A worktree in use may look free.";
+export const IN_USE_WARNING = "Warning: found no folder of a running program, so a worktree in use may look free.";
 
 const RECENT_DAYS = 7;
 const KIBIBYTES_PER_GIBIBYTE = 1024 * 1024;
@@ -45,7 +45,7 @@ Reads only: nothing is fetched, changed or removed.
 
 Each folder is searched down to each repo, at any depth. Dot-folders and ${NODE_MODULES} are skipped.
 One row per worktree: its status, size in GB, the date its folder last changed, its branch and its folder.
-"in use" comes from lsof, or on Linux from /proc. When lsof and /proc both list no program, a warning says so.
+"in use" comes from lsof, or on Linux from /proc. When neither finds a running program's folder, a warning says so.
 `;
 
 /** From most to least reason to keep the folder. */
@@ -200,15 +200,15 @@ export function foldersFromLsof(listing) {
 }
 
 /**
- * The current folder of each process `procFolder` lists, from its `/proc/<pid>/cwd` link, as the proc_pid_cwd(5)
+ * The current folder of each process `processFolderLinks` lists, from its `<pid>/cwd` link, as the proc_pid_cwd(5)
  * manual page describes. A link this process may not read, such as another user's, is skipped.
- * @param {string} procFolder  where the system lists its processes, `/proc` on Linux
+ * @param {string} processFolderLinks  where the system keeps its `<pid>/cwd` links, `/proc` on Linux
  * @returns {Promise<string[]>} the folders; empty when the folder can't be read
  */
-export async function foldersFromProc(procFolder) {
-  const names = await readdir(procFolder).catch(() => []);
+export async function foldersFromProc(processFolderLinks) {
+  const names = await readdir(processFolderLinks).catch(() => []);
   const links = await Promise.all(names.filter((name) => PROCESS_ID.test(name))
-    .map((processId) => readlink(path.join(procFolder, processId, "cwd")).catch(() => null)));
+    .map((processId) => readlink(path.join(processFolderLinks, processId, "cwd")).catch(() => null)));
 
   return links.filter((link) => link !== null);
 }

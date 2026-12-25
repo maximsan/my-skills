@@ -206,7 +206,7 @@ describe("process folders", () => {
   });
 
   // Windows makes a symbolic link only with extra rights.
-  test.skipIf(ON_WINDOWS)("without lsof, the process links the platform rules name give the folders", async () => {
+  test.skipIf(ON_WINDOWS)("without lsof, reads program folders from the /proc the platform rules give", async () => {
     const links = join(workspace, "proc-links");
 
     mkdirSync(join(links, "412"), { recursive: true });

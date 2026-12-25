@@ -57,8 +57,9 @@ const NO_POSITIONAL_ACCESS = [
   { selector: "CallExpression[callee.property.name='at'][arguments.0.type='Literal']", message: POSITION_MESSAGE },
 ];
 
-// Only the entry points talk to the process: run.mjs for the tool, each script Claude Code runs as a hook, and each
-// script a skill runs. The rest takes the operating system and the home folder from the context.
+// Only the entry points talk to the process: run.mjs for the tool, each script Claude Code runs as a hook, each
+// script a skill runs, and the repo's own tools in tools/. The rest takes the operating system and the home folder
+// from the context.
 const PROCESS_MESSAGE = "Take this from the command's context; only the entry points read it from the process.";
 const NO_PROCESS_READS = [
   { selector: "MemberExpression[object.name='process'][property.name='platform']", message: PROCESS_MESSAGE },
@@ -148,7 +149,7 @@ export default [
     },
   },
   {
-    files: ["cli/run.mjs", "cli/hooks/*.mjs", "skills/*/*.mjs", "skills/*/scripts/*.mjs"],
+    files: ["cli/run.mjs", "cli/hooks/*.mjs", "skills/*/*.mjs", "skills/*/scripts/*.mjs", "tools/*.mjs"],
     rules: { "no-restricted-syntax": ["error", ...NO_INLINE_VALUES, ...NO_POSITIONAL_ACCESS] },
   },
   {

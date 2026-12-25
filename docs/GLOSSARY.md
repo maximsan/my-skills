@@ -2,15 +2,15 @@
 
 The terms the rules, the skills, the `claude-rules` tool and these docs use in their own sense, in plain words. Terms
 are grouped by where you'll meet them. General terms, such as git, npm or PowerShell, are left to their own docs.
-What the tool's output means is in the [user guide](cli/user-guide.md#how-every-command-works).
+What the tool's output means is in the [user guide](../task-flow/docs/user-guide.md#how-every-command-works).
 
 Jump to:
 - [Rules and skills](#rules-and-skills)
-- [This setup's files and folders](#this-setups-files-and-folders)
+- [This repo's files](#this-repos-files)
 - [Claude Code](#claude-code)
 - [Git](#git)
-- [Windows](#windows)
 - [The tool's own words](#the-tools-own-words)
+- [The task flow](#the-task-flow): its words, its files and folders, and Windows
 - [devkit](#devkit)
 
 ---
@@ -20,10 +20,6 @@ Jump to:
 **owner** — the person these rules serve.
 
 **shared set** — the instructions, skills, hooks and tooling, which are reused by every project.
-
-**task flow** — the optional way of working with one task folder per ticket, filled by the five `task-` skills in
-order: investigate, plan, implement, review, learn. It is off on the Macs.
-_Avoid_: w365 workflow, ticket-folder workflow.
 
 **agent-wide item** — a part of the shared set that every agent reads on its own, so a project needs no change. For
 example: the instructions, skills and agent hooks.
@@ -73,32 +69,18 @@ debugging, which is what stops it forgetting what it found two questions ago.
 **debug tag** — a marker like `[DBG C3]` at the start of every temporary log line. It makes the output filterable
 with one grep, and proves the logging is all gone afterwards with another.
 
-**scratch folder** — `investigations\<app>\<TICKET>\scratch\`, in the projects folder. Where throwaway and
-experimental work goes. It's outside every repo, so abandoned experiments can't end up in your commits by accident.
-
 **model file** — the existing file a new one is copied from. Named before any code gets written, so "match the local
 style" becomes something you can check rather than something Claude can claim.
 
-**skill** — instructions for one kind of task, saved as a file in `prompts\skills\`. You can type `/debug` to use
+**skill** — instructions for one kind of task, saved as a folder in this repo: in `skills/`, or in
+the task flow's folder for the task skills. You can type `/debug` to use
 it, or Claude can pick it itself based on its description.
 
 **trigger phrase** — a quoted phrase in a skill's description that tells Claude when to load the skill, e.g.
 "debug this" in `debug`. One phrase per case the skill covers.
 
-**shared skill file** — a file in `prompts\skills\shared\` that two or more skills read, e.g. `leftovers.md`. No skill
-owns it.
-
-**task skill** — one of the skills a task goes through in order: `task-investigate`, `task-plan`, `task-implement`,
-`task-review`, `task-learn`.
-_Avoid_: stage, which means one of the six stages every setup-tool command goes through (see **the six stages**,
-under [The tool's own words](#the-tools-own-words)).
-
 **rule** — an instruction that applies to every task, kept in `CLAUDE.md`, `CLAUDE.local.md` or a file they import.
 The difference from a skill: a rule is always loaded, a skill only loads when it's relevant.
-
-**bug-fix reminder** — a line Claude Code adds to Claude's context when your message mentions a bug, telling it to
-load `failing-test-first`. A hook in your personal Claude Code settings, added by `setup`; it works in the projects
-folder and in your apps, but not in `prompts`.
 
 **frontmatter** — the block at the very top of a skill file between two `---` lines. Holds the skill's name and the
 description that decides when it loads.
@@ -109,83 +91,24 @@ to report is a step you actually do.
 
 ---
 
-## This setup's files and folders
+## This repo's files
 
-**projects folder** — The folder that holds all your apps, e.g. `C:\Users\me\projects`. This repo must sit inside it, as
-`projects\prompts`. The tool always treats the folder this repo is in as the projects folder.
-
-**this repo, `prompts`** — The repository holding the shared rules, the skills and this tool. There's one copy of each
+**this repo** — The repository holding the shared rules, the skills and this tool. There's one copy of each
 rule and skill, here. Every app points at it.
 
-**app** — One of your work projects inside the projects folder, e.g. `projects\web-shop`. Each app is its own git
-repository.
-
-**`projects\CLAUDE.md`, the shared rules file** — A file in the projects folder, above every app. Claude reads it
-whenever you work in any app below it. The tool puts two lines in it: `@` imports of this repo's common rules and task-flow workflow rules. It sits
-outside every repository, so it can't be committed by accident. Two other places a `CLAUDE.md` can live: inside one
-app, where it applies only there, or in your home folder at `%USERPROFILE%\.claude\`, where it applies to every repo
-on the machine, including ones outside `projects\`.
-
-**common rules** — `prompts\rules\common.md`. How an agent should work on every task, on every machine: read the code
+**common rules** — `rules/common.md` in this repo. How an agent should work on every task, on every machine: read the code
 before describing it, write plainly, and so on.
 
-**workflow rules** — Files in `prompts\rules\workflows\`, one per way of running a task. `task-flow.md` holds task folders
-and the task skills, and `claude-rules setup` loads it. `github-flow.md` holds branches and pull requests, and the
-setup tool doesn't load it.
+**workflow rules** — One file per way of running a task. `rules/workflows/github-flow.md` holds branches and pull
+requests, and the setup tool doesn't load it. The task flow keeps its own file in `task-flow/`; see
+[The task flow](#the-task-flow).
 
-**stack rules** — Files in `prompts\rules\` next to the common rules, one per technology: `react.md`,
+**stack rules** — Files in `rules/` next to the common rules, one per technology: `react.md`,
 `typescript.md`, `microfrontend.md`. They only matter for apps that use that technology, so each app loads only the
 ones it needs.
 
-**skill links** — `<app>\.claude\skills\<name>`, one for each skill in each app, e.g. `.claude\skills\debug`. Each
-is a junction (see [Windows](#windows)) to that skill's folder in `prompts\skills`, so every app uses the same single
-copy. `prompts\skills\shared` gets a link too, because skills read their shared files through `..\shared\`. Each
-link is listed in the app's `.git\info\exclude`, so git never commits it. A skill the app has of its own, with the
-same name, is left alone. They're for Claude started inside the app. For Claude started in the projects folder,
-`setup` links the whole skills folder once, at `projects\.claude\skills`.
-
-**personal lint config** — Your own eslint rules, kept in `prompts`. They're run against an app's code, but never
+**personal lint config** — Your own eslint rules, kept in this repo. They're run against an app's code, but never
 added to the app, and never shared with the team.
-
-**the team's `CLAUDE.md`** — An app's own `CLAUDE.md`, if the project has one. It usually belongs to the team, and is
-committed. The tool never changes it.
-
-**`CLAUDE.local.md`, your notes** — Your personal notes about one app, in the app's top folder, next to the team's
-`CLAUDE.md`. Claude reads both, this one second. It holds the app's facts: build and test commands, the folder layout,
-the traps. It also holds the `@` lines for the stack rules this app needs. Git never commits it, because the tool lists
-it in `.git\info\exclude`.
-
-**template, `CLAUDE.local.md.template`** — The starting text for every `CLAUDE.local.md`, in `prompts\templates\`.
-The tool copies it and fills in what it can find.
-
-**placeholder** — A gap in the template, written in angle brackets, like `<build>` or `<folder>`. The tool fills some
-from the app's `package.json`. Claude fills the rest from the repo on its first task in the app, and asks you to
-check them.
-
-**marker line** — The first line of every notes file the tool writes: `<!-- claude-rules: app-notes -->`. It lets the
-tool recognise its own files. Claude ignores it, because it's an HTML comment.
-
-**`docs\ai\`** — A folder in each app for lasting notes that Claude builds up over time, mostly in `NOTES.md`. It's kept
-out of git, like your notes.
-
-**`NOTES.md` and Exemplars** — `docs\ai\NOTES.md` holds notes that stop the next session going wrong. Its first table,
-**Exemplars**, says which existing file to copy for each kind of new file: "for a new component, copy
-`src/components/EmptyState.tsx`". The `create` skill reads it first.
-
-**`investigations\`** — A folder in the projects folder, with one sub-folder per app and one per ticket inside it, e.g.
-`investigations\web-shop\ORD-123\`. It holds the task, the plan and the findings. It's outside every repo.
-
-**task folder** — `investigations\<app>\<TICKET>\` in the projects folder, one per ticket. It holds `task.md`,
-`findings.md`, `plan.md`, `progress.md`, `debug.md`, `review.md` and `scratch\`. Every skill writes its task files
-here, never inside the app.
-
-**`.git\claude-rules-backups\`** — Where the tool puts a copy of a file before it changes it, when that file is inside
-an app. It sits in the hidden `.git` folder, so the backup can never be committed. Each backup's name ends with the date
-and time it was made, e.g. `CLAUDE.local.md.2026-09-25T21-32-19-382Z.bak` (the date, then the time down to the
-thousandth of a second, in UTC), so a backup never replaces an earlier one.
-
-**`.bak` file** — A backup copy, made before a file is changed. Outside a git repo (for `projects\CLAUDE.md`, for
-example), it sits next to the file: `CLAUDE.md.bak`.
 
 **temporary file, `.claude-rules-tmp`** — When the tool writes a file, it writes the new text to a temporary file first,
 then swaps it in by renaming it. The real file is always either the old version or the new one, never half written. If
@@ -196,29 +119,25 @@ anything fails, the temporary file is deleted.
 ## Claude Code
 
 **`@` import** — A line in a rules file that starts with `@`, followed by a file's path, e.g.
-`@C:/Users/me/projects/prompts/rules/react.md`. It tells Claude to read that file too. This is how one copy of the
+`@<projects folder>/<this repo>/rules/react.md`. It tells Claude to read that file too. This is how one copy of the
 rules can be used by every app. The tool always writes these with forward slashes (`/`), which Claude understands on
 Windows too.
 
 **import approval question** — The first time you start Claude in an app, Claude asks whether to allow `@` imports that
-point outside that app's folder. Ours all do, since they point into `prompts`. Choose **Yes**. If you choose No, Claude
+point outside that app's folder. Ours all do, since they point into this repo. Choose **Yes**. If you choose No, Claude
 doesn't read the rules in that app, and nothing tells you.
 
 **hook** — A command Claude Code runs on its own at a set moment, such as after every file edit. It costs no context
 unless a check fails.
 
-**`.claude.json`** — Claude Code's own settings file, at `%USERPROFILE%\.claude.json`. Among other things, it remembers
+**`.claude.json`** — Claude Code's own settings file, at `~/.claude.json`. Among other things, it remembers
 your answer to the import approval question for each folder.
-
-**`AGENTS.md`** — A rules file some other AI coding tools use. Claude Code only reads it when there's no `CLAUDE.md` in
-the folder or any folder above it. With this setup there always is one above (`projects\CLAUDE.md`), so Claude won't
-read an app's `AGENTS.md`. The tool says so when it finds one, and leaves it alone.
 
 ---
 
 ## Git
 
-**`.git\info\exclude`, the private ignore file** — A second ignore list, inside the `.git` folder. It works exactly like
+**`.git/info/exclude`, the private ignore file** — A second ignore list, inside the `.git` folder. It works exactly like
 `.gitignore`, but it isn't committed, so it only applies to your copy of the repo. `add-app` adds its lines here,
 under a comment saying what they're for: `CLAUDE.local.md`, `docs/ai/` and each skill link. That's why `git status`
 doesn't show your notes.
@@ -242,40 +161,23 @@ of each pushed commit on Linux in Docker. A failure stops the push.
 
 ---
 
-## Windows
-
-**Managed Windows environment** — A Windows computer configured by an organization. Its policies and available
-tools can differ from those on a personal computer.
-
-**Windows PowerShell 5.1** — The PowerShell version that comes with Windows. It behaves differently from newer versions
-in a few places. For example, `Remove-Item` on a junction can delete what's inside the real folder.
-
-**`Remove-Item`** — PowerShell's delete command. Don't use it on a skill link: see `cmd /c rmdir`.
-
-**`cmd /c rmdir "<folder>"`** — Runs one command of the older Windows command language (`cmd`). `rmdir` on a junction
-removes only the link, never what it points to. That's the safe way to remove a skill link.
-
-**junction** — A Windows shortcut that makes one folder appear inside another. Each skill link is one. Deleting the
-junction the right way leaves the real folder untouched. Unlike other kinds of link, creating one needs no administrator
-rights. It's created with `mklink /J`.
-
-**path with a space** — A folder path containing a space, e.g. `C:\Users\First Last\projects`. It isn't yet known
-whether Claude loads `@` imports from such a path, so the tool warns when it finds one.
-
----
-
 ## The tool's own words
 
 **`claude-rules`** — This tool. It sets up the rules and skills on your computer and in each app, and checks both.
 
+**core** — The shared code in `cli/` that runs every command on Mac, Windows and Linux.
+
+**machine setup** — The `setup` and `doctor` commands, in `cli/machine-setup/`, which set up and check a computer.
+
 **command** — One job the tool does: `setup`, `add-app`, `new-task` or `doctor`. Type `claude-rules` followed by the command's name.
 
-**`setup`** — The command you run once per computer. What it does: [user guide](cli/user-guide.md#setup-once-per-computer).
+**`setup`** — The command you run once per computer. It asks whether to turn on the task flow. What it does: [user guide](../task-flow/docs/user-guide.md#setup-once-per-computer).
 
-**`add-app`** — The command you run once per app. What it does: [user guide](cli/user-guide.md#add-app-once-per-app).
+**`add-app`** — The command you run once per app, with the task flow on. What it does: [user guide](../task-flow/docs/user-guide.md#add-app-once-per-app).
 
-**`doctor`** — The command that checks what `setup` and `add-app` did, and changes nothing. What it checks:
-[user guide](cli/user-guide.md#doctor-check-everything).
+**`doctor`** — The command that checks Node, git and the `claude-rules` command, and, with the task flow on,
+what `setup` and `add-app` did. It changes nothing. What it checks:
+[user guide](../task-flow/docs/user-guide.md#doctor-check-everything).
 
 **menu** — What you get when you type `claude-rules` with no command: a list of the commands, picked with the arrow
 keys and Enter. The status line at the top says where you are, and the list opens on the suggested next command.
@@ -283,7 +185,7 @@ keys and Enter. The status line at the top says where you are, and the list open
 **pick list** — A question answered by moving through a list with the arrow keys, such as the menu or "Stack rules:".
 Where the terminal can't send single key presses, it prints numbers to type instead.
 
-**follow-up** — After `setup` finishes, the tool offers to go straight on to `add-app`.
+**follow-up** — After `setup` turns on the task flow, the tool offers to go straight on to `add-app`.
 
 **stack, detection** — A stack is a technology an app uses, such as React. Detection is the tool working out the stacks
 from the app's files: "React — react in package.json".
@@ -319,6 +221,119 @@ above, then run the same command again."
 version or the new one. That's why it's safe to stop with Ctrl+C, and to run the same command again.
 
 ---
+
+## The task flow
+
+The words of the optional task flow. Its paths are written with forward slashes, which work on Windows too.
+
+**task flow** — the optional way of working with one task folder per ticket, filled by the five `task-` skills in
+order: investigate, plan, implement, review, learn. It is off on the Macs. Its rules, skills, templates, guides and
+its part of the `claude-rules` tool live in `task-flow/`. `claude-rules setup` asks on every run whether to turn it
+on.
+_Avoid_: w365 workflow, ticket-folder workflow.
+
+**task skill** — one of the skills a task goes through in order: `task-investigate`, `task-plan`, `task-implement`,
+`task-review`, `task-learn`.
+_Avoid_: stage, which means one of the six stages every setup-tool command goes through (see **the six stages**,
+under [The tool's own words](#the-tools-own-words)).
+
+**shared skill file** — a file in `task-flow/skills/shared/` that two or more task skills read, e.g. `leftovers.md`. No skill
+owns it.
+
+**bug-fix reminder** — a line Claude Code adds to Claude's context when your message mentions a bug, telling it to
+load `failing-test-first`. It is a hook in your personal Claude Code settings. `setup` adds it when you turn on the task flow. It works in the
+projects folder and in your apps, but not in this repo.
+
+**scratch folder** — `investigations/<app>/<TICKET>/scratch/`, in the projects folder. Where throwaway and
+experimental work goes. It's outside every repo, so abandoned experiments can't end up in your commits by accident.
+
+### Its files and folders
+
+**projects folder** — The folder that holds all your apps, e.g. `C:/Users/me/projects`. This repo must sit inside it, e.g.
+as `projects/<this repo>`. The tool always treats the folder this repo is in as the projects folder.
+
+**app** — One of your work projects inside the projects folder, e.g. `projects/web-shop`. Each app is its own git
+repository.
+
+**`projects/CLAUDE.md`, the shared rules file** — A file in the projects folder, above every app. Claude reads it
+whenever you work in any app below it. The tool puts two lines in it: `@` imports of this repo's common rules and the task flow's workflow rules. It
+sits outside every repository, so it can't be committed by accident. Two other places a `CLAUDE.md` can live: inside one
+app, where it applies only there, or in your home folder at `~/.claude/`, where it applies to every repo on the
+machine, including ones outside `projects/`.
+
+**skill links** — `<app>/.claude/skills/<name>`, one for each skill in each app, e.g. `.claude/skills/debug`. Each
+is a junction (see [Windows](#windows)) to that skill's folder in this repo, in `task-flow/skills/` or `skills/`, so
+every app uses the same single copy. `task-flow/skills/shared` gets a link too, because the task skills read their
+shared files through `../shared/`. Each link is listed in the app's `.git/info/exclude`, so git never commits it. A
+skill the app has of its own, with the same name, is left alone. They're for Claude started inside the app. For
+Claude started in the projects folder, `setup` makes the same links, one per skill, in `projects/.claude/skills/`.
+
+**the team's `CLAUDE.md`** — An app's own `CLAUDE.md`, if the project has one. It usually belongs to the team, and is
+committed. The tool never changes it.
+
+**`CLAUDE.local.md`, your notes** — Your personal notes about one app, in the app's top folder, next to the team's
+`CLAUDE.md`. Claude reads both, this one second. It holds the app's facts: build and test commands, the folder layout,
+the traps. It also holds the `@` lines for the stack rules this app needs. Git never commits it, because the tool lists
+it in `.git/info/exclude`.
+
+**template, `CLAUDE.local.md.template`** — The starting text for every `CLAUDE.local.md`, in `task-flow/templates/`.
+The tool copies it and fills in what it can find.
+
+**placeholder** — A gap in the template, written in angle brackets, like `<build>` or `<folder>`. The tool fills some
+from the app's `package.json`. Claude fills the rest from the repo on its first task in the app, and asks you to
+check them.
+
+**marker line** — The first line of every notes file the tool writes: `<!-- claude-rules: app-notes -->`. It lets the
+tool recognise its own files. Claude ignores it, because it's an HTML comment.
+
+**`docs/ai/`** — A folder in each app for lasting notes that Claude builds up over time, mostly in `NOTES.md`. It's kept
+out of git, like your notes.
+
+**`NOTES.md` and Exemplars** — `docs/ai/NOTES.md` holds notes that stop the next session going wrong. Its first table,
+**Exemplars**, says which existing file to copy for each kind of new file: "for a new component, copy
+`src/components/EmptyState.tsx`". The `create` skill reads it first.
+
+**`investigations/`** — A folder in the projects folder, with one sub-folder per app and one per ticket inside it, e.g.
+`investigations/web-shop/ORD-123/`. It holds the task, the plan and the findings. It's outside every repo.
+
+**task folder** — `investigations/<app>/<TICKET>/` in the projects folder, one per ticket. It holds `task.md`,
+`findings.md`, `plan.md`, `progress.md`, `debug.md`, `review.md` and `scratch/`. Every skill writes its task files
+here, never inside the app.
+
+**`.git/claude-rules-backups/`** — Where the tool puts a copy of a file before it changes it, when that file is inside
+an app. It sits in the hidden `.git` folder, so the backup can never be committed. Each backup's name ends with the date
+and time it was made, e.g. `CLAUDE.local.md.2026-09-25T21-32-19-382Z.bak` (the date, then the time down to the
+thousandth of a second, in UTC), so a backup never replaces an earlier one.
+
+**`.bak` file** — A backup copy, made before a file is changed. Outside a git repo (for `projects/CLAUDE.md`, for
+example), it sits next to the file: `CLAUDE.md.bak`.
+
+**`AGENTS.md`** — A rules file some other AI coding tools use. Claude Code only reads it when there's no `CLAUDE.md` in
+the folder or any folder above it. With this setup there always is one above (`projects/CLAUDE.md`), so Claude won't
+read an app's `AGENTS.md`. The tool says so when it finds one, and leaves it alone.
+
+**the task flow's workflow rules** — `task-flow/rules/task-flow.md`. They hold task folders and the task skills.
+`claude-rules setup` loads them when you turn the task flow on.
+
+### Windows
+
+**Managed Windows environment** — A Windows computer configured by an organization. Its policies and available
+tools can differ from those on a personal computer.
+
+**Windows PowerShell 5.1** — The PowerShell version that comes with Windows. It behaves differently from newer versions
+in a few places. For example, `Remove-Item` on a junction can delete what's inside the real folder.
+
+**`Remove-Item`** — PowerShell's delete command. Don't use it on a skill link: see `cmd /c rmdir`.
+
+**`cmd /c rmdir "<folder>"`** — Runs one command of the older Windows command language (`cmd`). `rmdir` on a junction
+removes only the link, never what it points to. That's the safe way to remove a skill link.
+
+**junction** — A Windows shortcut that makes one folder appear inside another. Each skill link is one. Deleting the
+junction the right way leaves the real folder untouched. Unlike other kinds of link, creating one needs no administrator
+rights. It's created with `mklink /J`.
+
+**path with a space** — A folder path containing a space, e.g. `C:/Users/First Last/projects`. It isn't yet known
+whether Claude loads `@` imports from such a path, so the tool warns when it finds one.
 
 ## devkit
 

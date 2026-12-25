@@ -1,12 +1,11 @@
 // @ts-check
-// Where everything lives, worked out once from where this repo is.
+// Where this repo's own files live, worked out once from where this repo is, and the helpers that show and compare
+// paths.
 //
-// The projects folder is always the folder that contains this repo, the same rule SETUP.md has always had. Keeping
-// it fixed means nothing has to be remembered between runs: `setup`, `add-app` and `doctor` all derive the same
-// paths from the repo's own location, with no state file to go stale.
+// Only the repo's own paths are here. Each part works out the paths only it uses from these, so the core names none of
+// them. The task flow's paths are in task-flow/cli/lib/layout.mjs.
 
-import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
-import { INVESTIGATIONS_FOLDER } from "./app-paths.mjs";
+import { basename, isAbsolute, join, relative, sep } from "node:path";
 
 /** Slashes at the end of a path, which would stop it from comparing equal to the same path without them. */
 const TRAILING_SLASHES = /[\\/]+$/;
@@ -16,47 +15,31 @@ const HOME_PREFIX = "~/";
 
 /**
  * @typedef {object} Layout
- * @property {string} repoRoot this repo, e.g. C:\Users\me\projects\prompts
- * @property {string} repoFolderName e.g. "prompts", excluded from the app list
- * @property {string} projectsDirectory the folder holding this repo and the apps
- * @property {string} sharedRulesFile projects\CLAUDE.md, which applies to every app below it
- * @property {string} rulesDirectory the common rules and the stack rules, side by side, and the workflows folder
- * @property {string} taskFlowRulesFile the task-folder workflow, which the shared file points at too
- * @property {string} commonRulesFile the rules for every machine, which the shared file points at
- * @property {string} skillsLink projects\.claude\skills, for Claude started in the projects folder; an app that is a
- *   git repo never reads it, so add-app links each skill into the app as well
- * @property {string} skillsSource the skills folder in this repo the link points at
- * @property {string} notesTemplate the template for each app's CLAUDE.local.md
- * @property {string} taskTemplate the template for each ticket's task.md
- * @property {string} investigationsDirectory projects\investigations, which holds one task folder per ticket
+ * @property {string} repoRoot this repo, e.g. C:/Users/me/projects/<this repo>
+ * @property {string} repoFolderName the name of this repo's folder, e.g. "<this repo>", which the task flow leaves out
+ *   of the app list
+ * @property {string} rulesDirectory the common rules and the stack rules, side by side, and the workflows and guides
+ *   folders
+ * @property {string} commonRulesFile the rules for every machine
+ * @property {string} skillsSource this repo's skills folder, for the skills every machine can use
  * @property {string} packageFile this repo's package.json, for --version
- * @property {string} bugFixReminderScript the hook script setup adds to your personal Claude Code settings
  */
 
 /**
- * Every path the CLI uses, worked out from where this repo is.
- * @param {string} repoRoot this repo's own top folder, e.g. C:\Users\me\projects\prompts
- * @returns {Layout} every path the CLI reads or writes
+ * This repo's own paths, worked out from where it is.
+ * @param {string} repoRoot this repo's own top folder, e.g. C:/Users/me/projects/<this repo>
+ * @returns {Layout} the repo's own paths
  */
 export const resolveLayout = (repoRoot) => {
-  const projectsDirectory = dirname(repoRoot);
   const rulesDirectory = join(repoRoot, "rules");
 
   return {
     repoRoot,
     repoFolderName: basename(repoRoot),
-    projectsDirectory,
-    sharedRulesFile: join(projectsDirectory, "CLAUDE.md"),
     rulesDirectory,
     commonRulesFile: join(rulesDirectory, "common.md"),
-    taskFlowRulesFile: join(rulesDirectory, "workflows", "task-flow.md"),
-    skillsLink: join(projectsDirectory, ".claude", "skills"),
     skillsSource: join(repoRoot, "skills"),
-    notesTemplate: join(repoRoot, "templates", "CLAUDE.local.md.template"),
-    taskTemplate: join(repoRoot, "templates", "task.md.template"),
-    investigationsDirectory: join(projectsDirectory, INVESTIGATIONS_FOLDER),
     packageFile: join(repoRoot, "package.json"),
-    bugFixReminderScript: join(repoRoot, "cli", "hooks", "bug-fix-reminder.mjs"),
   };
 };
 
@@ -81,16 +64,6 @@ export const relativeInside = (folder, path) => {
 };
 
 /**
- * A path as short as it can be while staying unambiguous, for plan and recap titles: relative to the folder that
- * holds the projects folder, so `C:\Users\me\projects\CLAUDE.md` reads as `projects/CLAUDE.md`. Paths elsewhere stay
- * absolute.
- * @param {Layout} layout where the projects folder is
- * @param {string} path the path to show
- * @returns {string} the shortened path, with forward slashes
- */
-export const shortPath = (layout, path) => displayPath(relativeInside(dirname(layout.projectsDirectory), path) ?? path);
-
-/**
  * A path the way a person reads a location: from the home folder, so `C:\Users\me\projects\web-shop` reads as
  * `~/projects/web-shop`. Paths outside it stay absolute. Messages only: a command to copy keeps the full path.
  * @param {string} path the path to show
@@ -107,7 +80,7 @@ export const homePath = (path, homeDirectory) => {
  * How to install the `claude-rules` command: one short line, run in this repo's folder, rather than a full path.
  * @param {Layout} layout where this repo is
  * @param {string} homeDirectory the user's home folder, to show the repo's folder from
- * @returns {string} e.g. "run  npm install -g .  once, in ~/projects/prompts"
+ * @returns {string} e.g. "run  npm install -g .  once, in ~/projects/<this repo>"
  */
 export const installCommand = (layout, homeDirectory) =>
   `run  npm install -g .  once, in ${homePath(layout.repoRoot, homeDirectory)}`;
@@ -154,8 +127,8 @@ export const spaceInPathWarning = (layout) =>
 
 /**
  * The `@` line that makes Claude load a file. Always forward slashes, which Claude reads on every platform and
- * which SETUP.md has always used: `@C:/Users/me/projects/prompts/rules/react.md`.
+ * which the task flow's setup guide has always used: `@C:/Users/me/projects/<this repo>/rules/react.md`.
  * @param {string} absolutePath the file Claude should load
- * @returns {string} the `@` line, e.g. `@C:/Users/me/projects/prompts/rules/react.md`
+ * @returns {string} the `@` line, e.g. `@C:/Users/me/projects/<this repo>/rules/react.md`
  */
 export const toImportLine = (absolutePath) => `@${displayPath(absolutePath)}`;

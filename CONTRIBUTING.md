@@ -17,12 +17,12 @@ Keep the subject line under ~60 characters. Example: `feat(skills): add write-te
 | `feat` | Something new: a rule, a skill, a stack file, a CLI command |
 | `fix` | Something was wrong: a rule that misleads, a skill that misfires, a CLI bug |
 | `refactor` | Same behaviour, new shape: splitting a rule, moving text, renaming |
-| `docs` | README, SETUP, the CLI guides, this file and the changelog. Rules and skills are the product, so they are not `docs` |
+| `docs` | The READMEs, the task flow's guides, the CLI guides, this file and the changelog. Rules and skills are the product, so they are not `docs` |
 | `test`, `chore` | Tests; tooling and housekeeping |
 
-The scope is the folder the change lives in: `rules`, `skills`, `templates`, `cli`, `devkit`, `tools`, `legacy`, `docs`. Use
-`claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A change across several
-folders takes the main one, or no scope.
+The scope is the folder the change lives in: `rules`, `skills`, `task-flow`, `cli`, `devkit`, `tools`, `legacy`,
+`docs`. Use `claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A change across
+several folders takes the main one, or no scope.
 
 Body: **why**, not what. The diff already says what. Worth answering:
 
@@ -71,7 +71,7 @@ shows what changed.
   writes the file. Commit it with the change.
 - The text's first line becomes the entry's line in `CHANGELOG.md`, after the date of the commit that added it. Say
   the change there in one line. The lines after it say why, and what was true before.
-- Write links from the repo's top folder, such as `docs/SETUP.md`, because the text lands in `CHANGELOG.md` there.
+- Write links from the repo's top folder, such as `docs/GLOSSARY.md`, because the text lands in `CHANGELOG.md` there.
 
 On `main`, a GitHub workflow keeps a "Version Packages" pull request open while changesets are waiting. Merging it
 raises the version in `package.json` and moves the changesets into `CHANGELOG.md`.
@@ -98,8 +98,9 @@ Rules load on every turn, so each line costs attention on every task. Before add
 
 ### The workflow rules
 
-`rules/workflows/` holds one file per way of running a task. Where a workflow file differs from the common rules, it
-wins. `claude-rules setup` loads `task-flow.md`. Nothing loads `github-flow.md` yet.
+Each way of running a task has one workflow file. `rules/workflows/` holds `github-flow.md`, and the task flow keeps
+its own in its folder, `task-flow/`. Where a workflow file differs from the common rules, it wins. `claude-rules setup`
+loads the task flow's file when the task flow is turned on. Nothing loads `github-flow.md` yet.
 
 A rule goes here when it's true for one workflow only, or when skills depend on its exact text. Keep each file under
 200 lines. A workflow file may name the folders that workflow uses.

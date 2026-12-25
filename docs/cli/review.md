@@ -20,7 +20,7 @@ these are only the calls a reader has to make. Each one comes from a real bug th
 
 ## Docs
 
-- **What a command does is described once, in [the user guide](user-guide.md).** A change to a command updates that
+- **What a command does is described once, in [the user guide](../../task-flow/docs/user-guide.md).** A change to a command updates that
   guide. Then search `docs/`, `cli/README.md` and `README.md` for the command's name and the old behaviour: every
   other mention links to the guide and doesn't repeat it.
 - **Every doc comment matches the code it sits on.** Read each changed comment against its code. Comments written by a

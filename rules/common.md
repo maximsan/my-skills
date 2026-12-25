@@ -1,4 +1,4 @@
-<!-- common-rules · canonical copy: this repo's rules/common.md -->
+<!-- common-rules · canonical copy: rules/common.md in the skills repo (maximsan/my-skills) -->
 
 # How to work
 

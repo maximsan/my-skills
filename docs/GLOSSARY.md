@@ -94,6 +94,9 @@ to report is a step you actually do.
 **this repo** — The repository holding the shared rules, the skills and this tool. There's one copy of each
 rule and skill, here. Every app points at it.
 
+**skills repo** — maximsan/my-skills, the repo that holds the shared rules, skills and setup for every agent and
+project.
+
 **common rules** — `rules/common.md` in this repo. How an agent should work on every task, on every machine: read the code
 before describing it, write plainly, and so on.
 

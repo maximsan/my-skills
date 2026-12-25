@@ -9,8 +9,8 @@ The disk audit, `disk-audit.mjs`, works only on macOS, because it reads macOS fo
 system it prints one line saying it needs macOS.
 
 The worktree audit, `worktree-audit.mjs`, works on any system. It finds the folder each running process works in with
-`lsof`, or on Linux from `/proc`. When neither works, as on Windows, it warns that a worktree in use may look free. When
-`sqlite3` can't read Codex's conversations, it warns that the Codex chat column is empty.
+`lsof`, or on Linux from `/proc`. When `lsof` and `/proc` both name no folder, as on Windows, it warns that a worktree
+in use may look free. When `sqlite3` can't read Codex's chat database, it warns that the Codex chat column is empty.
 
 Measure first, verify each candidate, ask, then delete and measure again. The scripts only read.
 

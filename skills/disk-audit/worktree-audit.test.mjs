@@ -161,7 +161,7 @@ describe("process folders", () => {
     assert.deepEqual(foldersFromLsof(null), []);
   });
 
-  // Windows makes a symbolic link only with extra rights. Root may read a folder whatever its mode.
+  // Windows makes a symbolic link only with extra rights. Root reads every folder, whatever its permissions.
   test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "/proc gives each process's folder, skipping a link it may not read",
     () => {

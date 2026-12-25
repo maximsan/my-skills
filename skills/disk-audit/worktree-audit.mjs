@@ -200,8 +200,8 @@ export function foldersFromLsof(listing) {
 
 /**
  * The current folder of each process `procFolder` lists, from its
- * `/proc/<pid>/cwd` link; see proc_pid_cwd(5). A link this process may not
- * read is skipped: reading it needs ptrace read access to the process.
+ * `/proc/<pid>/cwd` link, as the proc_pid_cwd(5) manual page describes. A link
+ * this process may not read, such as one it would not be allowed to trace, is skipped.
  * @param {string} procFolder where Linux lists its processes, `/proc`
  * @returns {string[]} the folders; empty when there is no such folder, as on Windows and macOS
  */

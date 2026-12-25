@@ -52,7 +52,7 @@ The menu walks you through `setup`, once per computer. With the task flow on, `a
 | Folder | What's in it |
 |---|---|
 | `docs/` | The glossary, the decision record, and the setup tool's developer guide |
-| `rules/` | `common.md` for every task in every app, `workflows/` for how each machine runs a task, `guides/` for setup guides such as stricter TypeScript, plus one file per kind of app: React, TypeScript, microfrontends |
+| `rules/` | `common.md` for every task in every app, `workflows/` for how each machine runs a task, `guides/` for setup guides, such as switching on stricter TypeScript settings, plus one file per kind of app: React, TypeScript, microfrontends |
 | `skills/` | The skills every machine can use, one folder each |
 | `task-flow/` | The task flow: its part of the setup tool, its rules, its skills, the templates copied into each app, and its guides |
 | `cli/` | The `claude-rules` setup tool: the core and machine setup |

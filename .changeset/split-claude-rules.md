@@ -14,5 +14,7 @@ makes no links and writes no files.
 - The projects folder's `.claude/skills` now holds one link per skill, as each app does, because the skills come from
   two folders: `task-flow/skills/` and `skills/`. `setup` replaces its own old single link. A real folder there is
   kept, with the links added beside your own skills.
+- The guide to stricter TypeScript settings moved from `templates/` to `rules/guides/typescript-setup.md`. It
+  covers every TypeScript app, so it stays outside the task flow.
 - The task flow's guides moved to `task-flow/docs/`: [Getting started](task-flow/docs/SETUP.md) and the
   [user guide](task-flow/docs/user-guide.md).

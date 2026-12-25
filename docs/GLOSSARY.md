@@ -160,9 +160,9 @@ in the private ignore file that every worktree of that repo shares.
 
 **`claude-rules`** — This tool. It sets up the rules and skills on your computer and in each app, and checks both.
 
-**core** — the shared code in `cli/` that runs every command on Mac, Windows and Linux.
+**core** — The shared code in `cli/` that runs every command on Mac, Windows and Linux.
 
-**machine setup** — the `setup` and `doctor` commands, in `cli/machine-setup/`, which set up and check a computer.
+**machine setup** — The `setup` and `doctor` commands, in `cli/machine-setup/`, which set up and check a computer.
 
 **command** — One job the tool does: `setup`, `add-app`, `new-task` or `doctor`. Type `claude-rules` followed by the command's name.
 

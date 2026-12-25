@@ -26,7 +26,7 @@ nothing in it gets followed. Anything longer belongs in `docs/ai/`.
 ```
 
 If this app is mid-adoption of stricter TypeScript, say which stage it's at. Otherwise the next session
-re-litigates it. See `task-flow/templates/typescript-setup.md` in the rules repo.
+re-litigates it. See `rules/guides/typescript-setup.md` in the rules repo.
 
 ## Where things are
 

@@ -11,6 +11,7 @@ Jump to:
 - [Git](#git)
 - [The tool's own words](#the-tools-own-words)
 - [The task flow](#the-task-flow): its words, its files and folders, and Windows
+- [devkit](#devkit)
 
 ---
 
@@ -30,7 +31,8 @@ file. For example: a shared lint config.
 edited. The owner's own skills live in `skills/`.
 
 **devkit** — the owner's command-line tool, run in a folder that holds repos. It pulls every repo, deletes
-`node_modules`, frees disk space and updates npm access tokens.
+`node_modules`, frees disk space and updates npm access tokens. It also holds the measurements the `disk-audit` skill runs.
+It lives in `devkit/`; its own words are under [devkit](#devkit).
 
 **changeset** — a short Markdown file in `.changeset/` that describes one change. `pnpm changeset` writes it, and it
 becomes one dated entry in `CHANGELOG.md`.
@@ -153,6 +155,9 @@ ignore this after all", and it wins over an earlier ignore line. If a team's `.g
 
 **worktree** — A second working folder for the same repository, sharing one history. The tool handles them: its lines go
 in the private ignore file that every worktree of that repo shares.
+
+**push checks** — What runs before each push, as a `pre-push` git hook: `pnpm check` on this computer, then the tests
+of each pushed commit on Linux in Docker. A failure stops the push.
 
 ---
 
@@ -329,3 +334,20 @@ rights. It's created with `mklink /J`.
 
 **path with a space** — A folder path containing a space, e.g. `C:/Users/First Last/projects`. It isn't yet known
 whether Claude loads `@` imports from such a path, so the tool warns when it finds one.
+
+## devkit
+
+The words of [devkit](#rules-and-skills), the command-line tool in `devkit/`.
+
+**repo folder** — a folder inside one of your repos that a devkit command may delete, such as `node_modules` or
+`dist`. Temp-folder entries are not repo folders.
+
+**run context** — where a devkit command takes its surroundings from: its command name, the folder it runs in, the
+home, state and temp folders, where output and the progress line go, whether a person can answer, and how a
+confirmation and a pick from a list are answered. A real run takes them from the process; tests pass their own.
+
+**platform rules** — how paths, protected folders, the temp folder and child environments work on one operating
+system. Real runs use the rules of the machine they run on; tests can use another system's rules.
+
+**temp entry** — a file or folder directly inside the temp folder. `devclean` keeps or deletes it as a whole, judged
+by the newest file in it. Example: `/tmp/build-123/` is a temp entry, `/tmp/build-123/cache.bin` is not.

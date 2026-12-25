@@ -20,9 +20,9 @@ Keep the subject line under ~60 characters. Example: `feat(skills): add write-te
 | `docs` | The READMEs, the task flow's guides, the CLI guides, this file and the changelog. Rules and skills are the product, so they are not `docs` |
 | `test`, `chore` | Tests; tooling and housekeeping |
 
-The scope is the folder the change lives in: `rules`, `skills`, `task-flow`, `cli`, `legacy`, `docs`. Use `claude`
-for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A change across several folders
-takes the main one, or no scope.
+The scope is the folder the change lives in: `rules`, `skills`, `task-flow`, `cli`, `devkit`, `tools`, `legacy`,
+`docs`. Use `claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A change across
+several folders takes the main one, or no scope.
 
 Body: **why**, not what. The diff already says what. Worth answering:
 
@@ -34,8 +34,32 @@ One idea per commit. If the body needs "and also", it's two commits.
 
 ## Checks
 
-Run `pnpm install` once, then `pnpm check` before you push: it lints, type-checks and runs every test. GitHub runs
-the same check on every pull request.
+`pnpm check` lints, type-checks and runs every test.
+
+Every push runs the push checks first, in this order, and a failure stops the push:
+
+1. The push stops at once when Docker isn't running, with one line saying to start Docker Desktop. Every push runs
+   the Linux tests.
+2. `pnpm check` runs on your computer, on the working folder as it is, uncommitted changes included.
+3. Every test of each pushed commit runs on Linux, in a Docker container: Node 26, the repo's git folder mounted
+   read-only, as a user without root. The container clones the commit and installs the repo's dependencies with
+   `pnpm install` there.
+
+   Keep `--init` in that container's command. Docker's `--init` flag starts a small helper as the container's first
+   program, and the helper cleans up finished child programs. devkit's README, before devkit moved into this repo,
+   gave a `docker run` command whose container started `node` first. Without `--init`, devkit's test that stops a
+   timed-out command failed there.
+
+A push that only deletes a branch runs no push checks. To run the three steps without pushing, on the current
+commit, run `node tools/push-checks.mjs` from the repo's top folder.
+
+The push checks are a `pre-push` git hook, in [`tools/push-checks.mjs`](tools/push-checks.mjs). `pnpm install`
+registers it in the repo's git config as a named git hook: one set as `hook.<name>.command`, which git runs beside
+every other git hook for the same event. Your global git config's git hooks keep running. When `pnpm install` finds
+nothing to do, run `pnpm run prepare` to register it.
+
+GitHub's check workflow runs only after a push to `main`, such as a merged pull request. It runs on Linux, macOS and
+Windows. Windows can't run in a container on a Mac, so a branch is tested on Windows only once it lands on `main`.
 
 ## Changesets
 

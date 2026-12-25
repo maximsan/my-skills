@@ -6,7 +6,7 @@ What the tool's output means is in the [user guide](../task-flow/docs/user-guide
 
 Jump to:
 - [Rules and skills](#rules-and-skills)
-- [This repo's files](#this-repos-files)
+- [The skills repo's files](#the-skills-repos-files)
 - [Claude Code](#claude-code)
 - [Git](#git)
 - [The tool's own words](#the-tools-own-words)
@@ -89,7 +89,7 @@ to report is a step you actually do.
 
 ---
 
-## This repo's files
+## The skills repo's files
 
 **skills repo** — maximsan/my-skills. It holds the shared rules, the skills, the setup for every agent and project,
 and the `claude-rules` tool. There's one copy of each rule and skill in it. Every app points at it.

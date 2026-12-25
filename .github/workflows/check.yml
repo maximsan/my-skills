@@ -1,7 +1,9 @@
 name: check
 
+# Only main: GitHub's machines are scarce, and a Mac job often waits or is cancelled. A branch is checked before each
+# push instead, by tools/push-checks.mjs: pnpm check on the Mac and every test on Linux in Docker. Windows can't run in
+# a container on a Mac, so main is where Windows is tested.
 on:
-  pull_request:
   push:
     branches: [main]
 

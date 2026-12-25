@@ -7,7 +7,7 @@ devkit moves into this repo, as [Review disk-audit and decide whether devkit joi
 A major version, because devkit now needs Node 26 or later. It ran on Node 18.
 
 - Old: devkit lived in its own repo, `maximsan/devkit`, with npm, Node's own test runner and its own release scripts. CI ran it on Windows and Linux, with an extra Node 18 run.
-- New: it lives in `devkit/`, a package of this repo's pnpm workspace, without its old history. The repo's lint, type check and Vitest run cover it, and Changesets writes its changelog. CI runs its tests on Linux, macOS and Windows with Node 26.
+- New: it lives in `devkit/`, a package of this repo's pnpm workspace, without its old history. The repo's lint, type check and Vitest run cover it, and Changesets writes its changelog. Its tests run on Linux, macOS and Windows with Node 26.
 - On a machine with this repo, `npm link` in `devkit/` links the `devkit` command. `claude-rules setup` will link it instead, once [Build setup: hooks, command policies, settings, dotfiles and devkit](https://github.com/maximsan/my-skills/issues/41) is built. `npm pack` still builds one file for a machine without the repo.
 - The terms of devkit's glossary joined `docs/GLOSSARY.md`, and its decisions joined `docs/adr/` as the files named `devkit-…`. The repo keeps one glossary and one decision folder.
 

@@ -17,6 +17,7 @@
     "devkit/lib/**/*.mjs",
     "devkit/scripts/*.mjs",
     "devkit/tests/**/*.mjs",
+    "tools/*.mjs",
     ".changeset/*.mjs",
     "vitest.config.mjs"
   ]

@@ -275,8 +275,9 @@ answer the lists that way.
 - **Lint.** `pnpm check` runs eslint first. The house rules are in `eslint.config.mjs`, each with its reason. They
   cover the layout too, so eslint is the only formatter: `pnpm format` fixes what it can.
 
-GitHub runs `pnpm check` on every pull request and every push to `main`, and the tests on Windows and macOS too: see
-`.github/workflows/check.yml`.
+Every push runs `pnpm check`, then every test on Linux in Docker, as
+[CONTRIBUTING.md](../../CONTRIBUTING.md#checks) says. GitHub runs `pnpm check` on Linux, and the tests on Windows and
+macOS too, only after a push to `main`: see `.github/workflows/check.yml`.
 
 A change made for a reason you'd want back later gets a changeset, as
 [CONTRIBUTING.md](../../CONTRIBUTING.md#changesets) says.

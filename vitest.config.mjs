@@ -1,7 +1,7 @@
 // @ts-check
 // vitest.config.mjs - where the tests are. A skill with scripts keeps its tests beside them: in the skill's folder or
 // its scripts folder. task-review's test is the exception, in cli/test/. devkit keeps its tests in devkit/tests/, in
-// folders that mirror devkit/lib/.
+// folders that mirror devkit/lib/. The repo's own tools in tools/ keep theirs beside them.
 
 import { defineConfig } from "vitest/config";
 
@@ -12,6 +12,7 @@ export default defineConfig({
       "skills/*/*.test.mjs",
       "skills/*/scripts/*.test.mjs",
       "devkit/tests/**/*.test.mjs",
+      "tools/*.test.mjs",
     ],
 
     // cli.test.mjs stops a run of the CLI after 15 seconds. This limit is longer, so a stuck run fails with that

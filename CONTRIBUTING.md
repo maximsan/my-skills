@@ -20,7 +20,7 @@ Keep the subject line under ~60 characters. Example: `feat(skills): add write-te
 | `docs` | README, SETUP, the CLI guides, this file and the changelog. Rules and skills are the product, so they are not `docs` |
 | `test`, `chore` | Tests; tooling and housekeeping |
 
-The scope is the folder the change lives in: `rules`, `skills`, `templates`, `cli`, `devkit`, `legacy`, `docs`. Use
+The scope is the folder the change lives in: `rules`, `skills`, `templates`, `cli`, `devkit`, `tools`, `legacy`, `docs`. Use
 `claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A change across several
 folders takes the main one, or no scope.
 
@@ -34,8 +34,28 @@ One idea per commit. If the body needs "and also", it's two commits.
 
 ## Checks
 
-Run `pnpm install` once, then `pnpm check` before you push: it lints, type-checks and runs every test. GitHub runs
-the same check on every pull request.
+`pnpm check` lints, type-checks and runs every test.
+
+Every push runs the checks first, and a failure stops the push. The push runs them in this order:
+
+1. It stops at once when Docker isn't running, with one line saying to start Docker Desktop. The Linux tests are never
+   skipped.
+2. `pnpm check` on your computer.
+3. Every test on Linux, in a Docker container: Node 26, the repo mounted read-only, as a user without root. The
+   container clones the commit you push and installs the check tools there.
+
+   Keep `--init` in that container's command. It starts a small helper as the container's first program, and the
+   helper cleans up finished child programs. Old devkit's Docker run had `node` as the first program, and without
+   `--init` its test that stops a timed-out command failed.
+
+To run the three steps without pushing, run `node tools/push-checks.mjs` from the repo's top folder.
+
+The checks are git's `pre-push` hook, in [`tools/push-checks.mjs`](tools/push-checks.mjs). `pnpm install` registers
+it in the repo's git config, beside any hooks of your global git config. When `pnpm install` finds nothing to do, run
+`pnpm run prepare` to register it.
+
+GitHub runs the checks on Linux, macOS and Windows only after a push to `main`, such as a merged pull request. Windows
+can't run in a container on a Mac, so a branch is tested on Windows only once it lands on `main`.
 
 ## Changesets
 

@@ -23,6 +23,7 @@ import {
   toExcludeLine,
 } from "../lib/app-paths.mjs";
 import { isOurNotes } from "../lib/apps.mjs";
+import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { StepFailure } from "../../../cli/lib/errors.mjs";
 import { missingExcludeLines, withExcludeLines } from "../lib/exclude-lines.mjs";
 import { notIgnoredPaths } from "../../../cli/lib/git.mjs";
@@ -52,6 +53,15 @@ import { taskFlowLayout } from "../lib/layout.mjs";
  * @property {string[]} committedSkillPaths the link paths of ours that git tracks, or tracks files inside, e.g.
  *   ".claude/skills/debug"; for our one folder link, ".claude/skills" itself
  */
+
+/**
+ * The fix for notes that git tracks: the tool changes nothing itself, so it says how to stop tracking them.
+ * @param {string} appName the app's folder name
+ * @returns {string} the fix line
+ */
+export const untrackNotesFix = (appName) =>
+  `Stop tracking it, keeping the file: git rm --cached ${NOTES_FILE}, commit that, `
+  + `then run ${COMMAND_NAME} add-app ${appName} again.`;
 
 /**
  * Reads once whether the app is a repository, which of our folders it already commits, and the skill links.

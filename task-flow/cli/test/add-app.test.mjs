@@ -229,6 +229,8 @@ test("committed notes belong to the app, so nothing is changed", async () => {
 
   assert.equal(exitCode, EXIT_CODES.FAILED);
   assert.match(output, /committed to this repo, so it's the app's file/);
+  assert.match(output, /Fix: Stop tracking it, keeping the file: git rm --cached CLAUDE\.local\.md, commit that, /);
+  assert.match(output, /commit that, then run claude-rules add-app web-shop again\./);
   assert.deepEqual(snapshotFolder(directory), before);
 });
 

@@ -17,7 +17,7 @@ same command again." The messages you're most likely to see:
 | `links not to this repo's skills` | A skill link points at an old copy of this repo, or at a skill that's gone | Run the commands its `Fix:` line shows. They remove only the links. Then run `add-app` again |
 | `is un-ignored by .gitignore:…` | The app's `.gitignore` deliberately un-ignores your notes file | Remove that line. The tool never changes an ignore line it didn't add |
 | `detected dubious ownership` | The app's folder belongs to another Windows user, and git refuses to work there | If the folder is yours, run the `git config --global --add safe.directory "…"` command the message shows, then run `add-app` again |
-| `is committed to this repo, so it's the app's file` | A commit in the app took in `CLAUDE.local.md` | Run `git log -- CLAUDE.local.md` in the app to see why. The tool won't change it |
+| `is committed to this repo, so it's the app's file` | A commit in the app took in `CLAUDE.local.md` | In the app, stop tracking it and keep the file: `git rm --cached CLAUDE.local.md`. Commit that, then run `add-app` again. The tool won't change it |
 | `is inside the repo at …, not its top folder` | You pointed `add-app` at a sub-folder | Run `add-app` on the top folder it names |
 | `This repo's path has a space in it` | Claude may not load the rules from a path with a space | If the rules don't load, move the projects folder to a path without spaces |
 | `This needs answers — run it in a terminal, or add --yes.` | It was run without a terminal to ask in, e.g. from a script | Run it in PowerShell. `add-app` and `new-task` also take `--yes`; `setup` doesn't, because its task flow question has no default |

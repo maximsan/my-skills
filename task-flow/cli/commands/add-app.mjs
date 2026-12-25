@@ -25,6 +25,7 @@ import {
   excludeFromGit,
   linkSkills,
   readRepositoryFacts,
+  untrackNotesFix,
   verifyIgnored,
   writeNotes,
 } from "./add-app-steps.mjs";
@@ -96,7 +97,7 @@ export const addApp = {
         = `${NOTES_FILE} is committed to this repo, so it's the app's file, `
           + "and this tool never changes tracked files.";
 
-      return { findings, stop: { reason, fix: `Check why it's committed: git log -- ${NOTES_FILE}` } };
+      return { findings, stop: { reason, fix: untrackNotesFix(app.name) } };
     }
 
     return { findings, facts: { app, repository, stacks } };

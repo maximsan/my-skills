@@ -11,7 +11,7 @@ import { setup } from "../../../cli/machine-setup/setup.mjs";
 import { EXIT_CODES } from "../../../cli/lib/errors.mjs";
 import { runCommand } from "../../../cli/lib/runner.mjs";
 import { toImportLine } from "../../../cli/lib/layout.mjs";
-import { makeApp, makeContext, makeSandbox, snapshotFolder } from "../../../cli/test/helpers.mjs";
+import { makeApp, makeContext, makeSandbox, runGit, snapshotFolder } from "../../../cli/test/helpers.mjs";
 import { TURN_ON_TASK_FLOW } from "./answers.mjs";
 
 /** @type {import("../../../cli/test/helpers.mjs").Sandbox} */
@@ -155,6 +155,20 @@ test("an app whose docs/ai is committed in the app's repo is fine, the same way 
 
   assert.match(output, /App web-shop — kept out of git: CLAUDE\.local\.md, the skill links/);
   assert.match(output, /docs\/ai\/ is committed in the app's repo — left alone/);
+});
+
+test("committed notes fail doctor, and the fix says how to stop tracking them", async () => {
+  const directory = await setUpEverything();
+
+  runGit(["add", "-f", "CLAUDE.local.md"], directory, sandbox.env);
+  runGit(["commit", "-q", "-m", "notes"], directory, sandbox.env);
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED);
+  assert.match(output, /CLAUDE\.local\.md is committed to the repo/);
+  assert.match(output, /Stop tracking it, keeping the file: git rm --cached CLAUDE\.local\.md, commit that, /);
+  assert.match(output, /commit that, then run claude-rules add-app web-shop again\./);
 });
 
 test("a No to Claude's import question fails doctor, names the app, and drops the fallback note", async () => {

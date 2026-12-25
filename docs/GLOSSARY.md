@@ -237,6 +237,9 @@ ignore this after all", and it wins over an earlier ignore line. If a team's `.g
 **worktree** — A second working folder for the same repository, sharing one history. The tool handles them: its lines go
 in the private ignore file that every worktree of that repo shares.
 
+**push checks** — What runs before each push, as a `pre-push` git hook: `pnpm check` on this computer, then the tests
+of each pushed commit on Linux in Docker. A failure stops the push.
+
 ---
 
 ## Windows

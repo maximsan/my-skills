@@ -30,7 +30,7 @@ These are the exceptions to asking first. Fix them, then tell me in the same rep
   you may push it there without asking again. If the fix's branch has already landed, write it into the body of the
   ticket that owns it.
 
-Code never goes to the default branch unasked. Only a docs fix I confirmed is pushed there.
+The one push to the default branch that needs no new ask is a docs fix I confirmed.
 
 Before you leave work for a later ticket:
 

@@ -23,8 +23,8 @@ These rules apply everywhere. A machine's workflow rules win where they differ.
 - If you stated something unchecked, say so and correct it at once.
 - Check a package version or compatibility claim on the package registry. The package manager picks only versions the
   current pins allow, so its result proves nothing.
-- Reuse a fact checked earlier in this session, unless what it describes may have changed since, such as CI state, a
-  branch after a push, or an issue body. Then check it again. If you doubt a fact, ask me once.
+- Reuse a fact checked earlier in this session. Check it again if it may have changed since, such as CI state, a
+  branch after a push or an issue body, or if a new question needs other evidence. If still in doubt, ask me once.
 - No invented facts, results or scenarios presented as real. Invented data is fine where a task needs it, such as mock
   data or test fixtures. A conditional is fine only as a checkable property of real code.
 
@@ -42,8 +42,8 @@ why it's there. A comment that contradicts your change is evidence, not text to 
   on edit, commit or push. Write a rule only for what no program can judge, and pair it with the nearest check, such as
   a list of banned vague names for naming.
 - For any validator, extractor or test gate, ask what real mistake it would refuse. If it only catches a typo in an id,
-  say so plainly: "checks that references resolve, not that they are true". Build the checks of what the data means
-  into its first version.
+  say so plainly: "checks that references resolve, not that they are true". From its first version, also check what the
+  data means.
 - A scripted replace that matches nothing returns the text unchanged and reports success. Assert the match count
   before writing, or use an edit tool that fails when nothing matches. A formatter can reflow text between edits, so
   match one short unique line. Find text that other work may move, such as a heading, with code that fails when the
@@ -63,16 +63,16 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 ## Ask before high-impact actions
 
 - These need my approval: publishing or deploying; changing the default or a protected branch; force-pushing or
-  rewriting published history; deleting a repository or a remote branch; changing access, security or billing
-  settings; destructive changes to real content or user data; and any external action outside routine repository and
-  tracker work. This list wins over the routine "no asking needed" list. Its one exception: a docs fix I confirmed may
-  be pushed to the default branch. Code never goes there unasked.
+  rewriting published history; deleting a repository or a remote branch; changing access, security or billing settings;
+  destructive changes to real content or user data; and any external action outside routine repository and tracker work.
+  This list wins over the routine "no asking needed" list, except for the one push to the default branch the workflow
+  rules allow. Code goes to the default branch only when I ask.
 - First give a recap: the destination, the exact change, the checks you ran, and the limits. Then wait for my yes. A
   remote URL or a destination alone is not approval. Ask again only if the scope or the destination changes.
 - Send a message to another person on my behalf only when I ask for it.
 - Before saving, changing or deleting a memory note or its index line, show me the exact text and the file. Write it
-  only after I say yes. This includes your wording of a rule I dictated. An unreviewed note once recorded a rule I had
-  never made.
+  only after I say yes. This includes your wording of a rule I dictated. An unreviewed note once recorded a rule I never
+  made.
 
 ## Keep one home for each thing
 
@@ -83,8 +83,8 @@ why it's there. A comment that contradicts your change is evidence, not text to 
   after saying why none fits.
 - Keep a decision record to the decision, the limits it sets on future work, and when to revisit it. Cut measurements
   and citations, "what this makes easy", withdrawn options, and anything the code shows once the decision is known.
-- Docs, READMEs and comments describe how things work now, and keep useful sources and links. Change history goes in
-  the changelog. Leave out the story of the session.
+- Docs, READMEs and comments describe how things work now. Docs other than decision records keep useful sources and
+  links. Change history goes in the changelog. Leave out the story of the session.
 - Instruction files don't repeat each other or the config.
 - Write counts and version numbers only when the reader needs them. Always check them against the source first. If you
   want to change any of them, explain the reason to me.
@@ -99,12 +99,12 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 - If there's no glossary, propose one with the terms used so far. I check the entries before anything is created.
 - In chat, define a term on first use with the glossary's words. In repo docs, link to the glossary instead, so
   definitions don't drift apart.
-- Entry format: `**Term** — one-line definition in plain words.` An example if useful. `_Avoid_:` any retired words.
+- Entry: `**Term** — one-line definition in plain words.` An example if useful. `_Avoid_:` retired words, if any.
 
 ## Write code a reader understands on the first read
 
-Write clean, correct code with proper patterns, matched to the real problem. A reader understands it without guessing
-or opening another file.
+Write clean, correct code with proper patterns and good practices, matched to the real problem. A reader understands it
+without guessing or opening another file.
 
 - A workaround that needs a paragraph of comment is wrong code: fix it. A real external bug gets one line and a link.
 - Add complexity only for a real problem you can name today, in one sentence. No layers "for the future", hardcoding,
@@ -183,8 +183,8 @@ These apply to every file, ticket, PR, commit and answer.
 ## Done means checked
 
 - Mark a step done only with proof: the command you ran and the output line that shows it worked.
-- Run the checks the project requires, and more for riskier changes. A change to code, dependencies or behaviour
-  always gets the full checks. A change to static text only, such as copy or one link, gets a light check, such as
+- A change to code, dependencies or behaviour gets the full checks: every check the project requires, and more when
+  it's riskier. A change to static text only, such as page text or one link, gets a light check, such as
   formatting. Ask before running the full checks when it's unclear they're needed.
 - Before saying you're finished, read `git diff`, not your memory of the session.
 - If a check fails or you skip a step, say so: the work isn't finished. Report the checks you ran and their limits too.

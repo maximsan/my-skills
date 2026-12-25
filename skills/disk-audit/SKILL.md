@@ -1,9 +1,16 @@
 ---
 name: disk-audit
-description: "Audit disk space and propose a cleanup. Use when the disk is nearly full, a free-disk check fails, the user asks what takes space or grew, asks which worktrees can go, before a long build or test run, or when a test suite fails under load."
+description: "Audit disk space on macOS, and audit worktrees on any system, then propose a cleanup. Use when the disk is nearly full, a free-disk check fails, the user asks what takes space or grew, asks which worktrees can go, before a long build or test run, or when a test suite fails under load."
 ---
 
 # Disk audit
+
+The disk audit, `disk-audit.mjs`, works only on macOS, because it reads macOS folders and runs macOS tools. On another
+system it prints one line saying it needs macOS.
+
+The worktree audit, `worktree-audit.mjs`, works on any system. It finds the folder each running process works in with
+`lsof`, or on Linux from `/proc`. When `lsof` and `/proc` both name no folder, as on Windows, it warns that a worktree
+in use may look free. When `sqlite3` can't read Codex's chat database, it warns that the Codex chat column is empty.
 
 Measure first, verify each candidate, ask, then delete and measure again. The scripts only read.
 

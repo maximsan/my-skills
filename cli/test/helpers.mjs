@@ -25,6 +25,7 @@ import { createAsker } from "../lib/ask.mjs";
 import { createFiles } from "../lib/files.mjs";
 import { createGit } from "../lib/git.mjs";
 import { resolveLayout } from "../lib/layout.mjs";
+import { taskFlowLayout } from "../../task-flow/cli/lib/layout.mjs";
 import { DEFAULT_SIZE, UNICODE_SYMBOLS as SYMBOLS, renderPlan, renderReport } from "../lib/ui.mjs";
 
 /** The real repo, which the sandbox copies its rules, skills and templates from. */
@@ -39,7 +40,8 @@ export const REAL_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "
  * @property {string} home the fake home folder
  * @property {string} globalGitConfig the empty global git config file
  * @property {NodeJS.ProcessEnv} env the environment for git and the CLI, pointing at the fake home and config
- * @property {import("../lib/layout.mjs").Layout} layout every path the CLI uses, worked out from the repo copy
+ * @property {import("../../task-flow/cli/lib/layout.mjs").TaskFlowLayout} layout every path the CLI and the task flow
+ *   use, worked out from the repo copy
  * @property {() => void} cleanUp deletes the temp folder
  */
 
@@ -54,11 +56,15 @@ export const makeSandbox = ({ withCli = false, folderName = "claude-rules-test-"
   // as a real projects folder has.
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), folderName)));
   const projectsDirectory = join(root, "projects");
-  const repoRoot = join(projectsDirectory, "prompts");
-  const parts = ["rules", "skills", "templates"];
+  const repoRoot = join(projectsDirectory, "this-repo");
+  const parts = ["rules", "skills", "task-flow"];
+  const taskFlowCli = join(REAL_REPO_ROOT, "task-flow", "cli");
+
+  // The task flow's own code is copied only with the CLI: the rest of the task flow is data, like the rules.
+  const isCopied = (/** @type {string} */ source) => withCli || relative(taskFlowCli, source).startsWith("..");
 
   for (const part of [...parts, ...(withCli ? ["cli"] : [])]) {
-    cpSync(join(REAL_REPO_ROOT, part), join(repoRoot, part), { recursive: true });
+    cpSync(join(REAL_REPO_ROOT, part), join(repoRoot, part), { recursive: true, filter: isCopied });
   }
 
   cpSync(join(REAL_REPO_ROOT, "package.json"), join(repoRoot, "package.json"));
@@ -91,7 +97,7 @@ export const makeSandbox = ({ withCli = false, folderName = "claude-rules-test-"
     home,
     globalGitConfig,
     env,
-    layout: resolveLayout(repoRoot),
+    layout: taskFlowLayout(resolveLayout(repoRoot)),
     cleanUp: () => rmSync(root, { recursive: true, force: true }),
   };
 };

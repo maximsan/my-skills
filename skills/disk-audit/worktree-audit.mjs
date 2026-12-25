@@ -10,9 +10,11 @@
  * Usage: node worktree-audit.mjs [folder holding your repos ...]
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readlinkSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+
+import { shownPath } from "./home-path.mjs";
 
 const HOME = homedir();
 const CODEX_WORKTREES = join(HOME, ".codex", "worktrees");
@@ -27,6 +29,12 @@ const KIBIBYTES_PER_GIBIBYTE = 1024 * 1024;
 
 /** Room for a whole `git` or `lsof` listing; Node's default of one megabyte cuts it short. */
 const OUTPUT_BYTES = 1 << 28;
+
+/** Where Linux lists its running processes, one folder per process id. */
+const PROC_FOLDER = "/proc";
+
+/** A process's folder in `/proc` is named by its id, such as `412`; `self` and the system's files are not processes. */
+const PROCESS_ID = /^\d+$/;
 
 /** The first 10 characters of an ISO timestamp are its date, e.g. `2026-11-05`. */
 const ISO_DATE_LENGTH = "YYYY-MM-DD".length;
@@ -139,12 +147,14 @@ function output(program, args, folder) {
 }
 
 /**
- * The main checkouts under `root`, down to `depth` levels.
+ * The folders under `root`, down to `depth` levels, that hold a `.git` folder
+ * or file. A repo's own folder holds a `.git` folder. A worktree, and a repo
+ * made with `git init --separate-git-dir`, hold a `.git` file.
  * @param {string} root the folder to search
  * @param {number} [depth] how many folder levels below `root` to look
- * @returns {string[]} the folder of each main checkout found
+ * @returns {string[]} each folder found
  */
-function mainCheckouts(root, depth = DEEPEST_REPO) {
+function foldersHoldingGit(root, depth = DEEPEST_REPO) {
   if (depth === 0 || !existsSync(root)) {
     return [];
   }
@@ -154,37 +164,75 @@ function mainCheckouts(root, depth = DEEPEST_REPO) {
     .flatMap((entry) => {
       const folder = join(root, entry.name);
 
-      return existsSync(join(folder, ".git")) ? [folder] : mainCheckouts(folder, depth - 1);
+      return existsSync(join(folder, ".git")) ? [folder] : foldersHoldingGit(folder, depth - 1);
     });
 }
 
 /**
- * The main checkouts that Codex worktrees belong to, wherever they live.
- * @returns {string[]} the folder of each main checkout
+ * One folder of each repo under `roots`: the first one found. `git worktree
+ * list` run in any folder of a repo prints all its worktrees, so one is enough.
+ * @param {string[]} roots the folders to search
+ * @returns {string[]} one folder per repo, in the order found
  */
-function checkoutsOfCodexWorktrees() {
-  return mainCheckouts(CODEX_WORKTREES).flatMap((worktree) => {
-    const commonGitFolder = output("git", ["-C", worktree, "rev-parse", "--path-format=absolute", "--git-common-dir"]);
+export function oneFolderPerRepo(roots) {
+  /** @type {Map<string, string>} each repo's shared git folder to the first folder of the repo found */
+  const byRepo = new Map();
 
-    return commonGitFolder ? [dirname(commonGitFolder)] : [];
+  for (const folder of roots.flatMap((root) => foldersHoldingGit(root))) {
+    const sharedGitFolder = output("git", ["-C", folder, "rev-parse", "--path-format=absolute", "--git-common-dir"]);
+
+    if (sharedGitFolder !== null && !byRepo.has(sharedGitFolder)) {
+      byRepo.set(sharedGitFolder, folder);
+    }
+  }
+
+  return [...byRepo.values()];
+}
+
+/**
+ * The current folder of each running process, as `lsof` lists them.
+ * @param {string | null} listing what `lsof -d cwd -Fn` printed, or null when it is missing or failed
+ * @returns {string[]} the folders; empty when `lsof` named none
+ */
+export function foldersFromLsof(listing) {
+  return (listing ?? "").split("\n").filter((line) => line.startsWith("n")).map((line) => line.slice(1));
+}
+
+/**
+ * The current folder of each process `procFolder` lists, from its
+ * `/proc/<pid>/cwd` link, as the proc_pid_cwd(5) manual page describes. A link
+ * this process may not read, such as one it would not be allowed to trace, is skipped.
+ * @param {string} procFolder where Linux lists its processes, `/proc`
+ * @returns {string[]} the folders; empty when there is no such folder, as on Windows and macOS
+ */
+export function foldersFromProc(procFolder) {
+  let names;
+
+  try {
+    names = readdirSync(procFolder);
+  } catch {
+    return [];
+  }
+
+  return names.filter((name) => PROCESS_ID.test(name)).flatMap((processId) => {
+    try {
+      return [readlinkSync(join(procFolder, processId, "cwd"))];
+    } catch {
+      return [];
+    }
   });
 }
 
 /**
- * The current folder of each running process.
- * @returns {Set<string>} the folders, each once
- */
-function processFolders() {
-  const listing = output("lsof", ["-d", "cwd", "-Fn"]) ?? "";
-
-  return new Set(listing.split("\n").filter((line) => line.startsWith("n")).map((line) => line.slice(1)));
-}
-
-/**
  * When each folder's newest open Codex conversation changed, by folder.
- * @returns {Map<string, string>} folder to date, such as `2026-11-05`; empty when Codex has no state file
+ * @returns {Map<string, string> | null} folder to date, such as `2026-11-05`; empty when Codex has no state file;
+ *   null when `sqlite3` can't read the file, such as when `sqlite3` is missing
  */
 function openCodexConversations() {
+  if (!existsSync(CODEX_STATE)) {
+    return new Map();
+  }
+
   const rows = output("sqlite3", [
     "-separator",
     "\t",
@@ -192,8 +240,12 @@ function openCodexConversations() {
     "select cwd, date(max(updated_at), 'unixepoch', 'localtime') from threads where archived = 0 group by cwd;",
   ]);
 
+  if (rows === null) {
+    return null;
+  }
+
   /** @type {[string, string][]} */
-  const folderDates = (rows ?? "").split("\n").filter(Boolean).map((row) => {
+  const folderDates = rows.split("\n").filter(Boolean).map((row) => {
     const [folder, date] = row.split("\t");
 
     return [folder, date];
@@ -264,7 +316,7 @@ function audited({ folder, branch }, tipsOnGitHub, workingFolders, conversations
     touched,
     conversation,
     branch: branch ?? "detached",
-    folder: folder.replace(HOME, "~"),
+    folder: shownPath(folder, HOME),
   };
 }
 
@@ -274,17 +326,20 @@ function audited({ folder, branch }, tipsOnGitHub, workingFolders, conversations
  */
 function main(givenRoots) {
   const roots = givenRoots.length > 0 ? givenRoots : [join(HOME, "projects")];
-  const checkouts = new Set([...roots.flatMap((root) => mainCheckouts(root)), ...checkoutsOfCodexWorktrees()]);
-  const workingFolders = processFolders();
-  const conversations = openCodexConversations();
+  const repoFolders = oneFolderPerRepo([...roots, CODEX_WORKTREES]);
+  const lsofFolders = foldersFromLsof(output("lsof", ["-d", "cwd", "-Fn"]));
+  const workingFolders = new Set(lsofFolders.length > 0 ? lsofFolders : foldersFromProc(PROC_FOLDER));
+  const listedConversations = openCodexConversations();
+  const conversations = listedConversations ?? new Map();
   const rows = [];
   const missing = [];
 
-  for (const checkout of checkouts) {
-    const worktrees = parseWorktrees(output("git", ["-C", checkout, "worktree", "list", "--porcelain"]) ?? "").slice(1);
+  for (const repoFolder of repoFolders) {
+    const listing = output("git", ["-C", repoFolder, "worktree", "list", "--porcelain"]) ?? "";
+    const worktrees = parseWorktrees(listing).slice(1);
 
     if (worktrees.length > 0) {
-      const remote = output("git", ["-C", checkout, "ls-remote", "origin"]) ?? "";
+      const remote = output("git", ["-C", repoFolder, "ls-remote", "origin"]) ?? "";
       const tips = new Set(remote.split("\n").map((line) => {
         const [tipCommit] = line.split("\t");
 
@@ -310,6 +365,20 @@ function main(givenRoots) {
 
   for (const folder of missing) {
     console.log(`Stale record, folder is gone: ${folder}. git worktree prune clears it.`);
+  }
+
+  if (workingFolders.size === 0) {
+    console.warn(
+      "Warning: neither lsof nor /proc lists the running processes, so no worktree shows \"in use\". "
+      + "A worktree in use may look free.",
+    );
+  }
+
+  if (listedConversations === null) {
+    console.warn(
+      `Warning: sqlite3 can't read ${shownPath(CODEX_STATE, HOME)}, so the CODEX CHAT column is empty. `
+      + "A worktree with an open Codex chat may look free.",
+    );
   }
 }
 

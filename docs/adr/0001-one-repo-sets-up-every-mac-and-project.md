@@ -18,14 +18,15 @@ alternative:
   - `claude-rules add-project` adds what a project is missing: its packages, files and MCP servers. A project that
     isn't a Node project gets no npm packages.
 - **One tool, three parts.** `claude-rules` splits by what each part does:
-  - the core: the shared code that runs every command on Mac, Windows and Linux;
+  - the core: the shared code that runs every command on Mac, Windows and Linux. It also checks that Node, git and
+    the `claude-rules` command are installed, because every machine needs those checks;
   - machine setup: `setup`, `doctor`, and later `add-project`;
   - the [task flow](../GLOSSARY.md), in `task-flow/`. It is optional: `setup` asks every time whether to turn it on,
     and it stays off on the Macs.
 - **One global instruction file,** linked into each agent's place for it. Cursor has no such place, so its copy is
   pasted by hand, and `doctor` reports when that copy is out of date. `setup` builds the global instruction file
-  from two files: `rules/common.md`, and `rules/workflows/github-flow.md` or, when the task flow is on,
-  `rules/workflows/task-flow.md`. A rule both ways of working share is written once, in `common.md`.
+  from two files: `rules/common.md`, and `rules/workflows/github-flow.md` or, when the task flow is on, the task
+  flow's own rules file. A rule both ways of working share is written once, in `common.md`.
 - **One list of [command policies](../GLOSSARY.md),** such as asking before `git push`. `setup` writes it into each
   agent's own format. Each agent saves its own "always allow" answers in a file it rewrites itself, so that file
   stays outside the repo.

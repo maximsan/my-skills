@@ -1,4 +1,4 @@
-<!-- common-rules · canonical copy: projects/prompts/rules/common.md -->
+<!-- common-rules · canonical copy: this repo's rules/common.md -->
 
 # How to work
 

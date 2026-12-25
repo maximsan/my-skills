@@ -304,8 +304,9 @@ const stoppingOnFailure = async (stage) => {
  * @template Facts, Answers
  * @param {Command<Facts, Answers>} command the command to run
  * @param {Context} context the run's files, git, questions, options and printing
- * @returns {Promise<{ exitCode: number, isFinished: boolean }>} isFinished: it got to the recap, rather than
- *   stopping early, being declined at "Go ahead?", or being a dry run
+ * @returns {Promise<{ exitCode: number, isFinished: boolean, answers?: Answers }>} isFinished: it got to the recap,
+ *   rather than stopping early, being declined at "Go ahead?", or being a dry run; answers: what the questions got,
+ *   once it's finished
  */
 export const runCommandWithOutcome = async (command, context) => {
   const { ui, files } = context;
@@ -354,13 +355,15 @@ export const runCommandWithOutcome = async (command, context) => {
 
     printClosingLines(command, context, readySurvey, readyAnswers, exitCode);
 
-    return { exitCode, isFinished: true };
+    return { exitCode, isFinished: true, answers: readyAnswers };
   }
 
   const outcome = await planConfirmApply(steps, checks, context);
 
   if (outcome.isFinished) {
     printClosingLines(command, context, readySurvey, readyAnswers, outcome.exitCode);
+
+    return { ...outcome, answers: readyAnswers };
   }
 
   return outcome;

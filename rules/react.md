@@ -1,4 +1,4 @@
-<!-- stack-rules: react · main copy: projects/prompts/rules/react.md -->
+<!-- stack-rules: react · main copy: this repo's rules/react.md -->
 
 # React conventions
 

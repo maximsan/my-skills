@@ -113,7 +113,7 @@ export const parseArguments = (argv, commands) => {
 
   for (const flag of FLAGS.filter((candidate) => !candidate.isGlobal && values[candidate.name])) {
     if (!command) {
-      throw new UsageError(`--${flag.name} needs a command, e.g. ${COMMAND_NAME} setup --${flag.name}.`);
+      throw new UsageError(`--${flag.name} needs a command, e.g. ${COMMAND_NAME} add-app --${flag.name}.`);
     }
 
     if (!command.flags.includes(flag.name)) {

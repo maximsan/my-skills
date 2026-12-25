@@ -146,13 +146,13 @@ pnpm vitest run devkit                  # devkit's tests only
 
 The house rules, each with its reason, are in the repo's `eslint.config.mjs`. GitHub runs the tests on Linux, macOS and Windows for every pull request, in the repo's `check` workflow.
 
-To run devkit's tests on Linux from macOS or Windows, use Docker from the repo's top folder. The command copies the repo inside the container, installs the check tools for Linux there, and runs the tests as the `node` user. Your own folder stays read-only.
+To run devkit's tests on Linux from a Mac, use Docker from the repo's top folder. The command copies the repo into the container without its `node_modules` folders. It installs the check tools for Linux there, with the pnpm version the repo's `package.json` names, and runs the tests as the `node` user. Your own folder stays read-only.
 
 ```bash
-docker run --rm --init -u node -v "$PWD":/repo:ro node:26 sh -c 'cp -R /repo /tmp/work && cd /tmp/work && rm -rf node_modules devkit/node_modules && npx --yes pnpm@12.30.1 install --frozen-lockfile && npx --yes pnpm@12.30.1 vitest run devkit'
+docker run --rm --init -u node -v "$PWD":/repo:ro node:26 sh -c 'mkdir /tmp/work && tar -C /repo --exclude=node_modules -cf - . | tar -C /tmp/work -xf - && cd /tmp/work && pnpm=$(node -p "require(\"./package.json\").packageManager") && npx --yes "$pnpm" install --frozen-lockfile && npx --yes "$pnpm" vitest run devkit'
 ```
 
-Keep `--init`. Without it, the container's first process doesn't clear away ended child processes, and the test that kills a timed-out command can fail. The pnpm version is the one the repo's `package.json` names in `packageManager`.
+Keep `--init`. It starts a small helper as the container's first program, and the helper cleans up finished child programs. Old devkit's command ran `node` as the first program, and without `--init` its test that stops a timed-out command failed.
 
 ## Known limits
 
@@ -162,6 +162,7 @@ Keep `--init`. Without it, the container's first process doesn't clear away ende
   - whether a file in use always blocks the rename;
   - the arrow-key pick list in PowerShell (it works in Git Bash in the VS Code terminal);
   - the status line in PowerShell and the VS Code terminal.
+- **On Windows, `worktree-audit` can't tell a worktree in use.** There `lsof` and `/proc` both list no program. The audit then prints a warning, and a worktree in use may look free.
 - The scripts refuse to run inside a OneDrive folder, so keep your repos outside OneDrive. They find OneDrive through the `OneDrive…` environment variables that the OneDrive client sets; a OneDrive folder without them is not recognised.
 - Yarn 2+ caches are per project and may be committed to git, so they are never cleaned.
 

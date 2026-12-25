@@ -16,6 +16,7 @@ import {
   git,
   GIT_FOLDER,
   HELP_FLAGS,
+  HOST_RULES,
   LINE_BREAK,
   NODE_MODULES,
   runProgram,
@@ -25,14 +26,12 @@ import {
 
 const DEFAULT_BRANCHES = ["origin/HEAD", "origin/main", "origin/master"];
 
-/** Where Linux lists its running processes, one folder per process id. */
-const PROC_FOLDER = "/proc";
-
-/** A process's folder in `/proc` is named by its id, such as `412`; `self` and the system's files are not processes. */
+/** A process's folder in `/proc` is named by its id, such as `412`. Other names, such as `self`, are not processes. */
 const PROCESS_ID = /^\d+$/;
 
-const IN_USE_WARNING = "Warning: neither lsof nor /proc lists the running processes, so no worktree shows "
-  + "\"in use\". A worktree in use may look free.";
+/** Printed when no source names a running process's folder, so the "in use" status can't be trusted. */
+export const IN_USE_WARNING = "Warning: lsof and /proc both list no running program. A worktree in use may look free.";
+
 const RECENT_DAYS = 7;
 const KIBIBYTES_PER_GIBIBYTE = 1024 * 1024;
 
@@ -46,7 +45,7 @@ Reads only: nothing is fetched, changed or removed.
 
 Each folder is searched down to each repo, at any depth. Dot-folders and ${NODE_MODULES} are skipped.
 One row per worktree: its status, size in GB, the date its folder last changed, its branch and its folder.
-"in use" comes from lsof, or on Linux from /proc. When neither lists a running program, a warning says so.
+"in use" comes from lsof, or on Linux from /proc. When lsof and /proc both list no program, a warning says so.
 `;
 
 /** From most to least reason to keep the folder. */
@@ -203,8 +202,8 @@ export function foldersFromLsof(listing) {
 /**
  * The current folder of each process `procFolder` lists, from its `/proc/<pid>/cwd` link, as the proc_pid_cwd(5)
  * manual page describes. A link this process may not read, such as another user's, is skipped.
- * @param {string} procFolder  where Linux lists its processes, `/proc`
- * @returns {Promise<string[]>} the folders; empty when there is no such folder, as on Windows and macOS
+ * @param {string} procFolder  where the system lists its processes, `/proc` on Linux
+ * @returns {Promise<string[]>} the folders; empty when the folder can't be read
  */
 export async function foldersFromProc(procFolder) {
   const names = await readdir(procFolder).catch(() => []);
@@ -215,13 +214,19 @@ export async function foldersFromProc(procFolder) {
 }
 
 /**
- * The current folder of each running process: from `lsof`, or, when it names none, from Linux's `/proc`.
+ * The current folder of each running process, from `lsof`. When `lsof` names none, it comes from the process links
+ * the platform rules name.
+ * @param {string | null} processFolderLinks  where the system keeps its `<pid>/cwd` links, or null for none
  * @returns {Promise<Set<string>>} the folders, each once; empty when neither source names one
  */
-async function processFolders() {
+export async function processFolders(processFolderLinks) {
   const fromLsof = foldersFromLsof(await printed(runProgram("lsof", ["-d", "cwd", "-Fn"])));
 
-  return new Set(fromLsof.length > 0 ? fromLsof : await foldersFromProc(PROC_FOLDER));
+  if (fromLsof.length > 0 || processFolderLinks === null) {
+    return new Set(fromLsof);
+  }
+
+  return new Set(await foldersFromProc(processFolderLinks));
 }
 
 /**
@@ -321,7 +326,7 @@ export async function main(argv, context) {
   context.progress.start("Finding repos");
 
   const repoFolders = await oneFolderPerRepo(roots);
-  const workingFolders = await processFolders();
+  const workingFolders = await processFolders(HOST_RULES.processFolderLinks);
   const rows = [];
   const missing = [];
 

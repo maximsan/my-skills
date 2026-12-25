@@ -50,6 +50,9 @@ const GIT_ENV_PREFIX = "GIT_";
  * @property {boolean} diskAuditTools
  *   The system has what the disk audit reads: the data volume /System/Volumes/Data, `sysctl vm.swapusage` and
  *   `xcrun simctl`.
+ * @property {string | null} processFolderLinks
+ *   Where the system keeps one `<pid>/cwd` link per running process to its current folder, as on Linux's `/proc`;
+ *   null where it keeps none.
  * @property {boolean} readOnlyBlocksDelete
  *   A read-only file can't be deleted until the attribute is cleared. Elsewhere the parent folder's
  *   permissions decide, and changing the file's mode would only widen access to every hard link of it.
@@ -89,6 +92,7 @@ const UNIX_BASE = {
   spinnerFrames: ["·", "✢", "✳", "✶", "✻", "✽"],
   readOnlyBlocksDelete: false,
   diskAuditTools: false,
+  processFolderLinks: null,
 };
 
 /** Rules for a system without its own entry: Unix behaviour, and no known temp folder. */
@@ -129,6 +133,7 @@ const PLATFORM_RULES = Object.freeze({
 
     readOnlyBlocksDelete: true,
     diskAuditTools: false,
+    processFolderLinks: null,
   },
   darwin: {
     ...UNIX_BASE,
@@ -136,7 +141,7 @@ const PLATFORM_RULES = Object.freeze({
     tempHomes: () => ["/private/var/folders", "/private/tmp"],
     diskAuditTools: true,
   },
-  linux: { ...UNIX_BASE, name: "linux", tempHomes: () => ["/tmp", "/var/tmp"] },
+  linux: { ...UNIX_BASE, name: "linux", tempHomes: () => ["/tmp", "/var/tmp"], processFolderLinks: "/proc" },
 });
 
 /**

@@ -7,10 +7,12 @@ import { afterAll, afterEach, describe, test, vi } from "vitest";
 import {
   foldersFromLsof,
   foldersFromProc,
+  IN_USE_WARNING,
   isInUse,
   isRecent,
   main,
   parseWorktrees,
+  processFolders,
   STATUS,
   statusOf,
 } from "../../lib/commands/worktree-audit.mjs";
@@ -23,8 +25,6 @@ const stateDir = join(workspace, "state");
 const CLEAN = { inUse: false, changes: 0, merged: false, onGitHub: false, recent: false };
 const NOW = Date.parse("2026-11-05T12:00:00Z");
 const ON_WINDOWS = HOST_RULES.name === "win32";
-const IN_USE_WARNING = "Warning: neither lsof nor /proc lists the running processes, so no worktree shows "
-  + "\"in use\". A worktree in use may look free.";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -178,7 +178,8 @@ describe("process folders", () => {
     assert.deepEqual(foldersFromLsof(null), []);
   });
 
-  // Windows makes a symbolic link only with extra rights. Root reads every folder, whatever its permissions.
+  // Windows ignores the read bits chmod sets, and makes a symbolic link only with extra rights. Root reads every
+  // folder, whatever its permissions.
   test.skipIf(ON_WINDOWS || process.getuid?.() === 0)(
     "/proc gives each process's folder, skipping a link it may not read",
     async () => {
@@ -203,6 +204,18 @@ describe("process folders", () => {
   test("a missing /proc gives no folder", async () => {
     assert.deepEqual(await foldersFromProc(join(workspace, "no-proc")), []);
   });
+
+  // Windows makes a symbolic link only with extra rights.
+  test.skipIf(ON_WINDOWS)("without lsof, the process links the platform rules name give the folders", async () => {
+    const links = join(workspace, "proc-links");
+
+    mkdirSync(join(links, "412"), { recursive: true });
+    symlinkSync("/wt/one", join(links, "412", "cwd"));
+    vi.stubEnv("PATH", join(workspace, "no-programs"));
+
+    assert.deepEqual([...await processFolders(links)], ["/wt/one"]);
+    assert.deepEqual([...await processFolders(null)], []);
+  });
 });
 
 // Windows makes a symbolic link to git only with extra rights, and runs no shell script as a program.
@@ -222,7 +235,7 @@ describe.skipIf(ON_WINDOWS)("main, by what lists the running processes", () => {
     return bin;
   }
 
-  test("without lsof, warns once when /proc lists no process, and still prints the worktree", async () => {
+  test("without lsof, warns where the platform rules name no process links, and prints the worktree", async () => {
     const root = join(workspace, "no-lsof");
     const app = makeRepo(root, "app");
 
@@ -233,7 +246,10 @@ describe.skipIf(ON_WINDOWS)("main, by what lists the running processes", () => {
 
     assert.equal(await main([], context), 0, output());
     assert.match(output(), /\tfeature\t/);
-    assert.equal(output().split("\n").filter((line) => line === IN_USE_WARNING).length, existsSync("/proc") ? 0 : 1);
+
+    const warnings = output().split("\n").filter((line) => line === IN_USE_WARNING);
+
+    assert.equal(warnings.length, HOST_RULES.processFolderLinks === null ? 1 : 0);
   });
 
   test("lsof's folders mark a worktree in use, with no warning", async () => {

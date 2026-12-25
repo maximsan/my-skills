@@ -234,7 +234,7 @@ owns it.
 
 **bug-fix reminder** — a line Claude Code adds to Claude's context when your message mentions a bug, telling it to
 load `failing-test-first`. It is a hook in your personal Claude Code settings. `setup` adds it when you turn on the task flow. It works in the
-projects folder and in your apps, but not in this repo.
+projects folder and in your apps, but not in the skills repo.
 
 **scratch folder** — `investigations/<app>/<TICKET>/scratch/`, in the projects folder. Where throwaway and
 experimental work goes. It's outside every repo, so abandoned experiments can't end up in your commits by accident.

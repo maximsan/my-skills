@@ -91,13 +91,11 @@ to report is a step you actually do.
 
 ## This repo's files
 
-**this repo** — The repository holding the shared rules, the skills and this tool. There's one copy of each
-rule and skill, here. Every app points at it.
-
 **skills repo** — maximsan/my-skills, the repo that holds the shared rules, skills and setup for every agent and
-project.
+project, and this tool. There's one copy of each rule and skill, here. Every app points at it.
+_Avoid_: this repo.
 
-**common rules** — `rules/common.md` in this repo. How an agent should work on every task, on every machine: read the code
+**common rules** — `rules/common.md` in the skills repo. How an agent should work on every task, on every machine: read the code
 before describing it, write plainly, and so on.
 
 **workflow rules** — One file per way of running a task. `rules/workflows/github-flow.md` holds branches and pull

@@ -67,7 +67,8 @@ Rules load on every turn, so each line costs attention on every task. Before add
 - **Keep it under 200 lines.** Count words too, with `wc -w`. Lines are easy to game by re-wrapping. Words are what
   the model actually reads.
 - **Nothing in it names a specific repo, folder, or framework.** That goes one level down, in a stack file or an
-  app's `CLAUDE.local.md`.
+  app's `CLAUDE.local.md`. One exception: the header comment may name the skills repo, because it says where the
+  file's own source lives. Every rule line still names none.
 - **Keep one standalone action in every section that points at a skill.** A section that only says "load X" does
   nothing on the days X doesn't load. The procedure lives in the skill. The trigger and the first action stay here.
 - **If a topic needs more room, make it a skill** that loads when that work comes up.

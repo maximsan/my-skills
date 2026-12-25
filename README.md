@@ -48,6 +48,7 @@ starts each ticket, and `claude-rules doctor` checks everything at any time.
 | `skills/` | The skills, one folder each |
 | `templates/` | Templates copied into each app |
 | `cli/` | The `claude-rules` setup tool |
+| `agents/hooks/` | The [agent hooks](agents/hooks/README.md): scripts an agent runs before or after one of its actions |
 | `legacy/` | The original prompts, kept as a record |
 
 ## Changing this repo

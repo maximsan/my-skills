@@ -42,6 +42,9 @@ becomes one dated entry in `CHANGELOG.md`.
 **agent hook** — a script an agent runs before or after one of its actions. For example: the review gate before a
 push. A git hook is a different thing. See also **hook**, below.
 
+**gate** — an agent hook that blocks a command until a rule is met. For example, review-gate blocks a push until the
+branch is reviewed.
+
 **command policy** — a rule for whether an agent may run a command, must ask first, or never runs it. For example: ask
 before `git push`.
 

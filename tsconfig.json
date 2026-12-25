@@ -9,5 +9,12 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["cli/**/*.mjs", "skills/*/*.mjs", "skills/*/scripts/*.mjs", ".changeset/*.mjs", "vitest.config.mjs"]
+  "include": [
+    "cli/**/*.mjs",
+    "agents/hooks/**/*.mjs",
+    "skills/*/*.mjs",
+    "skills/*/scripts/*.mjs",
+    ".changeset/*.mjs",
+    "vitest.config.mjs"
+  ]
 }

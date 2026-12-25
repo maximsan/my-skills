@@ -5,7 +5,7 @@ and starts your tasks:
 - **once per computer** (`setup`): asks whether to turn on the task flow. If you do, it makes the shared rules and the
   skills available in the projects folder
 - **once per app** (`add-app`): creates your notes file for that app, links the skills into it, and keeps both out of
-  the team's git
+  the app's git
 - **once per ticket** (`new-task`): creates the ticket's folder and its `task.md`
 
 A fourth command, `doctor`, checks all of it, and changes nothing.
@@ -196,8 +196,8 @@ claude-rules add-app web-shop
 `.claude/skills/`, and `.git/info/exclude`. It may also save backups in `.git/claude-rules-backups/`.
 
 It never changes:
-- the team's `CLAUDE.md`
-- the rest of `.claude/`, including the team's own skills
+- the app's `CLAUDE.md`
+- the rest of `.claude/`, including the app's own skills
 - `AGENTS.md`
 - `.gitignore`
 - any file git tracks
@@ -236,8 +236,8 @@ You don't write them yourself. On its first task in the app, Claude:
 | If the app… | `add-app`… |
 |---|---|
 | already has your `CLAUDE.local.md` | adds only the missing rule lines, and keeps everything you wrote. A backup goes to `.git/claude-rules-backups/` first. |
-| has the team's `CLAUDE.md` with a Commands section | points your notes at it, instead of copying the commands |
-| commits `docs/ai/` itself | treats that folder as the team's, and leaves it alone |
+| has its own `CLAUDE.md` with a Commands section | points your notes at it, instead of copying the commands |
+| commits `docs/ai/` itself | treats that folder as the app's, and leaves it alone |
 | has its own skill with the same name as one of ours | leaves the app's skill alone, and links the rest |
 | has `.claude/skills` as one link to all the skills, from the manual setup | stops, and gives the command that removes only that link |
 | has `.claude/skills` as a link of its own, to another folder | leaves it alone, and skips the skill links |
@@ -411,7 +411,7 @@ Every ✖ line has a `Fix:` line under it that says what to do. What each messag
 
 - It changes nothing before you say "Go ahead", or pass `--yes`.
 - It never deletes a folder that has anything in it.
-- It never changes a file the team shares: the team's `CLAUDE.md`, `.gitignore`, or anything git tracks.
+- It never changes a file the app's repo tracks: the app's `CLAUDE.md`, `.gitignore`, or anything else git tracks.
 - It never changes your git settings. Where one would help, it shows you the command, and you decide.
 - It never leaves a file half written.
 - It never replaces an earlier backup.

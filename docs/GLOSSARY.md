@@ -6,7 +6,7 @@ What the tool's output means is in the [user guide](../task-flow/docs/user-guide
 
 Jump to:
 - [Rules and skills](#rules-and-skills)
-- [This repo's files](#this-repos-files)
+- [The skills repo's files](#the-skills-repos-files)
 - [Claude Code](#claude-code)
 - [Git](#git)
 - [The tool's own words](#the-tools-own-words)
@@ -89,12 +89,13 @@ to report is a step you actually do.
 
 ---
 
-## This repo's files
+## The skills repo's files
 
-**this repo** — The repository holding the shared rules, the skills and this tool. There's one copy of each
-rule and skill, here. Every app points at it.
+**skills repo** — maximsan/my-skills. It holds the shared rules, the skills, the setup for every agent and project,
+and the `claude-rules` tool. There's one copy of each rule and skill in it. Every app points at it.
+_Avoid_: this repo.
 
-**common rules** — `rules/common.md` in this repo. How an agent should work on every task, on every machine: read the code
+**common rules** — `rules/common.md` in the skills repo. How an agent should work on every task, on every machine: read the code
 before describing it, write plainly, and so on.
 
 **workflow rules** — One file per way of running a task. `rules/workflows/github-flow.md` holds branches and pull
@@ -105,8 +106,8 @@ requests, and the setup tool doesn't load it. The task flow keeps its own file i
 `typescript.md`, `microfrontend.md`. They only matter for apps that use that technology, so each app loads only the
 ones it needs.
 
-**personal lint config** — Your own eslint rules, kept in this repo. They're run against an app's code, but never
-added to the app, and never shared with the team.
+**personal lint config** — `eslint.config.mjs` in the skills repo: your own eslint rules. review-and-fix runs them on a
+repo's JavaScript when that repo has no lint of its own. They're never added to that repo.
 
 **temporary file, `.claude-rules-tmp`** — When the tool writes a file, it writes the new text to a temporary file first,
 then swaps it in by renaming it. The real file is always either the old version or the new one, never half written. If
@@ -148,7 +149,7 @@ manual setup used them, and `doctor` points out what it left behind.
 `CLAUDE.md` in that file. That hid every committed `CLAUDE.md` from you, in every repo.
 
 **un-ignore rule, `!name`** — A line in an ignore file that starts with `!`, like `!CLAUDE.local.md`. It means "don't
-ignore this after all", and it wins over an earlier ignore line. If a team's `.gitignore` has one for your notes,
+ignore this after all", and it wins over an earlier ignore line. If an app's `.gitignore` has one for your notes,
 `add-app` stops and says so.
 
 **worktree** — A second working folder for the same repository, sharing one history. The tool handles them: its lines go
@@ -237,7 +238,7 @@ owns it.
 
 **bug-fix reminder** — a line Claude Code adds to Claude's context when your message mentions a bug, telling it to
 load `failing-test-first`. It is a hook in your personal Claude Code settings. `setup` adds it when you turn on the task flow. It works in the
-projects folder and in your apps, but not in this repo.
+projects folder and in your apps, but not in the skills repo.
 
 **scratch folder** — `investigations/<app>/<TICKET>/scratch/`, in the projects folder. Where throwaway and
 experimental work goes. It's outside every repo, so abandoned experiments can't end up in your commits by accident.
@@ -263,10 +264,11 @@ shared files through `../shared/`. Each link is listed in the app's `.git/info/e
 skill the app has of its own, with the same name, is left alone. They're for Claude started inside the app. For
 Claude started in the projects folder, `setup` makes the same links, one per skill, in `projects/.claude/skills/`.
 
-**the team's `CLAUDE.md`** — An app's own `CLAUDE.md`, if the project has one. It usually belongs to the team, and is
-committed. The tool never changes it.
+**the app's `CLAUDE.md`** — An app's own `CLAUDE.md`, if it has one. It's usually committed in the app's repo.
+The tool never changes it.
+_Avoid_: the team's `CLAUDE.md`.
 
-**`CLAUDE.local.md`, your notes** — Your personal notes about one app, in the app's top folder, next to the team's
+**`CLAUDE.local.md`, your notes** — Your personal notes about one app, in the app's top folder, next to the app's
 `CLAUDE.md`. Claude reads both, this one second. It holds the app's facts: build and test commands, the folder layout,
 the traps. It also holds the `@` lines for the stack rules this app needs. Git never commits it, because the tool lists
 it in `.git/info/exclude`.

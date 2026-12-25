@@ -9,7 +9,7 @@ import { importTargets, leftoverBySection } from "../lib/app-notes.mjs";
 import { NOTES_FILE } from "../lib/app-paths.mjs";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { expandHome, spaceInPathWarning } from "../../../cli/lib/layout.mjs";
-import { appSafetySteps, readRepositoryFacts } from "./add-app-steps.mjs";
+import { appSafetySteps, readRepositoryFacts, untrackNotesFix } from "./add-app-steps.mjs";
 import { taskFlowLayout } from "../lib/layout.mjs";
 
 /** @typedef {import("../../../cli/lib/contract.mjs").CheckResult} CheckResult */
@@ -90,7 +90,7 @@ const collectAppResults = async (context, app) => {
     results.push({
       status: "blocked",
       reason: `${NOTES_FILE} is committed to the repo`,
-      fix: "Ask the team why it's committed.",
+      fix: untrackNotesFix(app.name),
     });
   }
 

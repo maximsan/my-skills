@@ -13,11 +13,11 @@ same command again." The messages you're most likely to see:
 | You see | What it means | What to do |
 |---|---|---|
 | `.claude/skills is one link to …, but each skill needs its own` | The app's `.claude/skills` is one junction to all the skills, from the manual setup | Run the command its `Fix:` line shows. It removes only the link. Then run `add-app` again |
-| `your skill links are committed to this repo` | A commit in the app took in the skill links | Run the `git rm` command its `Fix:` line shows, in the app. It takes only your links out of the repo and leaves them on disk. The team sees the removal in your next commit |
+| `your skill links are committed to this repo` | A commit in the app took in the skill links | Run the `git rm` command its `Fix:` line shows, in the app. It takes only your links out of the repo and leaves them on disk. Your next commit records the removal |
 | `links not to this repo's skills` | A skill link points at an old copy of this repo, or at a skill that's gone | Run the commands its `Fix:` line shows. They remove only the links. Then run `add-app` again |
-| `is un-ignored by .gitignore:…` | The team's `.gitignore` deliberately un-ignores your notes file | Ask the team to drop that line. The tool never edits the team's files |
+| `is un-ignored by .gitignore:…` | The app's `.gitignore` deliberately un-ignores your notes file | Remove that line. The tool never changes an ignore line it didn't add |
 | `detected dubious ownership` | The app's folder belongs to another Windows user, and git refuses to work there | If the folder is yours, run the `git config --global --add safe.directory "…"` command the message shows, then run `add-app` again |
-| `is committed to this repo, so it's the team's file` | Someone committed a `CLAUDE.local.md` to this app | Ask the team why. The tool won't change it |
+| `is committed to this repo, so it's the app's file` | A commit in the app took in `CLAUDE.local.md` | In the app, stop tracking it and keep the file: `git rm --cached CLAUDE.local.md`. Commit that, then run `add-app` again. The tool won't change it |
 | `is inside the repo at …, not its top folder` | You pointed `add-app` at a sub-folder | Run `add-app` on the top folder it names |
 | `This repo's path has a space in it` | Claude may not load the rules from a path with a space | If the rules don't load, move the projects folder to a path without spaces |
 | `This needs answers — run it in a terminal, or add --yes.` | It was run without a terminal to ask in, e.g. from a script | Run it in PowerShell. `add-app` and `new-task` also take `--yes`; `setup` doesn't, because its task flow question has no default |
@@ -76,7 +76,7 @@ An `AGENTS.md` is left alone too. Claude doesn't read one when there's a `CLAUDE
 
 ## One of these files ends up committed
 
-Replace its `@` lines with the full text first. An `@` pointing at your folders finds nothing on a teammate's
+Replace its `@` lines with the full text first. An `@` pointing at your folders finds nothing on another
 machine, and it fails silently.
 
 ## You want it gone
@@ -146,7 +146,7 @@ Copy-Item "C:\Users\<you>\projects\<this repo>\task-flow\templates\CLAUDE.local.
 In `CLAUDE.local.md`, replace `<stack rules>` with a line for each stack the app uses, e.g.
 `@C:/Users/<you>/projects/<this repo>/rules/react.md`. The choices are every file directly in `rules/` except
 `common.md`. Link each skill into the app, from both of this repo's skill folders. Skip any skill the app already has
-a folder for: that one is the team's.
+a folder for: that one is the app's own.
 
 ```powershell
 $repo = "C:\Users\<you>\projects\<this repo>"

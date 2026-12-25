@@ -197,7 +197,7 @@ const describeLocation = ({ layout: coreLayout, files, platform, homeDirectory }
 };
 
 /**
- * Whether the app is a git repository, and which of our folders its team already commits.
+ * Whether the app is a git repository, and which of our folders it already commits.
  * @param {import("./add-app-steps.mjs").RepositoryFacts} repository what git and the disk say about the app's folder
  * @returns {Finding[]} the lines about the repository
  */
@@ -205,14 +205,14 @@ const describeRepository = (repository) => [
   repository.isRepository
     ? { tone: "ok", text: "It's a git repository" }
     : { tone: "warn", text: "It isn't a git repository, so there's nothing to keep your notes out of" },
-  ...repository.teamFolders.map(
+  ...repository.committedFolders.map(
     /**
-     * The warning for one of our folders that the team commits.
+     * The warning for one of our folders that the app's repo commits.
      * @param {string} folder the committed folder's name
      * @returns {Finding} the warning line
      */ (folder) => ({
       tone: "warn",
-      text: `${folder} is committed in this repo, so it's the team's. It's left alone: no ignore line, nothing added.`,
+      text: `${folder} is committed in this repo, so it's the app's. It's left alone: no ignore line, nothing added.`,
     }),
   ),
 ];

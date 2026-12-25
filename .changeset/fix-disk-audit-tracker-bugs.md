@@ -15,8 +15,13 @@ Four bugs in the `disk-audit` and `github-tracker` scripts are fixed.
 - `disk-audit.mjs` works only on macOS, and the skill now says so.
   - Old: on another system it stopped with a stack trace at its first macOS command, `df` on `/System/Volumes/Data`.
   - New: it prints one line saying it needs macOS, and exits 1.
-- `worktree-audit.mjs` gets no macOS check. It runs on every system, because a command it runs that fails gives an
-  empty answer.
+- `worktree-audit.mjs` runs on every system, and the skill's description says so.
+  - Old: it found the folder each running process works in with `lsof` alone. Without `lsof`, every worktree looked
+    free, and a missing `sqlite3` left the Codex chat column empty, both without a word.
+  - New: without `lsof`, it reads Linux's `/proc/<pid>/cwd` links, as `proc_pid_cwd(5)` describes, and skips a link it
+    may not read. When neither names a folder, as on Windows, it prints one warning line: a worktree in use may look
+    free.
+  - New: when `sqlite3` can't read Codex's conversations, it prints one warning line: the Codex chat column is empty.
 - `tracker.mjs find` refuses an empty or blank word.
   - Old: such a word matched every issue.
   - New: it stops with the usage line.

@@ -10,7 +10,7 @@
  * Usage: node worktree-audit.mjs [folder holding your repos ...]
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readlinkSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -29,6 +29,12 @@ const KIBIBYTES_PER_GIBIBYTE = 1024 * 1024;
 
 /** Room for a whole `git` or `lsof` listing; Node's default of one megabyte cuts it short. */
 const OUTPUT_BYTES = 1 << 28;
+
+/** Where Linux lists its running processes, one folder per process id. */
+const PROC_FOLDER = "/proc";
+
+/** A process's folder in `/proc` is named by its id, such as `412`; `self` and the system's files are not processes. */
+const PROCESS_ID = /^\d+$/;
 
 /** The first 10 characters of an ISO timestamp are its date, e.g. `2026-11-05`. */
 const ISO_DATE_LENGTH = "YYYY-MM-DD".length;
@@ -184,20 +190,53 @@ export function oneFolderPerRepo(roots) {
 }
 
 /**
- * The current folder of each running process.
- * @returns {Set<string>} the folders, each once
+ * The current folder of each running process, from `lsof`'s listing or, when
+ * it names none, from Linux's `/proc/<pid>/cwd` links. See proc_pid_cwd(5).
+ * @param {string | null} lsofListing what `lsof -d cwd -Fn` printed, or null when it is missing or failed
+ * @param {string} procFolder where Linux lists its processes, `/proc`
+ * @returns {Set<string> | null} the folders, each once; null when neither source names one, as on Windows
  */
-function processFolders() {
-  const listing = output("lsof", ["-d", "cwd", "-Fn"]) ?? "";
+export function processFolders(lsofListing, procFolder) {
+  const fromLsof = (lsofListing ?? "").split("\n").filter((line) => line.startsWith("n")).map((line) => line.slice(1));
+  const folders = fromLsof.length > 0 ? fromLsof : foldersFromProc(procFolder);
 
-  return new Set(listing.split("\n").filter((line) => line.startsWith("n")).map((line) => line.slice(1)));
+  return folders.length > 0 ? new Set(folders) : null;
+}
+
+/**
+ * The current folder of each process `procFolder` lists. A link this process
+ * may not read is skipped: reading it needs ptrace read access to the process.
+ * @param {string} procFolder where Linux lists its processes, `/proc`
+ * @returns {string[]} the folders; empty when there is no such folder
+ */
+function foldersFromProc(procFolder) {
+  let names;
+
+  try {
+    names = readdirSync(procFolder);
+  } catch {
+    return [];
+  }
+
+  return names.filter((name) => PROCESS_ID.test(name)).flatMap((processId) => {
+    try {
+      return [readlinkSync(join(procFolder, processId, "cwd"))];
+    } catch {
+      return [];
+    }
+  });
 }
 
 /**
  * When each folder's newest open Codex conversation changed, by folder.
- * @returns {Map<string, string>} folder to date, such as `2026-11-05`; empty when Codex has no state file
+ * @returns {Map<string, string> | null} folder to date, such as `2026-11-05`; empty when Codex has no state file;
+ *   null when `sqlite3` can't read the file, such as when `sqlite3` is missing
  */
 function openCodexConversations() {
+  if (!existsSync(CODEX_STATE)) {
+    return new Map();
+  }
+
   const rows = output("sqlite3", [
     "-separator",
     "\t",
@@ -205,8 +244,12 @@ function openCodexConversations() {
     "select cwd, date(max(updated_at), 'unixepoch', 'localtime') from threads where archived = 0 group by cwd;",
   ]);
 
+  if (rows === null) {
+    return null;
+  }
+
   /** @type {[string, string][]} */
-  const folderDates = (rows ?? "").split("\n").filter(Boolean).map((row) => {
+  const folderDates = rows.split("\n").filter(Boolean).map((row) => {
     const [folder, date] = row.split("\t");
 
     return [folder, date];
@@ -288,7 +331,7 @@ function audited({ folder, branch }, tipsOnGitHub, workingFolders, conversations
 function main(givenRoots) {
   const roots = givenRoots.length > 0 ? givenRoots : [join(HOME, "projects")];
   const repoFolders = oneFolderPerRepo([...roots, CODEX_WORKTREES]);
-  const workingFolders = processFolders();
+  const workingFolders = processFolders(output("lsof", ["-d", "cwd", "-Fn"]), PROC_FOLDER);
   const conversations = openCodexConversations();
   const rows = [];
   const missing = [];
@@ -309,7 +352,7 @@ function main(givenRoots) {
         if (worktree.prunable || !existsSync(worktree.folder)) {
           missing.push(worktree.folder);
         } else {
-          rows.push(audited(worktree, tips, workingFolders, conversations));
+          rows.push(audited(worktree, tips, workingFolders ?? new Set(), conversations ?? new Map()));
         }
       }
     }
@@ -324,6 +367,20 @@ function main(givenRoots) {
 
   for (const folder of missing) {
     console.log(`Stale record, folder is gone: ${folder}. git worktree prune clears it.`);
+  }
+
+  if (workingFolders === null) {
+    console.warn(
+      "Warning: neither lsof nor /proc lists the running processes, so no worktree shows \"in use\". "
+      + "A worktree in use may look free.",
+    );
+  }
+
+  if (conversations === null) {
+    console.warn(
+      `Warning: sqlite3 can't read ${shownPath(CODEX_STATE, HOME)}, so the CODEX CHAT column is empty. `
+      + "A worktree with an open Codex chat may look free.",
+    );
   }
 }
 

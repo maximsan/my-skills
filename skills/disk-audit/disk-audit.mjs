@@ -11,7 +11,9 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { lstatSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+
+import { shownPath } from "./home-path.mjs";
 
 const HOME = homedir();
 const DATA_VOLUME = "/System/Volumes/Data";
@@ -70,11 +72,7 @@ const OFTEN_PROTECTED = [
  * @returns {string} the group's folder, with the home folder shown as `~`
  */
 export function groupOf(path, home) {
-  if (path.startsWith(`${home}/`)) {
-    return `~/${path.slice(home.length + 1).split("/").slice(0, GROUP_DEPTH).join("/")}`;
-  }
-
-  return path.split("/").slice(0, GROUP_DEPTH + 1).join("/");
+  return shownPath(path, home).split("/").slice(0, GROUP_DEPTH + 1).join("/");
 }
 
 /**
@@ -158,7 +156,7 @@ function heading(title) {
  */
 function printSizes(sizes) {
   for (const [folder, bytes] of sizes) {
-    console.log(`${gibibytes(bytes)} GiB  ${folder.replace(HOME, "~")}`);
+    console.log(`${gibibytes(bytes)} GiB  ${shownPath(folder, HOME)}`);
   }
 }
 
@@ -310,6 +308,10 @@ function main() {
   reportSimulators();
 }
 
-if (import.meta.main) {
+// On another system the audit's first macOS command, `df -k /System/Volumes/Data`, would stop it with a stack trace.
+if (import.meta.main && process.platform !== "darwin") {
+  console.error(`${basename(import.meta.filename)} works only on macOS, and this system is ${process.platform}.`);
+  process.exitCode = 1;
+} else if (import.meta.main) {
   main();
 }

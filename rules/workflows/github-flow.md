@@ -10,9 +10,8 @@ The workflow for a machine that works through GitHub. It adds to the common rule
 - Change files only when I ask for a change.
 - No asking needed: create a branch, commit, push it, open its PR, and rewrite a PR or issue description to match
   what we agreed. Stay within the task, follow the repo's conventions, run its checks, and report the outcome. Each
-  commit, label, issue or PR of that routine work needs no approval of its own.
-- Before opening a new issue, name the open issue for that area and ask whether the new work belongs in it. Updating
-  an existing issue needs no asking.
+  commit, label, issue edit or PR of that routine work needs no approval of its own.
+- Before opening a new issue, name the open issue for that area and ask whether the new work belongs in it.
 - Never merge into the default branch. Merging the default branch into a task branch, such as to resolve conflicts,
   is fine.
 - Never run `git reset`.
@@ -135,7 +134,7 @@ Other sessions, and I, change the same repos and tracker while you work.
 ## Keep your skills in the skills repo
 
 - Create a skill that serves more than one project in the `skills/` folder of the skills repo (maximsan/my-skills),
-  then link it from `~/.agents/skills` and `~/.claude/skills`. A Claude Code hook refuses a file write into a skill
-  folder there that lands outside the skills repo.
+  then link it from `~/.agents/skills` and `~/.claude/skills`. A Claude Code hook refuses a write into a skill folder
+  under `~/.agents/skills` or `~/.claude/skills` when the file lands outside the skills repo.
 - Leave a skill installed from a package unchanged, because its next update replaces any change. Tell me what should
   change instead.

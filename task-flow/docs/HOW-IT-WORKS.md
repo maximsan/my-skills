@@ -144,8 +144,8 @@ shows where each file goes.
 
 The shared rules go in a `CLAUDE.md` one level **above** your apps. There it applies to every app, and to nothing
 else on the machine. It sits outside every repo, so it can't be committed by accident and needs no ignore rule.
-Your notes about each app go in `CLAUDE.local.md`, next to the team's own `CLAUDE.md`. Claude Code loads both, and
-the team's file stays exactly as it is.
+Your notes about each app go in `CLAUDE.local.md`, next to the app's own `CLAUDE.md`. Claude Code loads both, and
+the app's `CLAUDE.md` stays exactly as it is.
 
 The real text stays in this repo, where git tracks it. `projects/CLAUDE.md` is one `@` pointer line for each rules
 file. The skills are linked twice, once for each place Claude can start:
@@ -167,7 +167,7 @@ folders aren't: they're in the projects folder.
 ### Why your notes don't show in `git status`
 
 Your notes live inside the work repo. Git would normally list them as new files, and one `git add .` would commit
-them to the team's repo:
+them to the app's repo:
 
 ```
 Untracked files:
@@ -176,8 +176,8 @@ Untracked files:
   .claude/skills/debug
 ```
 
-So `add-app` tells git to skip them. It doesn't use the team's `.gitignore`, because changing that means a commit
-everyone gets. Git has a second, private ignore file in every repo, `.git/info/exclude`. It works like
+So `add-app` tells git to skip them. It doesn't use the app's `.gitignore`, because changing that means a commit
+in the app's history. Git has a second, private ignore file in every repo, `.git/info/exclude`. It works like
 `.gitignore`, but it's never committed, and only your copy of the repo has it. `add-app` adds a line for each of its files and
 links there, under a comment that says where they came from:
 

@@ -90,7 +90,7 @@ const collectAppResults = async (context, app) => {
     results.push({
       status: "blocked",
       reason: `${NOTES_FILE} is committed to the repo`,
-      fix: "Ask the team why it's committed.",
+      fix: `Check why it's committed: git log -- ${NOTES_FILE}`,
     });
   }
 

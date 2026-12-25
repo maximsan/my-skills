@@ -8,14 +8,14 @@ these are only the calls a reader has to make. Each one comes from a real bug th
 - **Check every level of a path before writing under it, without following links.** For `.claude/skills/debug`,
   look at `.claude` and `.claude/skills` too. A file there stops the write; a link there sends it into another
   folder, and git refuses to look past it. `lib/skill-links.mjs` reads each level with `inspectPath`.
-- **A link is ours only when it points at this repo.** Any other link, or a real folder, belongs to the team or to an
+- **A link is ours only when it points at this repo.** Any other link, or a real folder, belongs to the app or to an
   older setup. Report it, and leave it alone.
 
 ## Fix commands
 
-- **A fix command names only our own paths.** `git rm -r --cached .claude/skills` would also untrack the team's
-  committed skills; `git rm -r --cached -- .claude/skills/debug` doesn't. Read every printed command as if the team
-  had their own files next to ours.
+- **A fix command names only our own paths.** `git rm -r --cached .claude/skills` would also untrack the app's own
+  committed skills; `git rm -r --cached -- .claude/skills/debug` doesn't. Read every printed command as if the app
+  had its own files next to ours.
 - **Every new blocked or skipped case has a test** that shows its reason and its fix command.
 
 ## Docs

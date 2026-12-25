@@ -149,7 +149,7 @@ manual setup used them, and `doctor` points out what it left behind.
 `CLAUDE.md` in that file. That hid every committed `CLAUDE.md` from you, in every repo.
 
 **un-ignore rule, `!name`** — A line in an ignore file that starts with `!`, like `!CLAUDE.local.md`. It means "don't
-ignore this after all", and it wins over an earlier ignore line. If a team's `.gitignore` has one for your notes,
+ignore this after all", and it wins over an earlier ignore line. If an app's `.gitignore` has one for your notes,
 `add-app` stops and says so.
 
 **worktree** — A second working folder for the same repository, sharing one history. The tool handles them: its lines go
@@ -260,10 +260,11 @@ shared files through `../shared/`. Each link is listed in the app's `.git/info/e
 skill the app has of its own, with the same name, is left alone. They're for Claude started inside the app. For
 Claude started in the projects folder, `setup` makes the same links, one per skill, in `projects/.claude/skills/`.
 
-**the team's `CLAUDE.md`** — An app's own `CLAUDE.md`, if the project has one. It usually belongs to the team, and is
-committed. The tool never changes it.
+**the app's `CLAUDE.md`** — An app's own `CLAUDE.md`, if it has one, committed in the app's repo. The tool never
+changes it.
+_Avoid_: the team's `CLAUDE.md`.
 
-**`CLAUDE.local.md`, your notes** — Your personal notes about one app, in the app's top folder, next to the team's
+**`CLAUDE.local.md`, your notes** — Your personal notes about one app, in the app's top folder, next to the app's
 `CLAUDE.md`. Claude reads both, this one second. It holds the app's facts: build and test commands, the folder layout,
 the traps. It also holds the `@` lines for the stack rules this app needs. Git never commits it, because the tool lists
 it in `.git/info/exclude`.

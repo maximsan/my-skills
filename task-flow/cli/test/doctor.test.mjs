@@ -148,13 +148,13 @@ test("a skill added to this repo after add-app leaves the app not set up, with a
   assert.match(output, /Fix: Run claude-rules add-app web-shop/);
 });
 
-test("an app whose docs/ai is committed by the team is fine, the same way add-app sees it", async () => {
-  await setUpEverything({ files: { "docs/ai/NOTES.md": "Team.\n" }, commit: ["docs/ai/NOTES.md"] });
+test("an app whose docs/ai is committed in the app's repo is fine, the same way add-app sees it", async () => {
+  await setUpEverything({ files: { "docs/ai/NOTES.md": "Committed.\n" }, commit: ["docs/ai/NOTES.md"] });
 
   const { output } = await runDoctor();
 
   assert.match(output, /App web-shop — kept out of git: CLAUDE\.local\.md, the skill links/);
-  assert.match(output, /docs\/ai\/ is committed by the team — left alone/);
+  assert.match(output, /docs\/ai\/ is committed in the app — left alone/);
 });
 
 test("a No to Claude's import question fails doctor, names the app, and drops the fallback note", async () => {

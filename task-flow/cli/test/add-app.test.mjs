@@ -111,7 +111,7 @@ test("a React + TypeScript app gets notes with both rules, its real scripts, and
 
 test("the project's own files are left byte-for-byte unchanged", async () => {
   const projectFiles = {
-    "CLAUDE.md": "# Team rules\n\n## Commands\n\nnpm run everything\n",
+    "CLAUDE.md": "# App rules\n\n## Commands\n\nnpm run everything\n",
     ".claude/rules/testing.md": "Use vitest.\n",
     "AGENTS.md": "For other tools.\n",
   };
@@ -169,7 +169,7 @@ test("a project .gitignore that un-ignores the notes makes the check fail, with 
 
   assert.equal(exitCode, EXIT_CODES.FAILED);
   assert.match(output, /CLAUDE\.local\.md is un-ignored by \.gitignore:1 \("!CLAUDE\.local\.md"\)/);
-  assert.match(output, /Fix: Ask the team to drop that line; this tool never edits tracked files\./);
+  assert.match(output, /Fix: Drop that line yourself; this tool never edits tracked files\./);
   assert.match(output, /4 done, 1 failed\./);
   assert.doesNotMatch(output, /Next:|Still to fill in/, "a failed run has no recap extras");
 });
@@ -219,32 +219,32 @@ test("existing notes only gain the missing rule lines, after a backup that git n
   assert.equal(gitStatus(directory), "", "no backup or temp file shows in git status");
 });
 
-test("committed notes belong to the team, so nothing is changed", async () => {
+test("committed notes belong to the app, so nothing is changed", async () => {
   const directory = makeApp(sandbox, "web-shop", {
-    files: { "CLAUDE.local.md": "Team notes.\n" },
+    files: { "CLAUDE.local.md": "Committed notes.\n" },
     commit: ["CLAUDE.local.md"],
   });
   const before = snapshotFolder(directory);
   const { exitCode, output } = await addAppNamed("web-shop", []);
 
   assert.equal(exitCode, EXIT_CODES.FAILED);
-  assert.match(output, /committed to this repo, so it's the team's file/);
+  assert.match(output, /committed to this repo, so it's the app's file/);
   assert.deepEqual(snapshotFolder(directory), before);
 });
 
-test("a committed docs/ai is the team's: left byte-for-byte alone, no Exemplars asked, and not ignored", async () => {
-  const teamNotes = "# Team notes\n\nWritten by the team.\n";
+test("a committed docs/ai is the app's: left byte-for-byte alone, no Exemplars asked, and not ignored", async () => {
+  const committedNotes = "# App notes\n\nCommitted in the app.\n";
   const directory = makeApp(sandbox, "web-shop", {
     ...REACT_APP,
-    files: { "docs/ai/NOTES.md": teamNotes },
+    files: { "docs/ai/NOTES.md": committedNotes },
     commit: ["package.json", "docs/ai/NOTES.md"],
   });
   const { exitCode, output } = await addAppNamed("web-shop", [USE_DETECTED, GO_AHEAD]);
 
   assert.equal(exitCode, EXIT_CODES.OK, output);
-  assert.equal(readFileSync(join(directory, "docs", "ai", "NOTES.md"), "utf8"), teamNotes);
-  assert.match(output, /! docs\/ai is committed in this repo, so it's the team's/);
-  assert.match(output, /docs\/ai\/ is committed by the team — left alone/);
+  assert.equal(readFileSync(join(directory, "docs", "ai", "NOTES.md"), "utf8"), committedNotes);
+  assert.match(output, /! docs\/ai is committed in this repo, so it's the app's\./);
+  assert.match(output, /docs\/ai\/ is committed in the app — left alone/);
   assert.doesNotMatch(readFileSync(join(directory, ".git", "info", "exclude"), "utf8"), /^docs\/ai\/$/m);
   assert.equal(gitStatus(directory), "");
 });
@@ -409,7 +409,7 @@ test("every relative link in the skills reaches its file through the app's links
 });
 
 test("the app's own skill with the same name as one of ours is left alone, and not ignored", async () => {
-  const ownSkill = { ".claude/skills/debug/SKILL.md": "The team's debug skill.\n" };
+  const ownSkill = { ".claude/skills/debug/SKILL.md": "The app's own debug skill.\n" };
   const directory = makeApp(sandbox, "web-shop", {
     ...REACT_APP,
     files: ownSkill,
@@ -420,7 +420,7 @@ test("the app's own skill with the same name as one of ours is left alone, and n
   assert.equal(exitCode, EXIT_CODES.OK, output);
   assert.equal(
     readFileSync(join(directory, ".claude", "skills", "debug", "SKILL.md"), "utf8"),
-    "The team's debug skill.\n",
+    "The app's own debug skill.\n",
   );
   assert.match(output, /left alone, as the app's own: debug/);
   assert.doesNotMatch(readFileSync(join(directory, ".git", "info", "exclude"), "utf8"), /^\.claude\/skills\/debug$/m);
@@ -493,10 +493,10 @@ test("skill links through the projects folder's link are this repo's; a removed 
   assert.match(output, /1 link not to this repo's skills: gone → /);
 });
 
-test("committed skill links stop add-app, and the fix untracks only them, not the team's own skills", async () => {
+test("committed skill links stop add-app, and the fix untracks only them, not the app's own skills", async () => {
   const directory = makeApp(sandbox, "web-shop", {
     ...REACT_APP,
-    files: { ".claude/skills/team-only/SKILL.md": "The team's skill.\n" },
+    files: { ".claude/skills/app-only/SKILL.md": "The app's own skill.\n" },
     commit: ["package.json", ".claude"],
   });
 
@@ -527,17 +527,17 @@ test("a committed skill link that was deleted from disk is still found as commit
 
 test("the app's own link for the whole skills folder is left alone, and the skill links skipped", async () => {
   const directory = makeApp(sandbox, "web-shop", REACT_APP);
-  const teamSkills = join(directory, "tools", "skills");
+  const appSkills = join(directory, "tools", "skills");
 
-  mkdirSync(teamSkills, { recursive: true });
+  mkdirSync(appSkills, { recursive: true });
   mkdirSync(join(directory, ".claude"));
-  symlinkSync(teamSkills, join(directory, ".claude", "skills"), "junction");
+  symlinkSync(appSkills, join(directory, ".claude", "skills"), "junction");
 
   const { exitCode, output } = await addAppNamed("web-shop", ACCEPT);
 
   assert.equal(exitCode, EXIT_CODES.OK, output);
   assert.match(output, /\.claude\/skills is the app's own link, to .*, so your skills can't be linked inside it/);
-  assert.deepEqual(readdirSync(teamSkills), [], "nothing is linked into the team's folder");
+  assert.deepEqual(readdirSync(appSkills), [], "nothing is linked into the app's folder");
 });
 
 test("a .claude that is a link or a file stops the skill links, without crashing the git checks", async () => {

@@ -393,7 +393,7 @@ export const verifyIgnored = ({ files, git }, directory, repository) => {
   // These messages name `.git/info/exclude`, where the ignore file is in an ordinary clone, instead of asking git for
   // the exact path. That keeps them short, and a worktree's file is still in its main clone's `.git/info/exclude`.
   const committedNote = repository.committedFolders.map(
-    (folder) => `; ${folder}/ is committed in the app — left alone`,
+    (folder) => `; ${folder}/ is committed in the app's repo — left alone`,
   );
   const confirmation
     = `kept out of git: ${describePaths(wantedLines)} (rule in .git/info/exclude)${committedNote.join("")}`;
@@ -421,7 +421,7 @@ export const verifyIgnored = ({ files, git }, directory, repository) => {
     if (unignored) {
       return {
         reason: `${unignored.path} is un-ignored by ${unignored.source} ("${unignored.pattern}")`,
-        fix: "Drop that line yourself; this tool never edits tracked files.",
+        fix: "Remove that line; this tool never changes an ignore line it didn't add.",
       };
     }
 

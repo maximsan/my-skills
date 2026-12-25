@@ -154,7 +154,7 @@ test("an app whose docs/ai is committed in the app's repo is fine, the same way 
   const { output } = await runDoctor();
 
   assert.match(output, /App web-shop — kept out of git: CLAUDE\.local\.md, the skill links/);
-  assert.match(output, /docs\/ai\/ is committed in the app — left alone/);
+  assert.match(output, /docs\/ai\/ is committed in the app's repo — left alone/);
 });
 
 test("a No to Claude's import question fails doctor, names the app, and drops the fallback note", async () => {

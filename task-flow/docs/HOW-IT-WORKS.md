@@ -176,8 +176,8 @@ Untracked files:
   .claude/skills/debug
 ```
 
-So `add-app` tells git to skip them. It doesn't use the app's `.gitignore`, because changing that means a commit
-in the app's history. Git has a second, private ignore file in every repo, `.git/info/exclude`. It works like
+So `add-app` tells git to skip them. It doesn't use the app's `.gitignore`, because changing that means committing
+a change to the app's repo. Git has a second, private ignore file in every repo, `.git/info/exclude`. It works like
 `.gitignore`, but it's never committed, and only your copy of the repo has it. `add-app` adds a line for each of its files and
 links there, under a comment that says where they came from:
 

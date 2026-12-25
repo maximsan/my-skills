@@ -169,7 +169,7 @@ test("a project .gitignore that un-ignores the notes makes the check fail, with 
 
   assert.equal(exitCode, EXIT_CODES.FAILED);
   assert.match(output, /CLAUDE\.local\.md is un-ignored by \.gitignore:1 \("!CLAUDE\.local\.md"\)/);
-  assert.match(output, /Fix: Drop that line yourself; this tool never edits tracked files\./);
+  assert.match(output, /Fix: Remove that line; this tool never changes an ignore line it didn't add\./);
   assert.match(output, /4 done, 1 failed\./);
   assert.doesNotMatch(output, /Next:|Still to fill in/, "a failed run has no recap extras");
 });
@@ -244,7 +244,7 @@ test("a committed docs/ai is the app's: left byte-for-byte alone, no Exemplars a
   assert.equal(exitCode, EXIT_CODES.OK, output);
   assert.equal(readFileSync(join(directory, "docs", "ai", "NOTES.md"), "utf8"), committedNotes);
   assert.match(output, /! docs\/ai is committed in this repo, so it's the app's\./);
-  assert.match(output, /docs\/ai\/ is committed in the app — left alone/);
+  assert.match(output, /docs\/ai\/ is committed in the app's repo — left alone/);
   assert.doesNotMatch(readFileSync(join(directory, ".git", "info", "exclude"), "utf8"), /^docs\/ai\/$/m);
   assert.equal(gitStatus(directory), "");
 });

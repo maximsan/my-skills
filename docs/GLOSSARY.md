@@ -260,8 +260,8 @@ shared files through `../shared/`. Each link is listed in the app's `.git/info/e
 skill the app has of its own, with the same name, is left alone. They're for Claude started inside the app. For
 Claude started in the projects folder, `setup` makes the same links, one per skill, in `projects/.claude/skills/`.
 
-**the app's `CLAUDE.md`** — An app's own `CLAUDE.md`, if it has one, committed in the app's repo. The tool never
-changes it.
+**the app's `CLAUDE.md`** — An app's own `CLAUDE.md`, if it has one. It's usually committed in the app's repo.
+The tool never changes it.
 _Avoid_: the team's `CLAUDE.md`.
 
 **`CLAUDE.local.md`, your notes** — Your personal notes about one app, in the app's top folder, next to the app's

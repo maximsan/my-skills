@@ -15,7 +15,7 @@ same command again." The messages you're most likely to see:
 | `.claude/skills is one link to …, but each skill needs its own` | The app's `.claude/skills` is one junction to all the skills, from the manual setup | Run the command its `Fix:` line shows. It removes only the link. Then run `add-app` again |
 | `your skill links are committed to this repo` | A commit in the app took in the skill links | Run the `git rm` command its `Fix:` line shows, in the app. It takes only your links out of the repo and leaves them on disk. Your next commit records the removal |
 | `links not to this repo's skills` | A skill link points at an old copy of this repo, or at a skill that's gone | Run the commands its `Fix:` line shows. They remove only the links. Then run `add-app` again |
-| `is un-ignored by .gitignore:…` | The app's `.gitignore` deliberately un-ignores your notes file | Drop that line yourself. The tool never edits tracked files |
+| `is un-ignored by .gitignore:…` | The app's `.gitignore` deliberately un-ignores your notes file | Remove that line. The tool never changes an ignore line it didn't add |
 | `detected dubious ownership` | The app's folder belongs to another Windows user, and git refuses to work there | If the folder is yours, run the `git config --global --add safe.directory "…"` command the message shows, then run `add-app` again |
 | `is committed to this repo, so it's the app's file` | A commit in the app took in `CLAUDE.local.md` | Run `git log -- CLAUDE.local.md` in the app to see why. The tool won't change it |
 | `is inside the repo at …, not its top folder` | You pointed `add-app` at a sub-folder | Run `add-app` on the top folder it names |

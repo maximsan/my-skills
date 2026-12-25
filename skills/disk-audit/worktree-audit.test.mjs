@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, describe, test } from "vitest";
@@ -10,7 +10,8 @@ import {
   isRecent,
   oneFolderPerRepo,
   parseWorktrees,
-  processFolders,
+  foldersFromLsof,
+  foldersFromProc,
   STATUS,
   statusOf,
 } from "./worktree-audit.mjs";
@@ -152,29 +153,39 @@ describe("oneFolderPerRepo", () => {
   });
 });
 
-describe("processFolders", () => {
-  test("reads each process's folder from lsof's listing", () => {
+describe("process folders", () => {
+  test("lsof's listing gives each process's folder", () => {
     const listing = "p412\nfcwd\nn/wt/one\np977\nfcwd\nn/wt/two";
 
-    assert.deepEqual(processFolders(listing, "/no-proc"), new Set(["/wt/one", "/wt/two"]));
+    assert.deepEqual(foldersFromLsof(listing), ["/wt/one", "/wt/two"]);
+    assert.deepEqual(foldersFromLsof(null), []);
   });
 
-  // Windows makes a symbolic link only with extra rights, and has no /proc to read.
-  test.skipIf(process.platform === "win32")("reads /proc/<pid>/cwd without lsof, skipping a link it can't read", () => {
-    const proc = mkdtempSync(join(tmpdir(), "worktree-audit-proc-"));
+  // Windows makes a symbolic link only with extra rights. Root may read a folder whatever its mode.
+  test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "/proc gives each process's folder, skipping a link it may not read",
+    () => {
+      const proc = mkdtempSync(join(tmpdir(), "worktree-audit-proc-"));
 
-    made.push(proc);
-    mkdirSync(join(proc, "412"));
-    symlinkSync("/wt/one", join(proc, "412", "cwd"));
-    mkdirSync(join(proc, "977"));
-    mkdirSync(join(proc, "self"));
-    symlinkSync("/wt/self", join(proc, "self", "cwd"));
+      made.push(proc);
+      mkdirSync(join(proc, "412"));
+      symlinkSync("/wt/one", join(proc, "412", "cwd"));
+      mkdirSync(join(proc, "977"));
+      symlinkSync("/wt/other-user", join(proc, "977", "cwd"));
+      mkdirSync(join(proc, "self"));
+      symlinkSync("/wt/self", join(proc, "self", "cwd"));
+      chmodSync(join(proc, "977"), 0o000);
 
-    assert.deepEqual(processFolders(null, proc), new Set(["/wt/one"]));
-  });
+      try {
+        assert.deepEqual(foldersFromProc(proc), ["/wt/one"]);
+      } finally {
+        chmodSync(join(proc, "977"), 0o755);
+      }
+    },
+  );
 
-  test("is null when neither lsof nor /proc names a folder, so the caller can warn", () => {
-    assert.equal(processFolders(null, "/no-proc"), null);
+  test("a missing /proc gives no folder", () => {
+    assert.deepEqual(foldersFromProc(join(tmpdir(), "worktree-audit-no-proc")), []);
   });
 });
 
@@ -201,7 +212,7 @@ describe.skipIf(process.platform === "win32")("worktree-audit.mjs without lsof a
     return bin;
   }
 
-  test("warns once for each column it can't fill, and still prints the worktree", () => {
+  test("warns once for each column it can't fill on this system, and still prints the worktree", () => {
     const home = mkdtempSync(join(tmpdir(), "worktree-audit-home-"));
     const projects = mkdtempSync(join(tmpdir(), "worktree-audit-"));
 

@@ -1,6 +1,6 @@
 ---
 name: disk-audit
-description: "Audit disk space on macOS and worktrees on any system, then propose a cleanup. Use when the disk is nearly full, a free-disk check fails, the user asks what takes space or grew, asks which worktrees can go, before a long build or test run, or when a test suite fails under load."
+description: "Audit disk space on macOS, and audit worktrees on any system, then propose a cleanup. Use when the disk is nearly full, a free-disk check fails, the user asks what takes space or grew, asks which worktrees can go, before a long build or test run, or when a test suite fails under load."
 ---
 
 # Disk audit

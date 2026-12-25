@@ -46,7 +46,8 @@
 
 /**
  * @typedef {object} Context everything a command may use; tests build one with fakes
- * @property {import("./layout.mjs").Layout} layout where this repo, the projects folder and the rule files are
+ * @property {import("./layout.mjs").Layout} layout where this repo's own files are; each part works out its own paths
+ *   from it
  * @property {import("./files.mjs").Files} files reads and writes files; every write goes through it
  * @property {import("./git.mjs").Git} git runs git commands
  * @property {import("./ask.mjs").Asker} ask asks the person questions
@@ -85,9 +86,25 @@
  *   lines, shown only when nothing failed
  * @property {(context: Context, survey: ReadySurvey<Facts>, answers: Answers) => string} [nextStep] the single
  *   "Next:" line, shown only when nothing failed
- * @property {{ question: (context: Context) => string | null, command: string }} [followUp] offered after a run
- *   that finished, e.g. setup → add-app, or add-app → the next app; a null question means there's nothing to offer,
- *   e.g. every app is added
+ * @property {{ question: (context: Context, answers: Answers) => string | null, command: string }} [followUp] offered
+ *   after a run that finished, e.g. setup → add-app, or add-app → the next app; a null question means there's nothing
+ *   to offer, e.g. every app is added
+ */
+
+/**
+ * Where a part stands, for the menu's status line.
+ * @typedef {object} PartStatus
+ * @property {string} status the status line's text after "Status:", e.g. "the task flow is off."
+ * @property {string} [nextCommand] the name of the command the menu suggests; without it, the part suggests none
+ */
+
+/**
+ * One part of the tool: the core runs its commands, and the menu shows its status. Machine setup and the task flow
+ * are parts.
+ * @typedef {object} Part
+ * @property {Command[]} commands the part's commands, in menu order
+ * @property {(context: Context) => PartStatus | null} [readStatus] where the part stands; null, or none, when it has
+ *   no status line
  */
 
 export {};

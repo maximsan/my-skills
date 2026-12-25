@@ -106,7 +106,7 @@ requests, and the setup tool doesn't load it. The task flow keeps its own file i
 `typescript.md`, `microfrontend.md`. They only matter for apps that use that technology, so each app loads only the
 ones it needs.
 
-**personal lint config** — Your own eslint rules, kept in this repo. They're run against an app's code, but never
+**personal lint config** — Your own eslint rules, kept in the skills repo. They're run against an app's code, but never
 added to the app, and never shared with the team.
 
 **temporary file, `.claude-rules-tmp`** — When the tool writes a file, it writes the new text to a temporary file first,

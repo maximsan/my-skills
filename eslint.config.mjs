@@ -137,13 +137,14 @@ export default [
       "skills/*/scripts/*.mjs",
       "task-flow/**/hooks/*.mjs",
       "task-flow/**/scripts/*.mjs",
+      "dotfiles/.git-hooks/*.mjs",
     ],
     rules: { "no-restricted-syntax": ["error", ...NO_INLINE_VALUES, ...NO_POSITIONAL_ACCESS] },
   },
   {
     // Tests keep fixture values and expected-output patterns inline, where they read best, and may ask the
     // process which operating system they run on.
-    files: ["cli/test/**/*.mjs", "skills/**/*.test.mjs", "task-flow/**/test/*.mjs"],
+    files: ["cli/test/**/*.mjs", "skills/**/*.test.mjs", "task-flow/**/test/*.mjs", "dotfiles/tests/*.mjs"],
     rules: {
       "no-restricted-syntax": "off",
 

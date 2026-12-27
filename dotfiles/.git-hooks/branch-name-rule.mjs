@@ -44,7 +44,8 @@ const ALLOWED_ON_PUSH = /^(main|master)$/;
  */
 export const isConventional = (name) => CONVENTIONAL_NAME.test(name);
 
-const isCreation = (oldCommit, newCommit) => NO_COMMIT.test(oldCommit) && !NO_COMMIT.test(newCommit);
+const isCreation = (/** @type {string} */ oldCommit, /** @type {string} */ newCommit) =>
+  NO_COMMIT.test(oldCommit) && !NO_COMMIT.test(newCommit);
 
 /**
  * The branch names that a hook's input creates.
@@ -84,11 +85,11 @@ export const refusedWhenCreating = (input, alreadyExists) =>
 export const refusedWhenPushing = (input) =>
   createdBranches(input, PUSH_COLUMNS).filter((name) => !ALLOWED_ON_PUSH.test(name) && !isConventional(name));
 
-const refusalMessage = (name) =>
+const refusalMessage = (/** @type {string} */ name) =>
   `Branch name '${name}' breaks the naming rule. Use a lowercase-with-dashes name starting with one of: `
   + `${BRANCH_TYPES.join(", ")}, then a slash. Example: fix/login-retry.`;
 
-const gitOutput = (args) => {
+const gitOutput = (/** @type {string[]} */ args) => {
   try {
     return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
   } catch {
@@ -96,7 +97,7 @@ const gitOutput = (args) => {
   }
 };
 
-const branchAlreadyExists = (name) =>
+const branchAlreadyExists = (/** @type {string} */ name) =>
   gitOutput(["show-ref", "--verify", `${BRANCH_PREFIX}${name}`]) !== null
   || gitOutput(["show-ref", "--verify", `refs/remotes/${ORIGIN}/${name}`]) !== null;
 
@@ -144,6 +145,8 @@ if (isRunDirectly) {
       process.exitCode = 1;
     }
   } catch (error) {
-    console.error(`branch-name-rule: skipped the check. ${error.message}`);
+    const reason = error instanceof Error ? error.message : error;
+
+    console.error(`branch-name-rule: skipped the check. ${reason}`);
   }
 }

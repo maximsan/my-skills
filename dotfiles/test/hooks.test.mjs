@@ -27,17 +27,25 @@ const DOTFILES = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 // Windows names the variable Path, and a copy of the environment keeps that name.
 const PATH_NAME = Object.keys(process.env).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
-const SEARCH_FOLDERS = (process.env[PATH_NAME] ?? "").split(delimiter);
+const SEARCH_FOLDERS = (process.env[PATH_NAME] ?? "").split(delimiter).filter(Boolean);
 
 /**
- * The full path of a program, found the way the shell finds it.
+ * The program's file in one folder, with or without the `.exe` that Windows adds.
+ * @param {string} folder a folder on the PATH
  * @param {string} name the program's name, without `.exe`
- * @returns {string} the program's path
+ * @returns {string | undefined} the file's path, or undefined when the folder doesn't hold the program
+ */
+const programIn = (folder, name) =>
+  [join(folder, name), join(folder, `${name}.exe`)]
+    .find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+
+/**
+ * The program's file in the first PATH folder that holds it.
+ * @param {string} name the program's name, without `.exe`
+ * @returns {string} the file's path
  */
 const programPath = (name) => {
-  const found = SEARCH_FOLDERS
-    .flatMap((folder) => [join(folder, name), join(folder, `${name}.exe`)])
-    .find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+  const found = SEARCH_FOLDERS.map((folder) => programIn(folder, name)).find(Boolean);
 
   if (found === undefined) {
     throw new Error(`${name} isn't on the PATH`);
@@ -46,9 +54,8 @@ const programPath = (name) => {
   return found;
 };
 
-const holdsNode = (/** @type {string} */ folder) =>
-  existsSync(join(folder, "node")) || existsSync(join(folder, "node.exe"));
-
+// A full path, because the tests that take node off the PATH may take git's folder off too: on a Mac with Homebrew,
+// /opt/homebrew/bin holds both.
 const GIT = programPath("git");
 const NO_COMMIT = "0".repeat(40);
 const SOME_COMMIT = "1".repeat(40);
@@ -216,7 +223,7 @@ describe("through git, with the dotfiles' .gitconfig and hooks", () => {
 
   test("without node on the PATH, git still works and the message keeps its credit", () => {
     const repo = newRepo("no-node", "https://github.com/maximsan/example.git");
-    const foldersWithoutNode = SEARCH_FOLDERS.filter((folder) => !holdsNode(folder));
+    const foldersWithoutNode = SEARCH_FOLDERS.filter((folder) => programIn(folder, "node") === undefined);
     const withoutNode = { ...environment, [PATH_NAME]: foldersWithoutNode.join(delimiter) };
     const gitWithoutNode = (/** @type {string[]} */ ...args) =>
       spawnSync(GIT, ["-C", repo, ...args], { env: withoutNode, encoding: "utf8" });
@@ -274,13 +281,19 @@ describe("through git, with the dotfiles' .gitconfig and hooks", () => {
     mkdirSync(bin);
 
     const log = join(root, "node-starts");
-    const realNode = programPath("node");
 
-    writeFileSync(join(bin, "node"), `#!/bin/sh\necho "$*" >> "${log}"\nexec "${realNode}" "$@"\n`, { mode: 0o755 });
+    writeFileSync(join(bin, "node"), `#!/bin/sh\necho "$*" >> "$NODE_LOG"\nexec "$REAL_NODE" "$@"\n`, { mode: 0o755 });
 
-    const logging = { ...environment, [PATH_NAME]: [bin, ...SEARCH_FOLDERS].join(delimiter) };
+    const logging = {
+      ...environment,
+      [PATH_NAME]: [bin, ...SEARCH_FOLDERS].join(delimiter),
+      NODE_LOG: log,
+      REAL_NODE: programPath("node"),
+    };
 
     spawnSync(GIT, ["-C", own, "branch", "fix/logged"], { env: logging });
+
+    assert.ok(existsSync(log), "the logging node never started");
 
     const starts = readFileSync(log, "utf8").trim().split("\n");
 

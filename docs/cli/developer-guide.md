@@ -66,9 +66,10 @@ The task flow's paths, such as the projects folder and its own rules file, are n
 `task-flow/cli/lib/layout.mjs`. `test/task-flow-paths.test.mjs` checks that no file outside `task-flow/` names one,
 apart from the few it lists with their reasons.
 
-`hooks/` holds a second kind of entry point: scripts Claude Code runs itself, not the tool. Each one is a few lines
-that read the hook's input, call its part's `lib/`, and write the answer. They sit beside `main.mjs` and `run.mjs` in the top
-layer.
+`task-flow/cli/hooks/` holds a second kind of entry point: scripts Claude Code runs itself, not the tool. Each one is
+a few lines that read the hook's input, call the task flow's `lib/`, and write the answer. They sit in the task flow's
+top layer, beside its `commands/`. The hooks every agent shares are outside the tool, in
+[`agents/hooks/`](../../agents/hooks/README.md).
 
 The arrows only go down. No `lib/` uses anything in a `commands/` folder or in machine setup's commands, and no
 command uses `main.mjs` or `run.mjs`. So you can read a command without reading how printing or git work, and you can test `lib/` without any
@@ -88,7 +89,7 @@ broken.
 | `lib/exec.mjs` | start another program, such as git |
 | `lib/files.mjs` | write, rename or delete a file or folder |
 | `main.mjs`, `run.mjs` | end the process, and react to Ctrl+C |
-| `hooks/*.mjs` | read the hook's input from stdin, and write its answer for Claude Code rather than a person: to stdout, or to stderr with exit code 2 to refuse a tool call |
+| `task-flow/cli/hooks/*.mjs` | read the hook's input from stdin, and write its answer for Claude Code rather than a person: to stdout, or to stderr with exit code 2 to refuse a tool call |
 
 ### The files
 
@@ -310,8 +311,8 @@ answer the lists that way.
 - **The task flow's paths** (`test/task-flow-paths.test.mjs`): no file outside `task-flow/` names one, apart from the
   files it lists, and the glossary names them only in its task flow section.
 - **Types.** `pnpm check` runs `tsc` over every file in `cli/`, `task-flow/` and `agents/hooks/`, and over the scripts
-  skills run, in `skills/<skill>/` and `skills/<skill>/scripts/`. Skills with scripts keep their tests beside them,
-  except `task-review`, whose test is in `task-flow/cli/test/`. Each agent hook keeps its tests beside it.
+  skills run, in `skills/<skill>/` and `skills/<skill>/scripts/`. Skills with scripts keep their tests beside them.
+  The exception is `task-review`: its test is in `task-flow/cli/test/`. Each agent hook keeps its tests beside it.
   `tsconfig.json` sets strict checking. So a type in a doc comment that doesn't match the code fails the check, not
   only a squiggle in the editor.
 

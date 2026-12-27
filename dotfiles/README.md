@@ -5,13 +5,16 @@ The shell and git settings for a Mac, and the programs it needs:
 - `.zshrc` and `.zshenv`: zsh settings.
 - `.gitconfig`: git settings, including the global git hooks below.
 - `.git-hooks/`: the two global git hook scripts.
-- `Brewfile`: the programs Homebrew installed on the Mac on request, written by `brew bundle dump`.
+- `Brewfile`: the programs Homebrew installed on the Mac, written by `brew bundle dump`.
 - `test/`: the git hooks' tests. They run in `pnpm test`.
 
 ## Git hooks
 
-`hook.*` entries in `.gitconfig` run two scripts from `.git-hooks/` in every repo, as well as the repo's own hooks. They
-need Git 2.54 or later; older Git skips them silently. Without `node` on the PATH, they let git continue.
+The `[hook ...]` sections in `.gitconfig` run two scripts from `.git-hooks/` in every repo. Each repo's own hooks
+still run too.
+
+- The sections need Git 2.54 or later. Older Git skips them without a message.
+- Without `node` on the PATH, the sections skip the scripts, and git carries on.
 
 - `strip-ai-attribution.mjs` removes AI `Co-Authored-By:` lines and "Generated with", "by" or "using" lines, and keeps
   human co-authors. Inside Claude Code it adds a `Claude-Session-Id:` line.
@@ -27,8 +30,9 @@ xcode-select --install
 
 2. Clone this repo.
 
-3. Link the files into the home folder, from the repo's top folder. Until
-   [`claude-rules setup` links them](https://github.com/maximsan/my-skills/issues/41), link them by hand:
+3. Link the dotfiles into the home folder by hand, from the repo's top folder. Later, `claude-rules setup`, the
+   command that sets up a Mac, will make these links; see
+   [Build setup](https://github.com/maximsan/my-skills/issues/41).
 
 ```zsh
 ln -s "$PWD/dotfiles/.zshrc" ~/.zshrc

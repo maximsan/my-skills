@@ -40,7 +40,8 @@ export PATH="$PATH":"$HOME/.pub-cache/bin"
 [[ -f $HOME/.dart-cli-completion/zsh-config.zsh ]] && . $HOME/.dart-cli-completion/zsh-config.zsh || true
 ## [/Completion]
 
-# pnpm: pnpm 12 puts global commands in bin/, and the top folder still holds older ones, such as tsc
+# pnpm 12 puts global commands in ~/Library/pnpm/bin.
+# ~/Library/pnpm still holds global commands from an older pnpm, such as tsc.
 export PNPM_HOME="$HOME/Library/pnpm"
 for pnpm_folder in "$PNPM_HOME" "$PNPM_HOME/bin"; do
   case ":$PATH:" in

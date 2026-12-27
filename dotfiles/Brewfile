@@ -1,0 +1,233 @@
+tap "anomalyco/tap"
+tap "codecrafters-io/tap"
+tap "elastic/tap"
+tap "heroku/brew"
+tap "jesseduffield/lazygit"
+tap "minio/stable"
+tap "ngrok/ngrok"
+tap "oven-sh/bun"
+tap "rive-app/tap"
+tap "sass/sass"
+# Codec library for encoding and decoding AV1 video streams
+brew "aom"
+# Tool for generating GNU Standards-compliant Makefiles
+brew "automake"
+# AWS Cloud Development Kit - framework for defining AWS infra as code
+brew "aws-cdk"
+# Official Amazon AWS command-line interface
+brew "awscli"
+# Software library to render fonts
+brew "freetype"
+# XML-based font configuration API for X Windows
+brew "fontconfig"
+# Core application library for C
+brew "glib"
+# Vector graphics library with cross-device output support
+brew "cairo"
+# C parser in Python
+brew "pycparser"
+# C Foreign Function Interface for Python
+brew "cffi"
+# CLI for managing secrets through AWS SSM Parameter Store
+brew "chamber"
+# Cloudflare Tunnel client (formerly Argo Tunnel)
+brew "cloudflared"
+# Console Matrix
+brew "cmatrix"
+# Dependency manager for Cocoa projects
+brew "cocoapods"
+# Defines a standard way of committing rules and communicating it
+brew "commitizen"
+# Cryptographic recipes and primitives for Python
+brew "cryptography"
+# Image format providing lossless and lossy compression for web images
+brew "webp"
+# Modern, maintained replacement for ls
+brew "eza"
+# Play, record, convert, and stream select audio and video codecs
+brew "ffmpeg"
+# Command-line tools for fly.io services
+brew "flyctl"
+# Toolkit for image loading and pixel buffer manipulation
+brew "gdk-pixbuf"
+# GitHub command-line tool
+brew "gh"
+# OpenType text shaping engine
+brew "harfbuzz"
+# Framework for layout and rendering of i18n text
+brew "pango"
+# OCR (Optical Character Recognition) engine
+brew "tesseract"
+# Interpreter for PostScript and PDF
+brew "ghostscript"
+# Distributed revision control system
+brew "git"
+# Git extension for versioning large files
+brew "git-lfs"
+# GNU Transport Layer Security (TLS) Library
+brew "gnutls"
+# Assuan IPC Library
+brew "libassuan"
+# Passphrase entry dialog utilizing the Assuan protocol
+brew "pinentry"
+# GNU Privacy Guard (OpenPGP)
+brew "gnupg"
+# Open source programming language to build simple/reliable/efficient software
+brew "go"
+# Generate introspection data for GObject libraries
+brew "gobject-introspection"
+# Library access to GnuPG
+brew "gpgme"
+# New file format for still image compression
+brew "jpeg-xl"
+# ISO/IEC 23008-12:2017 HEIF file format decoder and encoder
+brew "libheif"
+# Image processing tools collection
+brew "graphicsmagick"
+# Instant coding answers via the command-line
+brew "howdoi"
+# Tools and libraries to manipulate images in select formats
+brew "imagemagick"
+# Lightweight and flexible command-line JSON processor
+brew "jq"
+# Simple terminal UI for git commands
+brew "lazygit"
+# Subtitle renderer for the ASS/SSA subtitle format
+brew "libass"
+# I/O abstraction library for dealing with structured file formats
+brew "libgsf"
+# Light HTTP/1.1 server library
+brew "libmicrohttpd"
+# Reliable Internet Stream Transport (RIST)
+brew "librist"
+# Library to render SVG files using Cairo
+brew "librsvg"
+# Next-gen compiler infrastructure
+brew "llvm"
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@3", link: true
+# Terminal-based visual file manager
+brew "midnight-commander"
+# Ambitious Vim-fork focused on extensibility and agility
+brew "neovim"
+# Port scanning utility for large networks
+brew "nmap"
+# Process Management Interface for HPC environments
+brew "pmix"
+# High performance message passing library
+brew "open-mpi"
+# C library to read whole-slide images (a.k.a. virtual slides)
+brew "openslide"
+# Highly capable, feature-rich programming language
+brew "perl"
+# PDF rendering library (based on the xpdf-3.0 code base)
+brew "poppler"
+# Object-relational database system
+brew "postgresql@18", link: true
+# Python version management
+brew "pyenv"
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.10"
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.11"
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.14"
+# Cross-platform application and UI framework
+brew "qt"
+# Install various Ruby versions and implementations
+brew "ruby-build"
+# Ruby version manager
+brew "rbenv"
+# Persistent key-value database, with built-in net interface
+brew "redis"
+# Cross-shell prompt for astronauts
+brew "starship"
+# Validating, recursive, caching DNS resolver
+brew "unbound"
+# Ncurses-based file manager with vi-like keybindings
+brew "vifm"
+# Vi 'workalike' with many additional features
+brew "vim"
+# Image processing library
+brew "vips"
+# Watch files and take action when they change
+brew "watchman"
+# Internet file retriever
+brew "wget"
+# JavaScript package manager
+brew "yarn"
+# Feature-rich command-line audio/video downloader
+brew "yt-dlp"
+# OpenCode V2 - the AI coding agent for the terminal
+brew "anomalyco/tap/opencode-v2", trusted: true
+# CodeCrafters CLI
+brew "codecrafters-io/tap/codecrafters", trusted: true
+# Distributed search & analytics engine
+brew "elastic/tap/elasticsearch-full", trusted: true
+# Everything you need to get started with Heroku
+brew "heroku/brew/heroku", trusted: true
+# High Performance Object Storage compatible with Amazon S3 API
+brew "minio/stable/minio", trusted: true
+# Incredibly fast JavaScript runtime, bundler, transpiler and package manager - all in one.
+brew "oven-sh/bun/bun", trusted: true
+# Securely stores and accesses AWS credentials in a development environment
+cask "aws-vault-binary"
+# Open source desktop password manager with encrypted vault and autofilling
+cask "bitwarden"
+# Web browser focusing on privacy
+cask "brave-browser"
+# Web browser
+cask "firefox"
+# UI toolkit for building applications for mobile, web and desktop
+cask "flutter"
+# Terminal emulator as alternative to Apple's Terminal app
+cask "iterm2"
+# Reverse proxy, secure introspectable tunnels to localhost
+cask "ngrok"
+# Command-line tools for Rive
+cask "rive-app/tap/rive-cli", trusted: true
+# Text editor for code, markup and prose
+cask "sublime-text"
+# Open-source code editor
+cask "visual-studio-code"
+vscode "aaron-bond.better-comments"
+vscode "anthropic.claude-code"
+vscode "arcanis.vscode-zipfs"
+vscode "beardedbear.beardedicons"
+vscode "beardedbear.beardedtheme"
+vscode "bradlc.vscode-tailwindcss"
+vscode "christian-kohler.npm-intellisense"
+vscode "christian-kohler.path-intellisense"
+vscode "dart-code.dart-code"
+vscode "dart-code.flutter"
+vscode "dbaeumer.vscode-eslint"
+vscode "eamodio.gitlens"
+vscode "editorconfig.editorconfig"
+vscode "esbenp.prettier-vscode"
+vscode "felixangelov.bloc"
+vscode "firsttris.vscode-jest-runner"
+vscode "formulahendry.auto-close-tag"
+vscode "formulahendry.auto-rename-tag"
+vscode "github.vscode-github-actions"
+vscode "golang.go"
+vscode "gregorbiswanger.json2ts"
+vscode "isudox.vscode-jetbrains-keybindings"
+vscode "mattpocock.ts-error-translator"
+vscode "mechatroner.rainbow-csv"
+vscode "ms-azuretools.vscode-containers"
+vscode "ms-azuretools.vscode-docker"
+vscode "ms-playwright.playwright"
+vscode "ms-python.debugpy"
+vscode "ms-python.python"
+vscode "ms-python.vscode-pylance"
+vscode "ms-python.vscode-python-envs"
+vscode "ms-vscode-remote.remote-containers"
+vscode "naumovs.color-highlight"
+vscode "sissel.shopify-liquid"
+vscode "streetsidesoftware.code-spell-checker"
+vscode "sysoev.vscode-open-in-github"
+vscode "tomoki1207.pdf"
+vscode "typescriptreact.react-ts"
+vscode "yoavbls.pretty-ts-errors"
+go "golang.org/x/tools/gopls"
+go "honnef.co/go/tools/cmd/staticcheck"

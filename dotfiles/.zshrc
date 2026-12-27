@@ -42,12 +42,11 @@ export PATH="$PATH":"$HOME/.pub-cache/bin"
 
 # pnpm: pnpm 12 puts global commands in bin/, and the top folder still holds older ones, such as tsc
 export PNPM_HOME="$HOME/Library/pnpm"
-case ":$PATH:" in
-  *":$PNPM_HOME:"*) ;;
-  *) export PATH="$PNPM_HOME:$PATH" ;;
-esac
-case ":$PATH:" in
-  *":$PNPM_HOME/bin:"*) ;;
-  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
-esac
+for pnpm_folder in "$PNPM_HOME" "$PNPM_HOME/bin"; do
+  case ":$PATH:" in
+    *":$pnpm_folder:"*) ;;
+    *) export PATH="$pnpm_folder:$PATH" ;;
+  esac
+done
+unset pnpm_folder
 # pnpm end

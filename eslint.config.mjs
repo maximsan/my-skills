@@ -144,7 +144,7 @@ export default [
   {
     // Tests keep fixture values and expected-output patterns inline, where they read best, and may ask the
     // process which operating system they run on.
-    files: ["cli/test/**/*.mjs", "skills/**/*.test.mjs", "task-flow/**/test/*.mjs", "dotfiles/tests/*.mjs"],
+    files: ["cli/test/**/*.mjs", "skills/**/*.test.mjs", "task-flow/**/test/*.mjs", "dotfiles/test/*.mjs"],
     rules: {
       "no-restricted-syntax": "off",
 

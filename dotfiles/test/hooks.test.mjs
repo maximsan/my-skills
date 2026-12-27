@@ -3,9 +3,19 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterAll, describe, test } from "vitest";
@@ -14,7 +24,32 @@ import { isConventional, refusedWhenCreating, refusedWhenPushing } from "../.git
 import { withoutAiCredit } from "../.git-hooks/strip-ai-attribution.mjs";
 
 const DOTFILES = join(dirname(fileURLToPath(import.meta.url)), "..");
-const GIT = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+
+// Windows names the variable Path, and a copy of the environment keeps that name.
+const PATH_NAME = Object.keys(process.env).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
+const SEARCH_FOLDERS = (process.env[PATH_NAME] ?? "").split(delimiter);
+
+/**
+ * The full path of a program, found the way the shell finds it.
+ * @param {string} name the program's name, without `.exe`
+ * @returns {string} the program's path
+ */
+const programPath = (name) => {
+  const found = SEARCH_FOLDERS
+    .flatMap((folder) => [join(folder, name), join(folder, `${name}.exe`)])
+    .find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+
+  if (found === undefined) {
+    throw new Error(`${name} isn't on the PATH`);
+  }
+
+  return found;
+};
+
+const holdsNode = (/** @type {string} */ folder) =>
+  existsSync(join(folder, "node")) || existsSync(join(folder, "node.exe"));
+
+const GIT = programPath("git");
 const NO_COMMIT = "0".repeat(40);
 const SOME_COMMIT = "1".repeat(40);
 
@@ -181,7 +216,8 @@ describe("through git, with the dotfiles' .gitconfig and hooks", () => {
 
   test("without node on the PATH, git still works and the message keeps its credit", () => {
     const repo = newRepo("no-node", "https://github.com/maximsan/example.git");
-    const withoutNode = { ...environment, PATH: "/usr/bin:/bin" };
+    const foldersWithoutNode = SEARCH_FOLDERS.filter((folder) => !holdsNode(folder));
+    const withoutNode = { ...environment, [PATH_NAME]: foldersWithoutNode.join(delimiter) };
     const gitWithoutNode = (/** @type {string[]} */ ...args) =>
       spawnSync(GIT, ["-C", repo, ...args], { env: withoutNode, encoding: "utf8" });
 
@@ -238,11 +274,11 @@ describe("through git, with the dotfiles' .gitconfig and hooks", () => {
     mkdirSync(bin);
 
     const log = join(root, "node-starts");
-    const realNode = execFileSync("sh", ["-c", "command -v node"], { encoding: "utf8" }).trim();
+    const realNode = programPath("node");
 
     writeFileSync(join(bin, "node"), `#!/bin/sh\necho "$*" >> "${log}"\nexec "${realNode}" "$@"\n`, { mode: 0o755 });
 
-    const logging = { ...environment, PATH: `${bin}:${environment.PATH}` };
+    const logging = { ...environment, [PATH_NAME]: [bin, ...SEARCH_FOLDERS].join(delimiter) };
 
     spawnSync(GIT, ["-C", own, "branch", "fix/logged"], { env: logging });
 

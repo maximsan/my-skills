@@ -7,3 +7,6 @@ CLAUDE.local.md
 
 # pnpm
 node_modules/
+
+# Agent hooks: what a hook remembers between runs
+/agents/hooks/state/

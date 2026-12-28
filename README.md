@@ -56,6 +56,7 @@ The menu walks you through `setup`, once per computer. With the task flow on, `a
 | `skills/` | The skills every machine can use, one folder each |
 | `task-flow/` | The task flow: its part of the setup tool, its rules, its skills, the templates copied into each app, and its guides |
 | `cli/` | The `claude-rules` setup tool: the core and machine setup |
+| `agents/hooks/` | The [agent hooks](agents/hooks/README.md): scripts an agent runs before or after one of its actions |
 | `legacy/` | The original prompts, kept as a record |
 
 ## Changing this repo

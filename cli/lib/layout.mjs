@@ -18,7 +18,8 @@ const HOME_PREFIX = "~/";
  * @property {string} repoRoot this repo, e.g. C:/Users/me/projects/<this repo>
  * @property {string} repoFolderName the name of this repo's folder, e.g. "<this repo>", which the task flow leaves out
  *   of the app list
- * @property {string} rulesDirectory the common rules and the stack rules, side by side, and the workflows folder
+ * @property {string} rulesDirectory the common rules and the stack rules, side by side, and the workflows and guides
+ *   folders
  * @property {string} commonRulesFile the rules for every machine
  * @property {string} skillsSource this repo's skills folder, for the skills every machine can use
  * @property {string} packageFile this repo's package.json, for --version

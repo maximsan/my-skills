@@ -32,8 +32,8 @@ const WORKFLOW_PATH = new RegExp(
  * - the debug skill, which names the paths the task flow's ledger needs;
  * - the glossary, whose task flow section may (checked on its own below);
  * - this test, which lists them;
- * - the changelog and legacy/, which record the past. Whether they count is an open question in the ticket.
- * Changesets are allowed too, as entries waiting to go into the changelog.
+ * - the changelog and legacy/, which record the past and stay as they were written;
+ * - the changesets, which are entries waiting to go into the changelog.
  */
 const ALLOWED = new Set([
   "skills/debug/SKILL.md",

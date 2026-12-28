@@ -1,6 +1,7 @@
-# The repo holds one package, the claude-rules setup tool. When it is split, each new package is listed here.
+# Each package of the repo: the claude-rules setup tool, and devkit. A new package is listed here.
 packages:
   - "."
+  - "devkit"
 
 # Every version in package.json is exact, so an update is always a deliberate change.
 saveExact: true

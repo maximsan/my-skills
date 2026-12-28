@@ -15,6 +15,11 @@
     "task-flow/**/*.mjs",
     "skills/*/*.mjs",
     "skills/*/scripts/*.mjs",
+    "devkit/index.mjs",
+    "devkit/lib/**/*.mjs",
+    "devkit/scripts/*.mjs",
+    "devkit/tests/**/*.mjs",
+    "tools/*.mjs",
     ".changeset/*.mjs",
     "vitest.config.mjs"
   ]

@@ -53,6 +53,14 @@ ln -s "$PWD/dotfiles/.git-hooks" ~/.git-hooks
 brew bundle --file dotfiles/Brewfile
 ```
 
+5. Install oh-my-zsh, which `.zshrc` loads, and Volta, the Node manager. The flags stop both installers from
+   changing the linked `.zshrc`.
+
+```zsh
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc
+curl https://get.volta.sh | bash -s -- --skip-setup
+```
+
 ## Refresh the Brewfile
 
 Run this from the repo's top folder after installing or removing a program. It replaces the Brewfile with what the

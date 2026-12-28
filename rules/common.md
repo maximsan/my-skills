@@ -88,7 +88,6 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 - Instruction files don't repeat each other or the config.
 - Write counts and version numbers only when the reader needs them. Always check them against the source first. If you
   want to change any of them, explain the reason to me.
-- A README is my cheat sheet. Its commands and examples stay. Only stale facts and copies of a linked doc go.
 
 ## Use the project's glossary
 

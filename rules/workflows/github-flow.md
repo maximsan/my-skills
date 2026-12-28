@@ -65,6 +65,9 @@ Writing down a decision I already made is fine.
 
 - I don't read tracker comments. Put each resolution, correction or ruling into the body of the issue or PR it
   concerns. Rewrite the body as a whole rather than adding to the end.
+- When the work lands, rewrite the ticket body from plans into results: "we will add a retry button" becomes "the
+  login screen has a retry button (PR #12)". Where the work proved a plan wrong, keep one line saying what changed and
+  why.
 - Post no new comments. A force-push counts as a comment, because GitHub records it in the PR's timeline. Rewriting
   an existing comment in place needs no asking.
 - Create, change, apply and remove labels without asking. Ask before deleting a label, milestone, board column or

@@ -111,6 +111,9 @@ ones it needs.
 **personal lint config** — Your own eslint rules, kept in this repo. They're run against an app's code, but never
 added to the app, and never shared with the team.
 
+**dotfiles** — the shell and git settings files in `dotfiles/`, which are linked into the home folder. See
+[its README](../dotfiles/README.md).
+
 **temporary file, `.claude-rules-tmp`** — When the tool writes a file, it writes the new text to a temporary file first,
 then swaps it in by renaming it. The real file is always either the old version or the new one, never half written. If
 anything fails, the temporary file is deleted.

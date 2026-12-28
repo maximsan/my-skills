@@ -3,7 +3,7 @@
 // its scripts folder. task-review's test is the exception, in the task flow's own tests folder. Each agent hook keeps
 // its tests beside it, and so do the repo's own tools in tools/. The other parts keep theirs in their own tests folder:
 // - the core and machine setup: cli/test/
-// - the task flow: task-flow/
+// - the task flow: task-flow/cli/test/
 // - devkit: devkit/tests/, in folders that mirror devkit/lib/
 // - the dotfiles: dotfiles/test/
 

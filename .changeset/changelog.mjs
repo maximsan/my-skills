@@ -30,7 +30,7 @@ export default {
   },
 
   /**
-   * The line for a package whose dependencies changed. The repo is one package, so there are none.
+   * The line for a package whose dependencies changed. No package of the repo depends on another, so there are none.
    * @returns {string} nothing
    */
   getDependencyReleaseLine: () => "",

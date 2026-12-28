@@ -57,6 +57,7 @@ The menu walks you through `setup`, once per computer. With the task flow on, `a
 | `task-flow/` | The task flow: its part of the setup tool, its rules, its skills, the templates copied into each app, and its guides |
 | `cli/` | The `claude-rules` setup tool: the core and machine setup |
 | `agents/hooks/` | The [agent hooks](agents/hooks/README.md): scripts an agent runs before or after one of its actions |
+| `devkit/` | devkit, the command-line tool for the folder that holds your repos: [its README](devkit/README.md) |
 | `legacy/` | The original prompts, kept as a record |
 
 ## Changing this repo
@@ -70,6 +71,6 @@ pnpm check
 pnpm changeset
 ```
 
-`pnpm install` sets up the development tools, once. `pnpm check` lints and type-checks the setup tool and runs its
-tests. A change made for a reason you'd want back later gets a changeset: `pnpm changeset` writes one. [`CHANGELOG.md`](CHANGELOG.md)
+`pnpm install` sets up the development tools, once. `pnpm check` lints and type-checks the setup tool, the skills'
+scripts, the agent hooks, devkit and the repo's tools in `tools/`, and runs their tests. A change made for a reason you'd want back later gets a changeset: `pnpm changeset` writes one. [`CHANGELOG.md`](CHANGELOG.md)
 holds the whole history. Changesets and commit messages follow [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -6,6 +6,8 @@ import { describe, test } from "vitest";
 import {
   DOCKER_MISSING,
   HOOK_SETTINGS,
+  LINUX_IMAGE,
+  linuxImageArgs,
   linuxTestArgs,
   pushChecks,
   pushedCommits,
@@ -91,6 +93,13 @@ describe("pushChecks", () => {
     assert.deepEqual(calls.filter(({ args }) => args[0] === "run").length, 2);
   });
 
+  test("stops the push when the Linux image can't be built, before any Linux run", () => {
+    const { calls, run, print } = recorder((program, args) => (program === "docker" && args[0] === "build" ? 3 : 0));
+
+    assert.equal(pushChecks({ ...target, run, print, env: {} }), 3);
+    assert.equal(calls.filter(({ args }) => args[0] === "run").length, 0);
+  });
+
   test("stops the push when the Linux tests fail", () => {
     const { run, print } = recorder((program, args) => (program === "docker" && args[0] === "run" ? 1 : 0));
 
@@ -105,14 +114,29 @@ describe("pushChecks", () => {
     assert.deepEqual(calls.map(({ program, args }) => [program, args[0]]), [
       ["docker", "info"],
       ["pnpm", "check"],
+      ["docker", "build"],
       ["docker", "run"],
     ]);
     assert.deepEqual(calls[1]?.env, { PATH: "/usr/bin" });
   });
 });
 
+describe("linuxImageArgs", () => {
+  test("builds the Linux image from the Dockerfile in tools/", () => {
+    const args = linuxImageArgs(REPO);
+
+    assert.equal(args[0], "build");
+    assert.deepEqual(args.slice(args.indexOf("--tag"), args.indexOf("--tag") + 2), ["--tag", LINUX_IMAGE]);
+
+    const dockerfile = join(REPO, "tools", "linux-tests.Dockerfile");
+
+    assert.deepEqual(args.slice(args.indexOf("--file"), args.indexOf("--file") + 2), ["--file", dockerfile]);
+    assert.equal(args.at(-1), join(REPO, "tools"));
+  });
+});
+
 describe("linuxTestArgs", () => {
-  test("tests the pushed commit in a fresh Node 26 container, read-only, as a user without root", () => {
+  test("tests the pushed commit in a fresh container of the Linux image, read-only, as a user without root", () => {
     const args = linuxTestArgs(GIT_FOLDER, COMMIT);
 
     assert.equal(args[0], "run");
@@ -120,7 +144,7 @@ describe("linuxTestArgs", () => {
     assert.deepEqual(args.slice(args.indexOf("-u"), args.indexOf("-u") + 2), ["-u", "node"]);
     assert.ok(args.includes(`${GIT_FOLDER}:/repo.git:ro`));
     assert.ok(args.includes(`COMMIT=${COMMIT}`));
-    assert.ok(args.includes("node:26"));
+    assert.ok(args.includes(LINUX_IMAGE));
     assert.match(args.at(-1) ?? "", /pnpm" test$/);
   });
 });

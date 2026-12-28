@@ -22,7 +22,8 @@ const LINE_BREAK = /\r?\n/;
 /**
  * The lines an app needs in its private ignore file that aren't there yet.
  * @param {string} text the exclude file's current text ("" if it doesn't exist)
- * @param {string[]} wantedLines the lines this app needs: one per path add-app creates, minus any folder the team owns
+ * @param {string[]} wantedLines the lines this app needs: one per path add-app creates, minus any folder the app
+ *   already commits
  * @returns {string[]} the wanted lines it doesn't have yet
  */
 export const missingExcludeLines = (text, wantedLines) => {

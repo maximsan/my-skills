@@ -1,8 +1,10 @@
 // @ts-check
 // vitest.config.mjs - where the tests are. A skill with scripts keeps its tests beside them: in the skill's folder or
-// its scripts folder. task-review's test is the exception, in the task flow's own tests folder. Each part's tests sit
-// in its own tests folder: the core's and machine setup's in cli/test/, the task flow's in task-flow/, and the
-// dotfiles' in dotfiles/test/. Each agent hook keeps its tests beside it.
+// its scripts folder. task-review's test is the exception, in the task flow's own tests folder. Each agent hook keeps
+// its tests beside it. The other parts keep theirs in their own tests folder:
+// - the core and machine setup: cli/test/
+// - the task flow: task-flow/
+// - the dotfiles: dotfiles/test/
 
 import { defineConfig } from "vitest/config";
 

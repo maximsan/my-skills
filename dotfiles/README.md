@@ -53,12 +53,14 @@ ln -s "$PWD/dotfiles/.git-hooks" ~/.git-hooks
 brew bundle --file dotfiles/Brewfile
 ```
 
-5. Install oh-my-zsh, which `.zshrc` loads, and Volta, the Node manager. The flags stop both installers from
-   changing the linked `.zshrc`.
+5. Install oh-my-zsh, which `.zshrc` loads, then Volta and Node through Volta. Until oh-my-zsh is installed, a new
+   shell prints an error. `--keep-zshrc` and `--skip-setup` keep the installers from replacing or editing the linked
+   `.zshrc`. `--unattended` skips oh-my-zsh's questions.
 
 ```zsh
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc
-curl https://get.volta.sh | bash -s -- --skip-setup
+curl -fsSL https://get.volta.sh | bash -s -- --skip-setup
+~/.volta/bin/volta install node
 ```
 
 ## Refresh the Brewfile

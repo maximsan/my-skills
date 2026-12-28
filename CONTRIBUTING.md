@@ -64,6 +64,8 @@ nothing to do, run `pnpm run prepare` to register it.
 
 GitHub's check workflow runs only after a push to `main`, such as a merged pull request. It runs on Linux, macOS and
 Windows. Windows can't run in a container on a Mac, so a branch is tested on Windows only once it lands on `main`.
+The macOS result doesn't decide whether `main` passes. GitHub often has no free Mac machine and cancels that job, and
+the push checks already run every test on your Mac before each push.
 
 ## Changesets
 

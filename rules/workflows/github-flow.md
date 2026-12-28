@@ -5,8 +5,7 @@ The workflow for a machine that works through GitHub. It adds to the common rule
 ## Act only when told
 
 - A question gets an answer, not an edit. Answer from reading, searching, read-only git and the tool's docs. Don't
-  change files, regenerate files or run a long test suite to prove the answer. Where reading can't settle a fact,
-  offer to run the check.
+  change files, regenerate files or run a long test suite to prove the answer.
 - Change files only when I ask for a change.
 - No asking needed: create a branch, commit, push it, open its PR, and rewrite a PR or issue description to match
   what we agreed. Stay within the task, follow the repo's conventions, run its checks, and report the outcome. Each
@@ -15,8 +14,7 @@ The workflow for a machine that works through GitHub. It adds to the common rule
 - Never merge into the default branch. Merging the default branch into a task branch, such as to resolve conflicts,
   is fine.
 - Never run `git reset`.
-- "Push the branch and open a PR" doesn't cover moving commits between branches, or force-updating a branch you didn't
-  create. If the outcome needs either, say what is needed and ask first.
+- Ask before moving commits from one branch to another.
 
 ## Fix without asking
 
@@ -72,7 +70,7 @@ Writing down a decision I already made is fine.
   button" becomes "the login screen has a retry button (PR #12)". Leave its acceptance criteria as written, and tick
   the ones that are met. Where the work proved a plan wrong, add one line: what the plan said, what was built instead,
   and why.
-- Post no new comments, and don't force-push. Rewriting an existing comment in place needs no asking.
+- Post no new comments. Rewriting an existing comment in place needs no asking.
 - Create, change, apply and remove labels without asking. Ask before deleting a label, milestone, board column or
   other tracker item, one at a time, never in a batch, even when it looks unused.
 - Refer to a ticket by what it's about, with its number as a link: "the login retry bug (#123)", not "#123".

@@ -128,5 +128,5 @@ The path stays the same, so the `claude-rules` command keeps working without rei
 ## Optional: stricter TypeScript
 
 The TypeScript rules are deliberately thin: the real enforcement is `tsconfig` and eslint, which can't be skimmed
-past. [templates/typescript-setup.md](../templates/typescript-setup.md) has one profile for a new app, and one for an
-app that already exists.
+past. [rules/guides/typescript-setup.md](../../rules/guides/typescript-setup.md) has one profile for a new app, and one
+for an app that already exists.

@@ -66,9 +66,10 @@ The task flow's paths, such as the projects folder and its own rules file, are n
 `task-flow/cli/lib/layout.mjs`. `test/task-flow-paths.test.mjs` checks that no file outside `task-flow/` names one,
 apart from the few it lists with their reasons.
 
-`hooks/` holds a second kind of entry point: scripts Claude Code runs itself, not the tool. Each one is a few lines
-that read the hook's input, call its part's `lib/`, and write the answer. They sit beside `main.mjs` and `run.mjs` in the top
-layer.
+`task-flow/cli/hooks/` holds a second kind of entry point: scripts Claude Code runs itself, not the tool. Each one is
+a few lines that read the hook's input, call the task flow's `lib/`, and write the answer. They sit in the task flow's
+top layer, beside its `commands/`. The hooks every agent shares are outside the tool, in
+[`agents/hooks/`](../../agents/hooks/README.md).
 
 The arrows only go down. No `lib/` uses anything in a `commands/` folder or in machine setup's commands, and no
 command uses `main.mjs` or `run.mjs`. So you can read a command without reading how printing or git work, and you can test `lib/` without any
@@ -88,7 +89,7 @@ broken.
 | `lib/exec.mjs` | start another program, such as git |
 | `lib/files.mjs` | write, rename or delete a file or folder |
 | `main.mjs`, `run.mjs` | end the process, and react to Ctrl+C |
-| `hooks/*.mjs` | read the hook's input from stdin, and write its answer for Claude Code rather than a person: to stdout, or to stderr with exit code 2 to refuse a tool call |
+| `task-flow/cli/hooks/*.mjs` | read the hook's input from stdin, and write its answer for Claude Code rather than a person: to stdout, or to stderr with exit code 2 to refuse a tool call |
 
 ### The files
 
@@ -101,7 +102,6 @@ broken.
 | `machine-setup/doctor.mjs` | Checks Node, git and the `claude-rules` command, then the task flow's checks while it's on. Changes nothing |
 | `machine-setup/claude-settings.mjs` | Reads and writes a hook's entry in your Claude settings |
 | `machine-setup/part.mjs`, `task-flow/cli/part.mjs` | Each part's commands, and the task flow's status line for the menu |
-| `hooks/skill-home-gate.mjs` | The hook that refuses a file write into a skill folder under `~/.agents/skills` or `~/.claude/skills` that lands outside this repo's `skills/`. Its logic is in `lib/skill-home.mjs`. To turn it on, add its entry to `~/.claude/settings.json` by hand; `setup` doesn't write it |
 | `task-flow/cli/commands/setup-steps.mjs` | The task flow's setup: the shared rules lines, the skill links in the projects folder, and the bug-fix reminder in your Claude settings |
 | `task-flow/cli/commands/doctor-steps.mjs` | The task flow's checks for doctor. They reuse setup's descriptions and add-app's step checks. Its check for one app is in `doctor-app-check.mjs` |
 | `task-flow/cli/hooks/bug-fix-reminder.mjs` | The hook Claude Code runs on each message. Its logic is in `task-flow/cli/lib/bug-fix-reminder.mjs`; the settings entry `setup` writes is built by `machine-setup/claude-settings.mjs` |
@@ -204,7 +204,8 @@ change nothing, and a stopped run carry on where it left off.
 
 1. Add the rule file, e.g. `rules/java.md`, starting with a `# Java conventions` heading.
 2. That's enough for `add-app` to offer it, unticked. "Without the CLI" in TROUBLESHOOTING.md says "every file directly in
-   `rules/` except `common.md`", so it needs no change. A file in `rules/workflows/` is never offered.
+   `rules/` except `common.md`", so it needs no change. A file in a sub-folder of `rules/`, such as
+   `workflows/` or `guides/`, is never offered.
 3. To detect it, add one entry to `STACK_DETECTORS` in [stacks.mjs](../../task-flow/cli/lib/stacks.mjs). The entry
    returns why the stack applies (`"pom.xml found"`), or `null`. Copy the `typescript` entry.
 4. If detection needs a file's contents, not just its name, read it once in `readAppFacts` in
@@ -309,16 +310,18 @@ answer the lists that way.
   header comment, and that every shared name has a doc comment.
 - **The task flow's paths** (`test/task-flow-paths.test.mjs`): no file outside `task-flow/` names one, apart from the
   files it lists, and the glossary names them only in its task flow section.
-- **Types.** `pnpm check` runs `tsc` over every file in `cli/` and `task-flow/`, and over the scripts skills run, in
-  `skills/<skill>/` and `skills/<skill>/scripts/`. Skills with scripts keep their tests beside them, except
-  `task-review`, whose test is in `task-flow/cli/test/`. `tsconfig.json` sets strict checking. So a type in a doc comment that
-  doesn't match the code fails the check, not only a squiggle in the editor.
+- **Types.** `pnpm check` runs `tsc` over every file in `cli/`, `task-flow/` and `agents/hooks/`, and over the scripts
+  skills run, in `skills/<skill>/` and `skills/<skill>/scripts/`. Skills with scripts keep their tests beside them.
+  The exception is `task-review`: its test is in `task-flow/cli/test/`. Each agent hook keeps its tests beside it.
+  `tsconfig.json` sets strict checking. So a type in a doc comment that doesn't match the code fails the check, not
+  only a squiggle in the editor.
 
 - **Lint.** `pnpm check` runs eslint first. The house rules are in `eslint.config.mjs`, each with its reason. They
   cover the layout too, so eslint is the only formatter: `pnpm format` fixes what it can.
 
-GitHub runs `pnpm check` on every pull request and every push to `main`, and the tests on Windows and macOS too: see
-`.github/workflows/check.yml`.
+Every push runs `pnpm check`, then every test on Linux in Docker, as
+[CONTRIBUTING.md](../../CONTRIBUTING.md#checks) says. GitHub's check workflow runs only after a push to `main`. It runs
+`pnpm check` on Linux, and the tests on Windows and macOS: see `.github/workflows/check.yml`.
 
 A change made for a reason you'd want back later gets a changeset, as
 [CONTRIBUTING.md](../../CONTRIBUTING.md#changesets) says.

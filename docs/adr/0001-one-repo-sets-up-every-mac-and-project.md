@@ -18,7 +18,8 @@ alternative:
   - `claude-rules add-project` adds what a project is missing: its packages, files and MCP servers. A project that
     isn't a Node project gets no npm packages.
 - **One tool, three parts.** `claude-rules` splits by what each part does:
-  - the core: the shared code that runs every command on Mac, Windows and Linux;
+  - the core: the shared code that runs every command on Mac, Windows and Linux. It also checks that Node, git and
+    the `claude-rules` command are installed, because every machine needs those checks;
   - machine setup: `setup`, `doctor`, and later `add-project`;
   - the [task flow](../GLOSSARY.md), in `task-flow/`. It is optional: `setup` asks every time whether to turn it on,
     and it stays off on the Macs.

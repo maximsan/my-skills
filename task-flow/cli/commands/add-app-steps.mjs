@@ -23,6 +23,7 @@ import {
   toExcludeLine,
 } from "../lib/app-paths.mjs";
 import { isOurNotes } from "../lib/apps.mjs";
+import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { StepFailure } from "../../../cli/lib/errors.mjs";
 import { missingExcludeLines, withExcludeLines } from "../lib/exclude-lines.mjs";
 import { notIgnoredPaths } from "../../../cli/lib/git.mjs";
@@ -46,15 +47,24 @@ import { taskFlowLayout } from "../lib/layout.mjs";
  * What git and the disk say about an app folder, read once and shared by the steps.
  * @typedef {object} RepositoryFacts
  * @property {boolean} isRepository whether the app folder is a git repository
- * @property {string[]} teamFolders the entries of APP_FOLDERS the repo already tracks files in. They're the team's,
- *   so they're left alone: no ignore line, no Exemplars.
+ * @property {string[]} committedFolders the entries of APP_FOLDERS the repo already tracks files in. They belong to
+ *   the app, so they're left alone: no ignore line, no Exemplars.
  * @property {import("../lib/skill-links.mjs").SkillLinks} skillLinks what the app's .claude/skills holds
  * @property {string[]} committedSkillPaths the link paths of ours that git tracks, or tracks files inside, e.g.
  *   ".claude/skills/debug"; for our one folder link, ".claude/skills" itself
  */
 
 /**
- * Reads once whether the app is a repository, which of our folders its team already commits, and the skill links.
+ * The fix for notes that git tracks: the tool changes nothing itself, so it says how to stop tracking them.
+ * @param {string} appName the app's folder name
+ * @returns {string} the fix line
+ */
+export const untrackNotesFix = (appName) =>
+  `Stop tracking it, keeping the file: git rm --cached ${NOTES_FILE}, commit that, `
+  + `then run ${COMMAND_NAME} add-app ${appName} again.`;
+
+/**
+ * Reads once whether the app is a repository, which of our folders it already commits, and the skill links.
  * @param {Context} context the run's layout, files and git
  * @param {string} directory the app's folder
  * @returns {Promise<RepositoryFacts>} what git and the disk say about the app's folder
@@ -65,27 +75,27 @@ export const readRepositoryFacts = async ({ layout: coreLayout, files, git }, di
   const skillLinks = readSkillLinks(layout, files, directory);
 
   if (!(await git.isRepository(directory))) {
-    return { isRepository: false, teamFolders: [], skillLinks, committedSkillPaths: [] };
+    return { isRepository: false, committedFolders: [], skillLinks, committedSkillPaths: [] };
   }
 
   const tracked = await git.trackedFiles(directory, [...APP_FOLDERS, SKILLS_FOLDER]);
-  const teamFolders = APP_FOLDERS.filter((folder) => tracked.some((file) => file.startsWith(`${folder}/`)));
+  const committedFolders = APP_FOLDERS.filter((folder) => tracked.some((file) => file.startsWith(`${folder}/`)));
 
   const ourPaths = skillLinks.kind === "folder-link" && skillLinks.ours ? [SKILLS_FOLDER] : ownedSkillPaths(skillLinks);
   const committedSkillPaths = ourPaths.filter((path) =>
     tracked.some((file) => file === path || file.startsWith(`${path}/`)));
 
-  return { isRepository: true, teamFolders, skillLinks, committedSkillPaths };
+  return { isRepository: true, committedFolders, skillLinks, committedSkillPaths };
 };
 
 /**
- * The paths this tool keeps out of git in one app: everything it creates, minus the folders the team owns, plus the
+ * The paths this tool keeps out of git in one app: everything it creates, minus the folders the app commits, plus the
  * skill links.
  * @param {RepositoryFacts} repository what git and the disk say about the app's folder
  * @returns {string[]} the paths, relative to the app
  */
 const ownedPaths = (repository) => [
-  ...APP_PATHS.filter((path) => !repository.teamFolders.includes(path)),
+  ...APP_PATHS.filter((path) => !repository.committedFolders.includes(path)),
   ...ownedSkillPaths(repository.skillLinks),
 ];
 
@@ -250,7 +260,7 @@ export const linkSkills = ({ layout: coreLayout, files, platform }, directory, r
   const folderPath = join(directory, ...SKILLS_FOLDER.split("/"));
   const untrack = `git rm -r --cached -- ${committedSkillPaths.join(" ")}`;
   const untrackNote
-    = "It takes them out of the repo and leaves them on disk; the team sees the removal in your next commit.";
+    = "It takes them out of the repo and leaves them on disk; your next commit records the removal.";
 
   return {
     title: `Skill links in ${SKILLS_FOLDER}/`,
@@ -392,9 +402,11 @@ export const verifyIgnored = ({ files, git }, directory, repository) => {
 
   // These messages name `.git/info/exclude`, where the ignore file is in an ordinary clone, instead of asking git for
   // the exact path. That keeps them short, and a worktree's file is still in its main clone's `.git/info/exclude`.
-  const teamNote = repository.teamFolders.map((folder) => `; ${folder}/ is committed by the team — left alone`);
+  const committedNote = repository.committedFolders.map(
+    (folder) => `; ${folder}/ is committed in the app's repo — left alone`,
+  );
   const confirmation
-    = `kept out of git: ${describePaths(wantedLines)} (rule in .git/info/exclude)${teamNote.join("")}`;
+    = `kept out of git: ${describePaths(wantedLines)} (rule in .git/info/exclude)${committedNote.join("")}`;
 
   /**
    * Asks git which of our paths it still doesn't ignore, and reads whether our lines are in the exclude file.
@@ -419,7 +431,7 @@ export const verifyIgnored = ({ files, git }, directory, repository) => {
     if (unignored) {
       return {
         reason: `${unignored.path} is un-ignored by ${unignored.source} ("${unignored.pattern}")`,
-        fix: "Ask the team to drop that line; this tool never edits tracked files.",
+        fix: "Remove that line; this tool never changes an ignore line it didn't add.",
       };
     }
 
@@ -454,7 +466,7 @@ export const verifyIgnored = ({ files, git }, directory, repository) => {
 
       // The plan has just listed the paths, so the result only confirms them.
       if (problems.length === 0) {
-        return `git ignores all of them${teamNote.join("")}. Check any time: git check-ignore -v ${NOTES_FILE}`;
+        return `git ignores all of them${committedNote.join("")}. Check any time: git check-ignore -v ${NOTES_FILE}`;
       }
 
       const { reason, fix } = describeProblems(problems);

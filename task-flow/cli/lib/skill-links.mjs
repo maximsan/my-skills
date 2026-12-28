@@ -4,7 +4,7 @@
 // through "../shared/". Claude Code resolves "../" from the link's own path, so shared needs a link beside the skills.
 //
 // Claude Code reads skills from a folder above the app only when the app isn't its own git repo, so every app
-// gets its own links. One link per skill rather than one for the folder, so a team's own skills
+// gets its own links. One link per skill rather than one for the folder, so the app's own skills
 // in .claude/skills stay where they are.
 
 import { dirname, join } from "node:path";

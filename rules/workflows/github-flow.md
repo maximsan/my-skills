@@ -36,18 +36,21 @@ Before you leave work for a later ticket:
 - "It needs a check first" isn't a reason: the check is the work.
 - If a rule or a ticket seems to forbid the work, reread it and make sure it really does.
 - Say exactly what you leave and why. If you can't, start the work: that shows its real size.
-- When a plan leaves out, merges or drops anything, list each item: what it was, where it went and why. An
-  unlisted cut looks like a mistake. When a merge makes something smaller, its replacement gets its own ticket.
+- When a plan leaves out, merges or drops anything, list each item: what it was, where it went and why. When a merge
+  makes something smaller, its replacement gets its own ticket.
 - When a fix covers only part of a defect users can see, the rest is an open ticket before the fix closes. Never leave
   it in a code comment, in an aside of a closed ticket, or as "not worth it" decided alone: ask, and state the cost.
-  Otherwise the tracker says done while users still hit the bug. A list of what still shows the bug goes in the open
-  ticket.
+  A list of what still shows the bug goes in the open ticket.
 - Before closing a bug ticket, ask whether a user can still hit a case of it. If so, it stays open or links its
   follow-up.
 
-When I ask "what's next?" and a ticket is unblocked, answer "this one is ready; shall I start?". Only a real blocker
-holds a ticket back. A step that would save rewriting one helper is a side note, not a reason to go first. Don't
-propose more of the last task's kind of work, such as a docs pass. Tracker bookkeeping only looks like progress.
+When you suggest what to do next, pick the work that moves the current plan forward:
+
+- A ticket that is ready to start comes before work that only prepares for it, and before tracker updates.
+- Only a real blocker makes a ticket wait. Don't put a step first because it saves a small rewrite later: mention it.
+- Don't suggest more of the work you just did, such as another docs pass.
+
+Name the ticket, say why it comes next, and ask before you start.
 
 ## Stop when something conflicts
 
@@ -63,18 +66,15 @@ Writing down a decision I already made is fine.
 
 ## Put decisions in the issue or PR body
 
-- I don't read tracker comments. Put each resolution, correction or ruling into the body of the issue or PR it
-  concerns. Rewrite the body as a whole rather than adding to the end.
+- Put each resolution, correction or ruling into the body of the issue or PR it concerns. Rewrite the body as a whole
+  rather than adding to the end.
 - When the PR that does the work is merged, rewrite the issue body from plans into results: "we will add a retry
   button" becomes "the login screen has a retry button (PR #12)". Leave its acceptance criteria as written, and tick
   the ones that are met. Where the work proved a plan wrong, add one line: what the plan said, what was built instead,
   and why.
-- Post no new comments. A force-push counts as a comment, because GitHub records it in the PR's timeline. Rewriting
-  an existing comment in place needs no asking.
+- Post no new comments, and don't force-push. Rewriting an existing comment in place needs no asking.
 - Create, change, apply and remove labels without asking. Ask before deleting a label, milestone, board column or
-  other tracker item, one at a time, never in a batch, even when it looks unused. Its meaning may be written nowhere
-  else. Labels are applied in bursts, so a label no open issue carries may still matter. A recreated label loses its
-  colour and description.
+  other tracker item, one at a time, never in a batch, even when it looks unused.
 - Refer to a ticket by what it's about, with its number as a link: "the login retry bug (#123)", not "#123".
 - A ticket a person can't read is rewritten, title and body, before work on it starts.
 
@@ -93,8 +93,7 @@ Writing down a decision I already made is fine.
 ## Work in a worktree
 
 - Make every change to a repo in a worktree this session created.
-- Switch branches, check out or pull only there: another session may be using any other folder, and a switch changes
-  its files.
+- Switch branches, check out or pull only there.
 - Update local `main` with `git fetch origin main:main`. It fails while any worktree has `main` checked out.
 - Before you finish, push every commit worth keeping. Treat `/private/tmp` as disposable.
 - After the task is pushed and checked, delete the temporary clones, finished worktrees, backups and scratch files it
@@ -102,27 +101,24 @@ Writing down a decision I already made is fine.
 
 ## Share the repo with other sessions
 
-Other sessions, and I, change the same repos and tracker while you work.
-
 - Act only on branches, commits and PRs this session created. Leave others' commits, uncommitted files and PRs alone
   unless I ask for that action. Before a push, delete, retarget or commit, check that each commit is yours. When
   someone else's commits sit on top of yours, ask first.
 - Read state again right before each write, in the same turn, not at the start of the task. Before claiming a ticket,
-  check its state and assignee. Before filing or closing one, or reporting something missing, run the check again: a
-  stale ticket hands someone work that is already done. If anything changed, stop and compare.
+  check its state and assignee. Before filing or closing one, or reporting something missing, run the check again. If
+  anything changed, stop and compare.
 - Before rewriting a ticket's body, ticking it, writing its ruling into a decision record or opening the PR, read the
-  whole body again. A line like "unless the owner says otherwise" may have been filled in since. Before committing,
-  reread the tickets whose rulings the branch follows.
-- Before deciding files or work are lost, check the current branch, `git status` and `git reflog`: another session
-  may have switched branches. Check the current branch before every commit and push, and the branch's base before
-  pushing. Never run `git checkout .` on the whole tree.
+  whole body again. Before committing, reread the tickets whose rulings the branch follows.
+- Before deciding files or work are lost, check the current branch, `git status` and `git reflog`. Check the current
+  branch before every commit and push, and the branch's base before pushing. Never run `git checkout .` on the whole
+  tree.
 - GitHub keeps each body's earlier versions in the GraphQL field `userContentEdits`. Restore an overwritten body from
   there.
 
 ## Use git this way
 
 - Run `git status --short`, then stage by path only the files you changed in this turn. Leave other changes unstaged
-  and say so. Never `git add -A`. Commit by path too, `git commit -- <paths>`, since I may have staged files.
+  and say so. Never `git add -A`. Commit by path too: `git commit -- <paths>`.
 - Name branches `<type>/<name-with-dashes>`, such as `fix/login-retry`. The types are `feat`, `fix`, `chore`, `docs`,
   `refactor`, `test`, `prototype` for throwaway spikes, and `research` for investigations.
 - Write PR bodies, merge request descriptions and change summaries with the `pr-description` skill, on top of the
@@ -138,7 +134,5 @@ Other sessions, and I, change the same repos and tracker while you work.
 ## Keep your skills in the skills repo
 
 - Create a skill that serves more than one project in the `skills/` folder of the skills repo (maximsan/my-skills),
-  then link it from `~/.agents/skills` and `~/.claude/skills`. A Claude Code hook refuses a write into a skill folder
-  under `~/.agents/skills` or `~/.claude/skills` when the file lands outside the skills repo.
-- Leave a skill installed from a package unchanged, because its next update replaces any change. Tell me what should
-  change instead.
+  then link it from `~/.agents/skills` and `~/.claude/skills`.
+- Leave a skill installed from a package unchanged. Tell me what should change instead.

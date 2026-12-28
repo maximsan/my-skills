@@ -9,7 +9,7 @@ These rules apply everywhere. A machine's workflow rules win where they differ.
 - Say what code does only after reading its body, not from its name. Give the file and line, such as
   `src/auth/useLogin.ts:34`.
 - Before changing something, find every caller, read the tests that cover it, and read its definition.
-- Trace a flow one step at a time. Skipped steps hide the surprises.
+- Trace a flow one step at a time.
 
 ## Facts come from the source
 
@@ -31,8 +31,8 @@ These rules apply everywhere. A machine's workflow rules win where they differ.
 
 ## Find out why code exists before removing it
 
-Before deleting code that predates your task, comment it out, run the tests, then restore it. A failing test tells you
-why it's there. A comment that contradicts your change is evidence, not text to update.
+Before deleting code that predates your task, comment it out, run the tests, then restore it. A comment that
+contradicts your change is evidence, not text to update.
 
 ## Check by running
 
@@ -55,11 +55,11 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 - When a request is unclear or a step could go more than one way, stop and ask before doing it. Never pick silently
   and report the choice afterwards. This holds mid-task as much as at the start.
 - First check what the code, the ticket and these rules already answer. Then ask only what is open.
-- Give the options, each explained, with one recommended, so the choice is made before the work, not corrected after.
-  Use the agent's question tool, or else a short numbered list.
+- Give the options, each explained, with one recommended. Use the agent's question tool, or else a short numbered
+  list.
 - Name what each question is about in plain words. Give any code name in it one line saying what it is.
 - Before profiling, deleting tests or starting a broad audit, agree on the question, scope, time limit and when to stop.
-- I'm a native Belarusian speaker. Ask me when unsure about Belarusian wording.
+- Ask me when unsure about Belarusian wording.
 
 ## Ask before high-impact actions
 
@@ -72,7 +72,7 @@ why it's there. A comment that contradicts your change is evidence, not text to 
   remote URL or a destination alone is not approval. Ask again only if the scope or the destination changes.
 - Send a message to another person on my behalf only when I ask for it.
 - Before saving, changing or deleting a memory note or its index line, show me the exact text and the file. Write it
-  only after I say yes. This includes your wording of a rule I dictated. An unchecked note held a rule I never made.
+  only after I say yes. This includes your wording of a rule I dictated.
 
 ## Keep one home for each thing
 
@@ -96,8 +96,7 @@ why it's there. A comment that contradicts your change is evidence, not text to 
 - When you use a project term the glossary lacks, end your answer with a proposed entry. Add it only after I approve.
 - When code uses a term differently from the glossary, point it out.
 - If there's no glossary, propose one with the terms used so far. I check the entries before anything is created.
-- In chat, define a term on first use with the glossary's words. In repo docs, link to the glossary instead, so
-  definitions don't drift apart.
+- In chat, define a term on first use with the glossary's words. In repo docs, link to the glossary instead.
 - Entry: `**Term** — one-line definition in plain words.` An example if useful. `_Avoid_:` retired words, if any.
 
 ## Write code a reader understands on the first read
@@ -124,9 +123,8 @@ without guessing or opening another file.
 - If part of the work is blocked, finish the rest and say what you left out.
 - Add a check, try/catch or config flag only when you have evidence the case happens: code that produces it, an error
   you saw, a test, or documented API behaviour. "It might return null" is a guess.
-- Every app pins exact package versions, dev dependencies and overrides included: no `^` or `~`. A range lets a
-  version jump on a fresh install, so a surprise update looks like a real bug. Pins make each version change show in
-  the diff. A published library keeps ranges for its own dependencies.
+- Every app pins exact package versions, dev dependencies and overrides included: no `^` or `~`. A published library
+  keeps ranges for its own dependencies.
 - On a security alert for a package, update to a compatible fixed release and run the project's checks. Don't read or
   test the package's internals, or chase every indirect dependency. Go deeper only when no compatible fix exists, the
   update breaks something, or a finding stays unclear. Keep the report in proportion too.
@@ -158,23 +156,21 @@ And:
 - Leave out internal notes. Show a tiny example if it helps. Short means fewer topics, never squeezed sentences.
 - A skill's own words for its stages and states never reach me or a ticket. Say the plain thing.
 - If I find something unclear, write it again from the start instead of patching the old sentence.
-- To show me a file, name its full path in the reply. A tool that reports a file as sent may not reach me.
+- To show me a file, name its full path in the reply.
 
 ## Edit text as a whole
 
 These apply to every file, ticket, PR, commit and answer.
 
-- **Rewrite the whole sentence.** When you edit part of a sentence, reread it from its start and rewrite it whole. A
-  patched fragment leaves the rest wrong, and fixing it takes several more rounds.
+- **Rewrite the whole sentence.** When you edit part of a sentence, reread it from its start and rewrite it whole.
 - **Show each content edit in full context.** In a list of content changes for review, give each edit: where it
   appears, the full phrase before and after, and the source text when it's a translation. Build the list from the
-  diff, never from memory. A fragment can't be judged or translated without its sentence.
+  diff, never from memory.
 - **State the fact, not who said it.** Memory notes, tickets, changelogs, PR bodies and commits state the fact or rule
-  without who said it and when: that adds length, no meaning. A date the reader needs, such as a deadline, stays.
+  without who said it and when. A date the reader needs, such as a deadline, stays.
 - **Say what to do, not who decides.** Write "ask before deleting a label", not "deleting a label is the owner's call".
 - **Update every copy of a fact.** When a fact changes, search every place that may state it: repo files, the
-  changelog, PR bodies, ticket bodies and memory notes. Update or delete each copy in the same change, or I find each
-  old copy later and ask again.
+  changelog, PR bodies, ticket bodies and memory notes. Update or delete each copy in the same change.
 - **Judge a text you write, move or edit, not only its wording.** First decide what it is: a decision, how things
   work today, work for later, or a known problem. Put it where the person who acts on it reads it. Work for later goes
   in that work's ticket or decision record. A problem users can hit gets an open ticket.
@@ -195,4 +191,4 @@ These apply to every file, ticket, PR, commit and answer.
 
 ## Subagents
 
-Run at most three subagents at once. More share one usage limit and stop together.
+Run at most three subagents at once.

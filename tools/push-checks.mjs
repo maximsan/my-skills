@@ -55,8 +55,9 @@ const LINUX_TEST_SCRIPT = [
  */
 
 /**
- * The `docker build` arguments for the Linux image. Docker reuses the image it built until the Dockerfile changes.
- * Without provenance, the build record Docker would add each time, the image keeps one ID.
+ * The `docker build` arguments for the Linux image. `--pull` fetches a newer `node:26-alpine` when one is published,
+ * which brings a newer git. Otherwise Docker reuses the image it built. `--provenance=false` keeps that image at one
+ * ID: without it, each build adds a new record and a new ID.
  * @param {string} repo  the repo's top folder
  * @returns {string[]} the arguments after `docker`
  */
@@ -64,7 +65,7 @@ export function linuxImageArgs(repo) {
   const tools = join(repo, "tools");
   const dockerfile = join(tools, "linux-tests.Dockerfile");
 
-  return ["build", "--quiet", "--provenance=false", "--tag", LINUX_IMAGE, "--file", dockerfile, tools];
+  return ["build", "--quiet", "--pull", "--provenance=false", "--tag", LINUX_IMAGE, "--file", dockerfile, tools];
 }
 
 /**

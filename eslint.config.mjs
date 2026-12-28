@@ -1,6 +1,6 @@
 // @ts-check
-// eslint.config.mjs - lint and formatting rules for the CLI, the skills' scripts, devkit, the repo's tools in tools/
-// and the dotfiles' git hooks. `pnpm lint` checks, `pnpm format` fixes.
+// eslint.config.mjs - lint and formatting rules for the CLI, the skills' scripts, the agent hooks, devkit, the repo's
+// tools in tools/ and the dotfiles' git hooks. `pnpm lint` checks, `pnpm format` fixes.
 
 import eslintJs from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";

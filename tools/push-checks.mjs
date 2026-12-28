@@ -55,15 +55,16 @@ const LINUX_TEST_SCRIPT = [
  */
 
 /**
- * The `docker build` arguments for the Linux image. Docker keeps the image it built, so a push after the first one
- * builds nothing new until the Dockerfile changes.
+ * The `docker build` arguments for the Linux image. Docker reuses the image it built until the Dockerfile changes.
+ * Without provenance, the build record Docker would add each time, the image keeps one ID.
  * @param {string} repo  the repo's top folder
  * @returns {string[]} the arguments after `docker`
  */
 export function linuxImageArgs(repo) {
   const tools = join(repo, "tools");
+  const dockerfile = join(tools, "linux-tests.Dockerfile");
 
-  return ["build", "--quiet", "--tag", LINUX_IMAGE, "--file", join(tools, "linux-tests.Dockerfile"), tools];
+  return ["build", "--quiet", "--provenance=false", "--tag", LINUX_IMAGE, "--file", dockerfile, tools];
 }
 
 /**

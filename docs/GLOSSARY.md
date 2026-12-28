@@ -106,8 +106,10 @@ requests, and the setup tool doesn't load it. The task flow keeps its own file i
 `typescript.md`, `microfrontend.md`. They only matter for apps that use that technology, so each app loads only the
 ones it needs.
 
-**personal lint config** — `eslint.config.mjs` in the skills repo: your own eslint rules. review-and-fix runs them on a
-repo's JavaScript when that repo has no lint of its own. They're never added to that repo.
+**personal lint config** — Your own ESLint rules, in `eslint.config.mjs` at the top of the skills repo. When
+`review-and-fix` reviews another repo that has no JavaScript lint setup, it checks that repo's changed files with these
+rules. The plan is to publish the shared rules as a package that `review-and-fix` suggests to other repos: see
+[Publish the shared lint rules as a package](https://github.com/maximsan/my-skills/issues/79).
 
 **temporary file, `.claude-rules-tmp`** — When the tool writes a file, it writes the new text to a temporary file first,
 then swaps it in by renaming it. The real file is always either the old version or the new one, never half written. If

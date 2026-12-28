@@ -72,5 +72,5 @@ pnpm changeset
 ```
 
 `pnpm install` sets up the development tools, once. `pnpm check` lints and type-checks the setup tool, the skills'
-scripts and devkit, and runs their tests. A change made for a reason you'd want back later gets a changeset: `pnpm changeset` writes one. [`CHANGELOG.md`](CHANGELOG.md)
+scripts, the agent hooks, devkit and the repo's tools in `tools/`, and runs their tests. A change made for a reason you'd want back later gets a changeset: `pnpm changeset` writes one. [`CHANGELOG.md`](CHANGELOG.md)
 holds the whole history. Changesets and commit messages follow [CONTRIBUTING.md](CONTRIBUTING.md).

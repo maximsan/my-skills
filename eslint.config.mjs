@@ -94,8 +94,8 @@ const PADDING_LINES = [
 ];
 
 export default [
-  // The changelog checker is a repo tool, not part of the CLI. Worktrees under .claude/ are other checkouts of this
-  // repo: eslint doesn't read .gitignore, so it would lint them as part of this one.
+  // scripts/ holds repo tools, such as the zip packer, not part of the CLI. Worktrees under .claude/ are other
+  // checkouts of this repo: eslint doesn't read .gitignore, so it would lint them as part of this one.
   // devkit's tools/ holds one-off diagnostics, run by hand.
   { ignores: ["node_modules/", "scripts/", ".claude/worktrees/", "devkit/tools/"] },
   eslintJs.configs.recommended,

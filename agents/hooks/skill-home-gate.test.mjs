@@ -8,9 +8,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, test } from "vitest";
 import { fileURLToPath } from "node:url";
-import { realPathOf, skillWriteRefusal } from "../lib/skill-home.mjs";
+import { realPathOf, skillWriteRefusal } from "./lib/skill-home.mjs";
 
-const GATE = fileURLToPath(new URL("../hooks/skill-home-gate.mjs", import.meta.url));
+const GATE = fileURLToPath(new URL("skill-home-gate.mjs", import.meta.url));
 
 describe("skill-home gate", () => {
   const root = mkdtempSync(join(tmpdir(), "skill-home-"));

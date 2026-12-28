@@ -57,9 +57,9 @@ const NO_POSITIONAL_ACCESS = [
   { selector: "CallExpression[callee.property.name='at'][arguments.0.type='Literal']", message: POSITION_MESSAGE },
 ];
 
-// Only the entry points talk to the process: run.mjs for the tool, each script Claude Code runs as a hook, each
-// script a skill runs, and the repo's own tools in tools/. The rest takes the operating system and the home folder
-// from the context.
+// Only the entry points talk to the process: run.mjs for the tool, each script an agent runs as a hook, each script
+// a skill runs, and the repo's own tools in tools/. The rest takes the operating system and the home folder from the
+// context.
 const PROCESS_MESSAGE = "Take this from the command's context; only the entry points read it from the process.";
 const NO_PROCESS_READS = [
   { selector: "MemberExpression[object.name='process'][property.name='platform']", message: PROCESS_MESSAGE },
@@ -151,7 +151,7 @@ export default [
   {
     files: [
       "cli/run.mjs",
-      "cli/hooks/*.mjs",
+      "agents/hooks/*.mjs",
       "skills/*/*.mjs",
       "skills/*/scripts/*.mjs",
       "task-flow/**/hooks/*.mjs",
@@ -163,7 +163,13 @@ export default [
   {
     // Tests keep fixture values and expected-output patterns inline, where they read best, and may ask the
     // process which operating system they run on.
-    files: ["cli/test/**/*.mjs", "skills/**/*.test.mjs", "task-flow/**/test/*.mjs", "tools/*.test.mjs"],
+    files: [
+      "cli/test/**/*.mjs",
+      "agents/**/*.test.mjs",
+      "skills/**/*.test.mjs",
+      "task-flow/**/test/*.mjs",
+      "tools/*.test.mjs",
+    ],
     rules: {
       "no-restricted-syntax": "off",
 

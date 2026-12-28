@@ -11,6 +11,7 @@
   },
   "include": [
     "cli/**/*.mjs",
+    "agents/hooks/**/*.mjs",
     "task-flow/**/*.mjs",
     "skills/*/*.mjs",
     "skills/*/scripts/*.mjs",

@@ -112,8 +112,9 @@ requests, and the setup tool doesn't load it. The task flow keeps its own file i
 ones it needs.
 
 **personal lint config** — Your own ESLint rules, in `eslint.config.mjs` at the top of the skills repo. When
-`review-and-fix` reviews another repo that has no JavaScript lint setup, it checks that repo's changed files with these
-rules. The plan is to publish the shared rules as a package that `review-and-fix` suggests to other repos: see
+`review-and-fix` reviews a repo that doesn't lint JavaScript, it checks that repo's changed JavaScript files with these
+rules. The file mixes general rules with rules for the skills repo alone. The plan is to publish the general rules as a
+package that `review-and-fix` suggests to other repos: see
 [Publish the shared lint rules as a package](https://github.com/maximsan/my-skills/issues/79).
 
 **temporary file, `.claude-rules-tmp`** — When the tool writes a file, it writes the new text to a temporary file first,

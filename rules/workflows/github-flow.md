@@ -44,10 +44,10 @@ Before you leave work for a later ticket:
 - Before closing a bug ticket, ask whether a user can still hit a case of it. If so, it stays open or links its
   follow-up.
 
-When you suggest what to do next, pick the work that gets closer to the goal:
+When you suggest what to do next, pick the work that moves the current plan forward:
 
-- A ticket that is ready to start comes before preparation work and tracker updates.
-- Only a real blocker makes a ticket wait. Saving a small rewrite later is no reason to go first.
+- A ticket that is ready to start comes before work that only prepares for it, and before tracker updates.
+- Only a real blocker makes a ticket wait. Don't put a step first because it saves a small rewrite later: mention it.
 - Don't suggest more of the work you just did, such as another docs pass.
 
 Name the ticket, say why it comes next, and ask before you start.
@@ -68,7 +68,7 @@ Writing down a decision I already made is fine.
 
 - Put each resolution, correction or ruling into the body of the issue or PR it concerns. Rewrite the body as a whole
   rather than adding to the end.
-- Post no new comments. A force-push counts as a comment. Rewriting an existing comment in place needs no asking.
+- Post no new comments, and don't force-push. Rewriting an existing comment in place needs no asking.
 - Create, change, apply and remove labels without asking. Ask before deleting a label, milestone, board column or
   other tracker item, one at a time, never in a batch, even when it looks unused.
 - Refer to a ticket by what it's about, with its number as a link: "the login retry bug (#123)", not "#123".

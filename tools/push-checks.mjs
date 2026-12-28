@@ -55,9 +55,9 @@ const LINUX_TEST_SCRIPT = [
  */
 
 /**
- * The `docker build` arguments for the Linux image. `--pull` fetches a newer `node:26-alpine` when one is published,
- * which brings a newer git. Otherwise Docker reuses the image it built. `--provenance=false` keeps that image at one
- * ID: without it, each build adds a new record and a new ID.
+ * The `docker build` arguments for the Linux image. Docker reuses the image it built. `--pull` checks for a newer
+ * `node:26-alpine`, and a new one makes Docker run `apk add` again, which installs Alpine's current git.
+ * `--provenance=false` keeps the image at one ID: without it, each build adds a new record and a new ID.
  * @param {string} repo  the repo's top folder
  * @returns {string[]} the arguments after `docker`
  */

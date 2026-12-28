@@ -122,11 +122,11 @@ describe("pushChecks", () => {
 });
 
 describe("linuxImageArgs", () => {
-  test("builds the Linux image from the Dockerfile in tools/, on the newest base image", () => {
+  test("builds the Linux image from the Dockerfile in tools/, checking for a newer base image", () => {
     const args = linuxImageArgs(REPO);
 
     assert.equal(args[0], "build");
-    assert.ok(args.includes("--pull"), "--pull fetches a newer node:26-alpine, and with it a newer git");
+    assert.ok(args.includes("--pull"), "--pull checks for a newer node:26-alpine");
     assert.deepEqual(args.slice(args.indexOf("--tag"), args.indexOf("--tag") + 2), ["--tag", LINUX_IMAGE]);
 
     const dockerfile = join(REPO, "tools", "linux-tests.Dockerfile");

@@ -2,6 +2,152 @@
 
 Decisions and why. Git shows *what* changed; this records *why*, for the reasoning that isn't obvious from a diff.
 
+## 2.0.0
+
+### Major Changes
+
+- 2026-12-24: The tool is split into three parts: the core, machine setup and the task flow, which now lives in `task-flow/`.
+
+  The task flow is the optional way of working with one folder per ticket. Before, its code, rules, skills, templates
+  and guides sat among the parts every machine uses, so a Mac that never runs it still carried its paths. Now
+  `claude-rules setup` asks on every run "Turn on the task flow?", with no default. If you answer no, `setup`
+  makes no links and writes no files.
+
+  - `setup` no longer takes `--yes`, because its question has no default.
+  - `doctor` checks Node, git and the `claude-rules` command on every machine, and the task flow only while it's on.
+  - The projects folder's `.claude/skills` now holds one link per skill, as each app does, because the skills come from
+    two folders: `task-flow/skills/` and `skills/`. `setup` replaces its own old single link. A real folder there is
+    kept, with the links added beside your own skills.
+  - The guide to stricter TypeScript settings moved from `templates/` to `rules/guides/typescript-setup.md`. It
+    covers every TypeScript app, so it stays outside the task flow.
+  - The task flow's guides moved to `task-flow/docs/`: [Getting started](task-flow/docs/SETUP.md) and the
+    [user guide](task-flow/docs/user-guide.md).
+
+### Minor Changes
+
+- 2026-12-24: The `disk-audit` skill runs devkit's commands instead of its own scripts, and keeps its steps, worktree statuses and traps.
+
+  - Old: the skill ran `disk-audit.mjs`, `worktree-audit.mjs` and `check-machine.mjs` from its own folder.
+  - New: it runs `devkit disk-audit`, `devkit worktree-audit` and `devkit check-machine`, as [Review disk-audit and decide whether devkit joins the repo](https://github.com/maximsan/my-skills/issues/10) decided. Where `devkit` isn't linked yet, the skill says how to run it from the repo.
+  - The description says the worktree audit runs on any system, and the skill says how it finds a worktree in use.
+  - The worktree statuses lose the Codex chat line, because `devkit worktree-audit` has no Codex chat column.
+  - A new trap says how to prove a squash-merged pull request landed: compare its files with the default branch. Its commits are not in the default branch, so git calls them unmerged.
+  - The trap comes from an agent memory note on cleaning up after a squash merge, which only Claude sessions in one project saw. [Merge the global instructions and the memory rulings into one file](https://github.com/maximsan/my-skills/issues/18) decided it belongs in this skill.
+- 2026-12-24: `rules/common.md` and `rules/workflows/github-flow.md` now hold every agent's global rules.
+
+  Before, each agent read its own instructions, and they disagreed. Codex allowed comments on pull requests, while
+  Claude Code posted none. Some rulings sat in one agent's private memory notes, which only one project folder's
+  sessions saw. Now the two files hold the rules from both agents' instructions, each stated once. They also hold the
+  rulings from the memory notes. A rule every workflow needs is in `rules/common.md`. A rule about git, pull requests
+  and the tracker is in `rules/workflows/github-flow.md`.
+- 2026-12-24: The agent hooks live in `agents/hooks/`, and each reads the input of every agent that [Review the agent hooks](https://github.com/maximsan/my-skills/issues/15) names.
+
+  - Old:
+    - The gates, the temp-clone warning and the tool log sat in `~/.claude/hooks` on one Mac, with their own lint
+      config.
+    - BrewPath, one of the owner's apps, had its own worktree check in Dart. It allowed worktrees only in
+      `.claude/worktrees/`.
+    - `skill-home-gate` sat in `cli/hooks/`.
+    - `empty-body-gate`, which blocks an empty `gh` body file, ran only in Claude Code.
+  - New:
+    - One copy of each hook, checked by the repo's lint, type check and tests on macOS, Linux and Windows.
+    - The hooks that check a shell command answer Cursor in its JSON format.
+    - The worktree check knows each agent's own folder.
+    - `empty-body-gate` reads all four agents' input.
+    - `log-tool` is written in Node, so it no longer needs Bash and `jq`.
+  - `review-gate` read a `|` inside quotes or a heredoc as the start of a new command. So it blocked a read-only
+    `grep` whose pattern held `|gh pr create`. The hooks now split a command line the way bash and zsh do.
+  - `review-gate`'s message no longer prints the line that records a review, so an agent can't copy it and skip the
+    review. It points to `review-and-fix`.
+  - `prose-gate`:
+    - Old: it also checked the text of Claude Code's questions and the Markdown Claude Code wrote to docs.
+    - New: it checks only `gh` issue and PR bodies, because Claude Code doesn't run `prose-gate`.
+  - `lint-on-edit` is dropped: the repo's own lint covers the hooks.
+  - No agent runs these copies yet. `setup` registers them in
+    [Build setup: hooks, command policies, settings, dotfiles and devkit](https://github.com/maximsan/my-skills/issues/41).
+- 2026-12-27: The dotfiles moved here from the `my-dotfiles` repo, into `dotfiles/`, as [the decision record](docs/adr/0001-one-repo-sets-up-every-mac-and-project.md) decides.
+
+  - The files came without the old repo's history: `.zshrc`, `.zshenv`, `.gitconfig`, the two global git hooks in
+    `.git-hooks/`, the `Brewfile` and the git hooks' tests.
+  - The git hooks' tests run in `pnpm test`.
+    - Old: they ran with `node --test`, Node's built-in test runner.
+  - This repo's lint and type check cover the git hook scripts and their tests.
+    - Old: the scripts were linted by pointing ESLint at this repo's config by hand.
+  - The `Brewfile` is the unedited output of `brew bundle dump`. One command refreshes it:
+    `brew bundle dump --force --file dotfiles/Brewfile`.
+    - Old: it listed programs the Mac no longer had, such as `nvm` and `postgresql@14`, and two taps Homebrew retired.
+    - Old: it missed programs in use, such as `gh` and `postgresql@18`.
+  - `.zshrc` was cleaned up:
+    - Old: it added 8 folders to `PATH` that don't exist. New: it adds only folders that exist.
+    - Old: it ran `yarn global bin` at every shell start. New: that line is gone.
+    - Old: it had an alias for the Intel copy of Homebrew. That copy can't run on an M1 Mac without Rosetta 2, Apple's
+      tool that runs Intel programs. New: the alias is gone.
+    - Old: it had an alias that opened `.tsx` files in WebStorm, which isn't installed. New: the alias is gone.
+    - Old: it had two pnpm blocks. New: one block adds both pnpm folders.
+    - Old: it wrote the home folder's full path. New: it writes `$HOME`.
+
+### Patch Changes
+
+- 2026-12-25: Updated `eslint-plugin-jsdoc`, the lint plugin that checks doc comments, from 65.9.3 to 65.10.0.
+
+  - Old: the update of every package in PR #67 left it at 65.9.3. 65.10.0 was then under a day old.
+  - New: it is at 65.10.0.
+
+  pnpm installs a new version only once it is a day old. Its `minimumReleaseAge` setting is 1440 minutes by default.
+
+  65.10.0 brings three fixes and one new option. The repo's lint reports the same findings as with 65.9.3:
+
+  - Two fixes and the new option are in lint rules that the repo's rule set leaves off: `check-line-alignment`,
+    `sort-tags` and `require-throws`.
+  - The fix to the `require-returns` and `require-yields` rules applies only to the `flat/recommended-tsdoc` rule set.
+    The repo uses `flat/recommended-typescript-flavor-error`.
+
+  65.10.1 was under a day old when this update was made, so it is left for a later update.
+- 2026-12-24: Four bugs in the `disk-audit` and `github-tracker` scripts are fixed.
+
+  - `worktree-audit.mjs` lists each worktree once.
+    - Old: the script took every folder holding `.git` as a repo's own folder. A worktree holds `.git` too, as a file, so
+      the repo's worktrees were listed twice.
+    - New: the script asks git which repo each folder belongs to, with `git rev-parse --git-common-dir`, and keeps the
+      first folder of each repo.
+    - Codex's worktrees folder is searched the same way.
+    - Rejected: taking only folders that hold a `.git` folder. Codex's worktrees and repos made with
+      `git init --separate-git-dir` hold a `.git` file, so the audit would skip them.
+  - `disk-audit.mjs` works only on macOS, and the skill now says so.
+    - Old: on another system it stopped with a stack trace at its first macOS command, `df` on `/System/Volumes/Data`.
+    - New: it prints one line saying it needs macOS, and exits 1.
+  - `worktree-audit.mjs` runs on every system, and the skill's description says so. The script prints a table of
+    worktrees. Its "in use" status marks a worktree a running program works in, and its Codex chat column shows the date
+    of an open Codex chat.
+    - Old: the script found the folder each running program works in with `lsof`, a tool that lists open files. Without
+      `lsof`, every worktree looked free. Without `sqlite3`, the tool that reads Codex's chat database, the Codex chat
+      column was empty. Neither printed a warning.
+    - New: without `lsof`, the script reads Linux's `/proc` folder, which holds one `cwd` link per running program, as
+      the `proc_pid_cwd(5)` manual page describes. It skips a link it may not read.
+    - New: when `lsof` and `/proc` both name no folder, as on Windows, it prints one warning line: a worktree in use may
+      look free.
+    - New: when `sqlite3` can't read Codex's chat database, it prints one warning line: the Codex chat column is empty.
+  - `tracker.mjs find` refuses an empty or blank word.
+    - Old: such a word matched every issue.
+    - New: it stops with the usage line.
+  - The home folder becomes `~` only at the start of a path.
+    - Old: `folder.replace(HOME, "~")` replaced the first match, even in the middle of a path.
+    - New: a path changes only when it is the home folder or starts with it and a `/`.
+- 2026-12-25: `add-app` and `doctor` messages no longer assume an app has a team. A folder or `CLAUDE.local.md` committed in an
+  app's repo is now called the app's. Two fix lines changed:
+
+  - A committed `CLAUDE.local.md`: stop tracking it and keep the file with `git rm --cached CLAUDE.local.md`, commit
+    that, then run `add-app` again. `add-app` and `doctor` give the same line.
+  - An ignore line that un-ignores your notes: remove that line, because the tool never changes an ignore line it
+    didn't add.
+- 2026-12-25: Every push runs the push checks first, and GitHub runs its check workflow only on `main`.
+
+  - Old: GitHub ran the checks on Linux, macOS and Windows for every push to a pull request, and for every push to `main`. A Mac job often waited for a free machine or was cancelled, and then tested nothing.
+  - New: a `pre-push` git hook, `tools/push-checks.mjs`, runs `pnpm check` on your computer, then every test of each pushed commit on Linux in a Docker container. A failure stops the push.
+  - New: when Docker isn't running, the push stops with one line saying to start Docker Desktop. Every push runs the Linux tests.
+  - New: GitHub's check workflow runs on Linux, macOS and Windows only after a push to `main`. Windows can't run in a container on a Mac, so a branch is tested on Windows only once it lands on `main`. The macOS result doesn't decide whether `main` passes, because GitHub often has no free Mac machine.
+  - New: `pnpm install` registers the git hook in the repo's git config, as a named git hook. The git hooks of your global git config keep running beside it.
+
 ## 1.1.0
 
 ### Minor Changes

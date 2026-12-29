@@ -1,6 +1,6 @@
 {
   "name": "devkit",
-  "version": "2.3.0",
+  "version": "3.0.0",
   "description": "Commands for the folder that holds your git repos: pull, clean, install, update tokens, audit the disk.",
   "private": true,
   "type": "module",

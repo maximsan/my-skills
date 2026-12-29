@@ -117,6 +117,10 @@ rules. The file mixes general rules with rules for the skills repo alone. The pl
 package that `review-and-fix` suggests to other repos: see
 [Publish the shared lint rules as a package](https://github.com/maximsan/my-skills/issues/79).
 
+**dotfiles** — The shell settings, the git settings and the global git hooks in `dotfiles/`. Each is linked into the
+home folder, where programs read it. The folder also holds the Brewfile: the programs installed on the Mac, as
+`brew bundle dump` lists them. See [its README](../dotfiles/README.md).
+
 **temporary file, `.claude-rules-tmp`** — When the tool writes a file, it writes the new text to a temporary file first,
 then swaps it in by renaming it. The real file is always either the old version or the new one, never half written. If
 anything fails, the temporary file is deleted.

@@ -13,6 +13,7 @@
 
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 export const DOCKER_MISSING = "Docker isn't running, so the Linux tests can't run. Start Docker Desktop, then push "
   + "again.";
@@ -25,6 +26,9 @@ const PUSHED_REF = /^\S+ (?<localCommit>[0-9a-f]+) \S+ [0-9a-f]+$/;
 
 /** The local commit git names for a branch the push deletes: only zeros. */
 const DELETED = /^0+$/;
+
+/** The local name of the image that `tools/linux-tests.Dockerfile` builds, and that every Linux test runs in. */
+export const LINUX_IMAGE = "my-skills-linux-tests";
 
 /** The repo's git folder is mounted here, read-only, and cloned inside the container. */
 const MOUNTED_GIT_FOLDER = "/repo.git";
@@ -51,7 +55,21 @@ const LINUX_TEST_SCRIPT = [
  */
 
 /**
- * The `docker` arguments that run every test of `commit` on Linux.
+ * The `docker build` arguments for the Linux image. Docker reuses the image it built. `--pull` checks for a newer
+ * `node:26-alpine`, and a new one makes Docker run `apk add` again, which installs Alpine's current git.
+ * `--provenance=false` keeps the image at one ID: without it, each build adds a new record and a new ID.
+ * @param {string} repo  the repo's top folder
+ * @returns {string[]} the arguments after `docker`
+ */
+export function linuxImageArgs(repo) {
+  const tools = join(repo, "tools");
+  const dockerfile = join(tools, "linux-tests.Dockerfile");
+
+  return ["build", "--quiet", "--pull", "--provenance=false", "--tag", LINUX_IMAGE, "--file", dockerfile, tools];
+}
+
+/**
+ * The `docker` arguments that run every test of `commit` on Linux, in a fresh container of the Linux image.
  *
  * Keep `--init`: CONTRIBUTING.md's "Checks" section says why.
  * @param {string} gitFolder  the repo's shared git folder, from `git rev-parse --git-common-dir`
@@ -69,7 +87,7 @@ export function linuxTestArgs(gitFolder, commit) {
     `COMMIT=${commit}`,
     "-v",
     `${gitFolder}:${MOUNTED_GIT_FOLDER}:ro`,
-    "node:26",
+    LINUX_IMAGE,
     "sh",
     "-c",
     LINUX_TEST_SCRIPT,
@@ -100,8 +118,8 @@ export function pushedCommits(stdin) {
 
 /**
  * Runs the push checks in order and stops at the first failure: Docker, then `pnpm check` on the working folder,
- * then each pushed commit's tests on Linux. A push that sends no commit, such as one that only deletes a branch, is
- * not checked.
+ * then the Linux image, then each pushed commit's tests on Linux. A push that sends no commit, such as one that only
+ * deletes a branch, is not checked.
  * @param {{ repo: string, gitFolder: string, commits: string[], env: NodeJS.ProcessEnv, run: Runner,
  *   print: (line: string) => void }} target  the repo's top folder, its shared git folder, the commits to test, the
  *   hook's environment, and how to run a program and print a line
@@ -122,6 +140,12 @@ export function pushChecks({ repo, gitFolder, commits, env, run, print }) {
 
   if (checked !== 0) {
     return checked;
+  }
+
+  const built = run("docker", linuxImageArgs(repo));
+
+  if (built !== 0) {
+    return built;
   }
 
   for (const commit of commits) {

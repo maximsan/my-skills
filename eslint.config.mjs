@@ -1,6 +1,6 @@
 // @ts-check
-// eslint.config.mjs - lint and formatting rules for the CLI, the skills' scripts and devkit. `pnpm lint` checks,
-// `pnpm format` fixes.
+// eslint.config.mjs - lint and formatting rules for the CLI, the skills' scripts, the agent hooks, devkit, the repo's
+// tools in tools/ and the dotfiles' git hooks. `pnpm lint` checks, `pnpm format` fixes.
 
 import eslintJs from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
@@ -58,8 +58,8 @@ const NO_POSITIONAL_ACCESS = [
 ];
 
 // Only the entry points talk to the process: run.mjs for the tool, each script an agent runs as a hook, each script
-// a skill runs, and the repo's own tools in tools/. The rest takes the operating system and the home folder from the
-// context.
+// a skill runs, the repo's own tools in tools/, and each global git hook in dotfiles/.git-hooks/. The rest takes the
+// operating system and the home folder from the context.
 const PROCESS_MESSAGE = "Take this from the command's context; only the entry points read it from the process.";
 const NO_PROCESS_READS = [
   { selector: "MemberExpression[object.name='process'][property.name='platform']", message: PROCESS_MESSAGE },
@@ -157,6 +157,7 @@ export default [
       "task-flow/**/hooks/*.mjs",
       "task-flow/**/scripts/*.mjs",
       "tools/*.mjs",
+      "dotfiles/.git-hooks/*.mjs",
     ],
     rules: { "no-restricted-syntax": ["error", ...NO_INLINE_VALUES, ...NO_POSITIONAL_ACCESS] },
   },
@@ -169,6 +170,7 @@ export default [
       "skills/**/*.test.mjs",
       "task-flow/**/test/*.mjs",
       "tools/*.test.mjs",
+      "dotfiles/test/*.mjs",
     ],
     rules: {
       "no-restricted-syntax": "off",

@@ -310,10 +310,10 @@ answer the lists that way.
   header comment, and that every shared name has a doc comment.
 - **The task flow's paths** (`test/task-flow-paths.test.mjs`): no file outside `task-flow/` names one, apart from the
   files it lists, and the glossary names them only in its task flow section.
-- **Types.** `pnpm check` runs `tsc` over every file in `cli/`, `task-flow/` and `agents/hooks/`, and over the scripts
-  skills run, in `skills/<skill>/` and `skills/<skill>/scripts/`. Skills with scripts keep their tests beside them.
-  The exception is `task-review`: its test is in `task-flow/cli/test/`. Each agent hook keeps its tests beside it.
-  `tsconfig.json` sets strict checking. So a type in a doc comment that doesn't match the code fails the check, not
+- **Types.** `pnpm check` runs `tsc` over every file `tsconfig.json` includes: `cli/`, `task-flow/`, `agents/hooks/`,
+  `devkit/`, `tools/`, the dotfiles' git hooks and their tests, and the scripts skills run, in `skills/<skill>/` and
+  `skills/<skill>/scripts/`. `vitest.config.mjs` says where each part keeps its tests. `tsconfig.json` sets strict
+  checking. So a type in a doc comment that doesn't match the code fails the check, not
   only a squiggle in the editor.
 
 - **Lint.** `pnpm check` runs eslint first. The house rules are in `eslint.config.mjs`, each with its reason. They

@@ -41,9 +41,13 @@ Every push runs the push checks first, in this order, and a failure stops the pu
 1. The push stops at once when Docker isn't running, with one line saying to start Docker Desktop. Every push runs
    the Linux tests.
 2. `pnpm check` runs on your computer, on the working folder as it is, uncommitted changes included.
-3. Every test of each pushed commit runs on Linux, in a Docker container: Node 26, the repo's git folder mounted
-   read-only, as a user without root. The container clones the commit and installs the repo's dependencies with
-   `pnpm install` there.
+3. Every test of each pushed commit runs on Linux, in a Docker container that `tools/linux-tests.Dockerfile`
+   builds:
+   - Node 26 on Alpine Linux, with Alpine's git;
+   - the repo's git folder, mounted read-only;
+   - a user without root.
+
+   The container clones the commit and installs the repo's dependencies with `pnpm install` there.
 
    Keep `--init` in that container's command. Docker's `--init` flag starts a small helper as the container's first
    program, and the helper cleans up finished child programs. devkit's README, before devkit moved into this repo,
@@ -60,6 +64,8 @@ nothing to do, run `pnpm run prepare` to register it.
 
 GitHub's check workflow runs only after a push to `main`, such as a merged pull request. It runs on Linux, macOS and
 Windows. Windows can't run in a container on a Mac, so a branch is tested on Windows only once it lands on `main`.
+The macOS result doesn't decide whether `main` passes. GitHub often has no free Mac machine, and then it cancels the
+macOS job. The push checks already run every test on your Mac before each push.
 
 ## Changesets
 

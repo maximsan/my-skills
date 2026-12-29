@@ -155,7 +155,8 @@ node tools/push-checks.mjs
 To run only devkit's tests on Linux, on the working folder as it is, use Docker from the repo's top folder. The command copies the repo into the container without its `node_modules` folders. It installs the repo's dependencies there, with the pnpm version the repo's `package.json` names, and runs the tests as the `node` user. Your own folder stays read-only. Keep `--init`, for the reason CONTRIBUTING.md gives.
 
 ```bash
-docker run --rm --init -u node -v "$PWD":/repo:ro node:26 sh -c 'mkdir /tmp/work && tar -C /repo --exclude=node_modules -cf - . | tar -C /tmp/work -xf - && cd /tmp/work && pnpm=$(node -p "require(\"./package.json\").packageManager") && npx --yes "$pnpm" install --frozen-lockfile && npx --yes "$pnpm" vitest run devkit'
+docker build --quiet --pull --provenance=false --tag my-skills-linux-tests --file tools/linux-tests.Dockerfile tools
+docker run --rm --init -u node -v "$PWD":/repo:ro my-skills-linux-tests sh -c 'mkdir /tmp/work && tar -C /repo --exclude=node_modules -cf - . | tar -C /tmp/work -xf - && cd /tmp/work && pnpm=$(node -p "require(\"./package.json\").packageManager") && npx --yes "$pnpm" install --frozen-lockfile && npx --yes "$pnpm" vitest run devkit'
 ```
 
 ## Known limits

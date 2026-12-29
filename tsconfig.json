@@ -20,6 +20,8 @@
     "devkit/scripts/*.mjs",
     "devkit/tests/**/*.mjs",
     "tools/*.mjs",
+    "dotfiles/.git-hooks/*.mjs",
+    "dotfiles/test/*.mjs",
     ".changeset/*.mjs",
     "vitest.config.mjs"
   ]

@@ -1,9 +1,11 @@
 // @ts-check
 // vitest.config.mjs - where the tests are. A skill with scripts keeps its tests beside them: in the skill's folder or
-// its scripts folder. task-review's test is the exception, in the task flow's own tests folder. Each part's tests sit
-// in its own tests folder: the core's and machine setup's in cli/test/, the task flow's in task-flow/. Each agent hook
-// keeps its tests beside it. devkit keeps its tests in devkit/tests/, in folders that mirror devkit/lib/. The repo's
-// own tools in tools/ keep theirs beside them.
+// its scripts folder. task-review's test is the exception, in the task flow's own tests folder. Each agent hook keeps
+// its tests beside it, and so do the repo's own tools in tools/. The other parts keep theirs in their own tests folder:
+// - the core and machine setup: cli/test/
+// - the task flow: task-flow/cli/test/
+// - devkit: devkit/tests/, in folders that mirror devkit/lib/
+// - the dotfiles: dotfiles/test/
 
 import { defineConfig } from "vitest/config";
 
@@ -18,6 +20,7 @@ export default defineConfig({
       "task-flow/**/*.test.mjs",
       "devkit/tests/**/*.test.mjs",
       "tools/*.test.mjs",
+      "dotfiles/test/*.test.mjs",
     ],
 
     // cli.test.mjs stops a run of the CLI after 15 seconds. This limit is longer, so a stuck run fails with that

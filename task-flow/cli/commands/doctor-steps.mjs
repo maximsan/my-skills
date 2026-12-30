@@ -64,7 +64,7 @@ const RUN_SETUP = `Run ${COMMAND_NAME} setup.`;
  * @param {CheckResult} result what setup's check found
  * @returns {CheckResult} the same result, with the fix doctor shows
  */
-export const withSetupFix = (result) => (result.status === "todo" ? { ...result, fix: RUN_SETUP } : result);
+const withSetupFix = (result) => (result.status === "todo" ? { ...result, fix: RUN_SETUP } : result);
 
 /** The line of an error that says what went wrong, e.g. "Error: Cannot find module …" or "SyntaxError: …". */
 const ERROR_LINE = /\bError\b/;

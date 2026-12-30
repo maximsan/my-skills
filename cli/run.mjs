@@ -239,6 +239,9 @@ const dispatch = async (parsed, command, context) => {
   return runMenu(context);
 };
 
+/** @type {NodeJS.Signals[]} Ctrl+C, the terminal closing, and a request to stop from another program. */
+const STOP_SIGNALS = ["SIGINT", "SIGHUP", "SIGTERM"];
+
 const main = async () => {
   const controller = new AbortController();
   let interruptCount = 0;
@@ -264,7 +267,10 @@ const main = async () => {
     controller.abort();
   };
 
-  process.on("SIGINT", onInterrupt);
+  // Closing the terminal, or stopping the tool from outside, also has to stop an install that is running.
+  for (const name of STOP_SIGNALS) {
+    process.on(name, onInterrupt);
+  }
 
   let exitCode = EXIT_CODES.OK;
 
@@ -289,7 +295,10 @@ const main = async () => {
     exitCode = reportError(error, ui, files.hasChanged());
   } finally {
     cleanUp();
-    process.off("SIGINT", onInterrupt);
+
+    for (const name of STOP_SIGNALS) {
+      process.off(name, onInterrupt);
+    }
   }
 
   process.exitCode = exitCode;

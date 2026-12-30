@@ -327,9 +327,11 @@ Next: in Claude, started in projects: /task-investigate investigations/web-shop/
 claude-rules doctor
 ```
 
-It checks Node, git and the `claude-rules` command. On a Mac, it also checks the rules, skills and settings `setup` put
-there. While the task flow is on, it checks what `setup` and `add-app` did for it, in every app that has your notes.
-While the task flow is off, one line says so. It **changes nothing**.
+It checks Node, git and the `claude-rules` command. While the task flow is on, it also checks what `setup` and `add-app`
+did for it, in every app that has your notes. While the task flow is off, one line says so. It **changes nothing**.
+
+It doesn't check the rules, skills and settings that `setup` puts on a Mac yet. To see whether they are in place, run
+`claude-rules setup --dry-run`.
 
 A line with ✔ is fine, and says what was found. Any other line says what's wrong, in one of three words:
 - **worth a look**: it works, but could be better.

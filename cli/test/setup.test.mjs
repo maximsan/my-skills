@@ -13,7 +13,6 @@ import {
   realpathSync,
   statSync,
   symlinkSync,
-  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -21,7 +20,6 @@ import { afterEach, beforeEach, describe, test } from "vitest";
 import { EXIT_CODES } from "../lib/errors.mjs";
 import { toImportLine } from "../lib/layout.mjs";
 import { runCommand } from "../lib/runner.mjs";
-import { doctor } from "../machine-setup/doctor.mjs";
 import { PACKAGE_SKILLS } from "../machine-setup/package-skills.mjs";
 import { setup } from "../machine-setup/setup.mjs";
 import { makeContext, makeSandbox, snapshotFolder, standInCalls } from "./helpers.mjs";
@@ -51,17 +49,6 @@ afterEach(() => sandbox.cleanUp());
 const setUpMac = async (answers, { dryRun = false, gitVersion = NEW_ENOUGH_GIT } = {}) => {
   const { context, ui } = makeContext(sandbox, { answers, options: { dryRun }, platform: "darwin", gitVersion });
   const exitCode = await runCommand(setup, context);
-
-  return { exitCode, output: ui.text() };
-};
-
-/**
- * Runs doctor as on a Mac.
- * @returns {Promise<{ exitCode: number, output: string }>} how it ended, and everything it printed
- */
-const checkMac = async () => {
-  const { context, ui } = makeContext(sandbox, { platform: "darwin", gitVersion: NEW_ENOUGH_GIT });
-  const exitCode = await runCommand(doctor, context);
 
   return { exitCode, output: ui.text() };
 };
@@ -411,6 +398,7 @@ describeMac("setup on a Mac that has the package skills", () => {
     ["[skills]\nconfig = []\n", "in a form this tool doesn't read"],
     ["skills = { config = [] }\n\n[features]\na = true\n", "in a form this tool doesn't read"],
     ["notify = [\n  [\"a\"],\n]\nskills.config = []\n", "in a form this tool doesn't read"],
+    ["notify = [\n  \"a\"\n\n[features]\nx = true\n", "a list that is never closed"],
     ["notes = \"\"\"\nnever closed\n", "a triple quote that is never closed"],
     [
       "[[skills.config]]\npath = \"~/.agents/skills/skill-creator/SKILL.md\"\nenabled = true\n",
@@ -452,11 +440,13 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.match(readInHome("dotfiles/config.toml"), /\[\[skills\.config\]\]/);
   });
 
-  test("a settings link whose file doesn't exist yet stays a link, and the file is made", async () => {
-    linkInHome(".claude/settings.json", inHome("dotfiles/settings.json"));
+  test("settings links whose file doesn't exist yet stay links, and the file is made", async () => {
+    linkInHome(".claude/settings.json", inHome("dotfiles/current.json"));
+    linkInHome("dotfiles/current.json", inHome("dotfiles/settings.json"));
     await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
 
     assert.ok(lstatSync(inHome(".claude/settings.json")).isSymbolicLink());
+    assert.ok(lstatSync(inHome("dotfiles/current.json")).isSymbolicLink());
     assert.match(readInHome("dotfiles/settings.json"), /claude-md-and-agents-md/);
   });
 
@@ -477,38 +467,6 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.match(output, /link .*tdd.* for Claude Code/);
     assert.equal(readInHome(".claude/skills/tdd/SKILL.md"), "my edited copy");
     assert.deepEqual(standInCalls(sandbox).filter(([name]) => name === "npx"), []);
-  });
-
-  test("doctor finds nothing wrong after setup, then names a changed rule and a missing link", async () => {
-    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
-
-    const healthy = await checkMac();
-
-    assert.notEqual(healthy.exitCode, EXIT_CODES.FAILED, healthy.output);
-
-    writeFileSync(sandbox.layout.commonRulesFile, "# A new common rule\n");
-    writeFileSync(sandbox.layout.projectsClaudeFile, `${toImportLine(sandbox.layout.commonRulesFile)}\n`);
-    unlinkSync(inHome(".codex/AGENTS.md"));
-
-    const { exitCode, output } = await checkMac();
-
-    assert.equal(exitCode, EXIT_CODES.FAILED);
-    assert.match(output, /✖ Instruction file in .* — not set up: a rule changed since it was built/);
-    assert.match(output, /✖ Old rule lines in .* — not set up/);
-    assert.match(output, /✖ Codex's rules in ~\/\.codex\/AGENTS\.md — not set up: the file doesn't exist yet/);
-    assert.match(output, /Fix: Run claude-rules setup\./);
-  });
-
-  test("with the task flow on, doctor finds nothing wrong with the Mac's own steps", async () => {
-    await setUpMac([TASK_FLOW_ON, RIGHT_FOLDER, GO_AHEAD]);
-
-    const { output } = await checkMac();
-
-    assert.match(output, /✔ Codex's rules in/);
-    assert.match(output, /✔ Shared rules in/);
-
-    // No app is added here, and the sandbox leaves out the reminder's script.
-    assert.doesNotMatch(output, /^ {2}✖ (?!Apps|Bug-fix reminder)/m, output);
   });
 
   /** @type {{ name: string, block: () => void }[]} */

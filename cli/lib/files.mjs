@@ -202,6 +202,27 @@ export const createFiles = ({ platform }) => {
   };
 
   /**
+   * Follows links to a file that doesn't exist yet, which has no real path.
+   * @param {string} path a path with nothing at the end of its links
+   * @returns {string} the path the last link names, or the path itself when it is no link
+   */
+  const endOfLinks = (path) => {
+    const seen = new Set();
+    let current = path;
+
+    for (let info = inspectPath(current); info.kind === "link"; info = inspectPath(current)) {
+      if (seen.has(current)) {
+        throw new Error(`The links at ${path} lead back to themselves.`);
+      }
+
+      seen.add(current);
+      current = info.target;
+    }
+
+    return current;
+  };
+
+  /**
    * Writes through a temporary file and a rename, so the file is always either the old version or the new one. An
    * existing file keeps its permissions: Codex's settings, for one, are readable only by their owner. A link stays a
    * link: the file it leads to is written, such as settings kept in a dotfiles folder.
@@ -211,9 +232,7 @@ export const createFiles = ({ platform }) => {
   const writeTextAtomic = (path, text) => {
     assertWritable("write", path);
 
-    // A link can lead to a file that doesn't exist yet, which has no real path.
-    const info = inspectPath(path);
-    const realFile = realPath(path) ?? (info.kind === "link" ? info.target : path);
+    const realFile = realPath(path) ?? endOfLinks(path);
 
     mkdirSync(dirname(realFile), { recursive: true });
 

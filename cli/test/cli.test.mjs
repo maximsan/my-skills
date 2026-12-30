@@ -266,10 +266,16 @@ test.skipIf(NO_CTRL_C)("Ctrl+C after setup made its changes says they're kept, n
   assert.doesNotMatch(output, /Nothing was changed/);
 });
 
+/** @type {{ name: string, signal: NodeJS.Signals }[]} */
+const STOPS = [
+  { name: "Ctrl+C", signal: "SIGINT" },
+  { name: "closing the terminal", signal: "SIGHUP" },
+];
+
 // The fake git that runs slowly is a shell script, which Windows can't run.
-test.skipIf(process.platform === "win32")(
-  "Ctrl+C while a step runs stops there: the rest are 'not run', and it exits 130",
-  async () => {
+test.skipIf(process.platform === "win32").each(STOPS)(
+  "$name while a step runs stops there: the rest are 'not run', and it exits 130",
+  async ({ signal }) => {
     makeApp(sandbox, "web-shop", { packageJson: { dependencies: { react: "^18" } } });
 
     // A stand-in for git that is slow to find the exclude file once the marker exists, so Ctrl+C lands mid-step.
@@ -297,7 +303,7 @@ test.skipIf(process.platform === "win32")(
       reactions: [
         { when: "Stack rules:", answer: "" },
         { when: "Go ahead?", answer: "y", then: () => writeFileSync(marker, "") },
-        { when: "Keep your notes out of git…", then: pressCtrlC },
+        { when: "Keep your notes out of git…", then: (child) => child.kill(signal) },
       ],
     });
 

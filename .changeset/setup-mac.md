@@ -6,7 +6,7 @@
 
 `setup` joins the common rules and one file of workflow rules into the [instruction file](docs/GLOSSARY.md),
 `generated/AGENTS.md`. It links that file into all three agents, links the skills repo's skills, and installs the missing
-package skills, which are skills from other people's repos. On a Mac, `doctor` checks all of these.
+package skills, which are skills from other people's repos.
 
 Before, `setup` did nothing on any computer unless you turned the task flow on. So Claude Code and Codex read two
 hand-written files that differed, and most of the skills weren't installed.

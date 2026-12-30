@@ -46,22 +46,21 @@ const KEY_VALUE = /^\s*(?<key>\w+)\s*=\s*(?:"(?<text>[^"]*)"|'(?<literal>[^']*)'
  * The settings without the inner lines of lists that span several lines. Such a line can start with `[`, as the start
  * of a table does.
  * @param {string} text the settings, without multi-line strings
- * @returns {string} every other line
+ * @returns {string | null} every other line, or null when a list is never closed
  */
 const withoutListLines = (text) => {
   let depth = 0;
 
-  return text
-    .split("\n")
-    .filter((line) => {
-      const isOutside = depth === 0;
-      const code = line.replace(STRINGS, "").replace(COMMENT, "");
+  const outside = text.split("\n").filter((line) => {
+    const isOutside = depth === 0;
+    const code = line.replace(STRINGS, "").replace(COMMENT, "");
 
-      depth += code.split("[").length - code.split("]").length;
+    depth += code.split("[").length - code.split("]").length;
 
-      return isOutside;
-    })
-    .join("\n");
+    return isOutside;
+  });
+
+  return depth === 0 ? outside.join("\n") : null;
 };
 
 /**
@@ -129,6 +128,10 @@ export const readCodexSkillState = (text, skillPaths) => {
   }
 
   const settings = withoutListLines(withoutLongStrings);
+
+  if (settings === null) {
+    return { kind: "unreadable", reason: "it has a list that is never closed" };
+  }
 
   if (hasSkillsAsValue(settings)) {
     return { kind: "unreadable", reason: "it lists skills in a form this tool doesn't read" };

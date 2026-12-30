@@ -99,11 +99,10 @@ broken.
 | `run.mjs` | The menu loop, the follow-up offer (setup → add-app), and the safety net for errors and Ctrl+C |
 | `commands/index.mjs` | The parts, and the one ordered list of commands built from them. The menu, the command-line reader and `--help` all read it |
 | `machine-setup/setup.mjs` | Once per computer: checks the tools, asks whether to turn on the task flow, then lists the steps for a Mac or for another system |
-| `machine-setup/mac-steps.mjs` | The steps only a Mac has. `setup` does them, and `doctor` runs only their checks |
 | `machine-setup/skill-steps.mjs` | setup's steps for skills: link this repo's into the home folder, and install the missing package skills |
 | `machine-setup/package-skills.mjs` | The list of package skills, each with its source repo and its agents |
 | `machine-setup/codex-step.mjs`, `machine-setup/codex-settings.mjs` | setup's step for Codex's settings, and the pure functions that read them and add its one entry |
-| `machine-setup/doctor.mjs` | Checks Node, git and the `claude-rules` command, then setup's steps for a Mac, then the task flow's checks while it's on. Changes nothing |
+| `machine-setup/doctor.mjs` | Checks Node, git and the `claude-rules` command, then the task flow's checks while it's on. Changes nothing |
 | `machine-setup/claude-settings.mjs` | Reads and changes setup's own entries in your Claude settings: the ones that carry the rules on a Mac, and the bug-fix reminder's hook |
 | `machine-setup/part.mjs`, `task-flow/cli/part.mjs` | Each part's commands, and the task flow's status line for the menu |
 | `task-flow/cli/commands/setup-steps.mjs` | The task flow's setup: the skill links in the projects folder, the bug-fix reminder in your Claude settings, and taking out the rule lines an older setup wrote |

@@ -215,7 +215,7 @@ const pointPlaceAtRules = ({ layout, files, platform, homeDirectory }, { path })
  * @param {import("./agent-paths.mjs").InstructionPlace} place where the agent reads its instructions
  * @returns {Step} the step
  */
-export const instructionPlaceStep = (context, place) => ({
+const instructionPlaceStep = (context, place) => ({
   title: `${place.agent}'s rules in ${homePath(place.path, context.homeDirectory)}`,
   check: () => checkInstructionPlace(context, place),
   apply: () => pointPlaceAtRules(context, place),

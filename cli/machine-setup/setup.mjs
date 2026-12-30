@@ -28,9 +28,10 @@ import {
   TASK_FLOW_NEXT_STEP,
 } from "../../task-flow/cli/commands/setup-steps.mjs";
 import { taskFlowLayout } from "../../task-flow/cli/lib/layout.mjs";
-import { macSkillSteps, updateClaudeSettings } from "./mac-steps.mjs";
-import { TASK_FLOW_PACKAGE_SKILLS } from "./package-skills.mjs";
-import { packageSkillSteps } from "./skill-steps.mjs";
+import { checkRulesSettings, claudeSettingsFile, withRulesSettings } from "./claude-settings.mjs";
+import { turnOffCodexSkill } from "./codex-step.mjs";
+import { PACKAGE_SKILLS, TASK_FLOW_PACKAGE_SKILLS } from "./package-skills.mjs";
+import { ownerSkillSteps, packageSkillSteps } from "./skill-steps.mjs";
 
 /** The "v" at the start of Node's version, e.g. "v20.11.0", which the findings line leaves out. */
 const NODE_VERSION_PREFIX = /^v/;
@@ -84,6 +85,32 @@ const mayChange = (context) => {
 };
 
 /**
+ * Puts the settings that carry the rules into Claude Code's settings. An existing file is backed up first, and every
+ * other setting is kept.
+ * @param {import("../lib/contract.mjs").Context} context the run's files and home folder
+ * @returns {import("../lib/contract.mjs").Step} the step
+ */
+const updateClaudeSettings = ({ files, homeDirectory }) => {
+  const settingsFile = claudeSettingsFile(homeDirectory);
+  const shownPath = homePath(settingsFile, homeDirectory);
+
+  return {
+    title: `Claude Code's settings in ${shownPath}`,
+    check: () => checkRulesSettings(files.readText(settingsFile), shownPath),
+    apply: () => {
+      const text = files.readText(settingsFile);
+      const backupPath = text === null ? null : files.backUp(settingsFile);
+
+      files.writeTextAtomic(settingsFile, withRulesSettings(text));
+
+      return backupPath
+        ? `the other settings are kept; the old file is at ${homePath(backupPath, homeDirectory)}`
+        : "created";
+    },
+  };
+};
+
+/**
  * Every step of a Mac's setup. The installs come last, since they are the only steps that need the network.
  * @param {import("../lib/contract.mjs").Context} context everything the steps use
  * @param {SetupAnswers} answers whether to turn on the task flow, and its own answers
@@ -99,7 +126,9 @@ const macSteps = (context, answers) => {
     ...removeOldRuleLines(context, workflowFile),
     updateClaudeSettings(context),
     ...(answers.taskFlow ? taskFlowSteps(context, answers) : [TASK_FLOW_OFF]),
-    ...macSkillSteps(context, answers.taskFlow),
+    ...ownerSkillSteps(context, layout, answers.taskFlow),
+    turnOffCodexSkill(context, "skill-creator"),
+    ...packageSkillSteps(context, PACKAGE_SKILLS),
   ];
 };
 

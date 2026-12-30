@@ -1,9 +1,8 @@
 // @ts-check
 // `claude-rules doctor`: checks everything the other commands set up, and changes nothing.
 //
-// It checks the tools every machine needs. On a Mac, it checks the rules, skills and settings `setup` puts there. While
-// the task flow is on, it adds every task flow check; while it is off, one line says so, since nothing of the task flow
-// is expected then.
+// It checks the tools every machine needs. While the task flow is on, it adds every task flow check; while it is off,
+// one line says so, since nothing of the task flow is expected then.
 
 import { COMMAND_NAME } from "../lib/constants.mjs";
 import { installCommand, homePath } from "../lib/layout.mjs";
@@ -13,10 +12,8 @@ import {
   taskFlowDoctorAfterwards,
   taskFlowDoctorFindings,
   taskFlowDoctorSteps,
-  withSetupFix,
 } from "../../task-flow/cli/commands/doctor-steps.mjs";
 import { isTaskFlowOn } from "../../task-flow/cli/lib/projects-folder.mjs";
-import { macStepsToCheck } from "./mac-steps.mjs";
 
 /**
  * @typedef {{ isTaskFlowOn: boolean, addedApps: import("../../task-flow/cli/lib/apps.mjs").AppFolder[] }} DoctorFacts
@@ -59,13 +56,6 @@ const TASK_FLOW_OFF = {
 };
 
 /**
- * One of setup's steps as doctor runs it: only the check, with "run setup" as the fix for anything setup would do.
- * @param {import("../lib/contract.mjs").Step} step the step
- * @returns {import("../lib/contract.mjs").Step} its title and its check
- */
-const checkOnly = ({ title, check }) => ({ title, check: async () => withSetupFix(await check()) });
-
-/**
  * The doctor command: checks everything, changes nothing.
  * @type {import("../lib/contract.mjs").Command<DoctorFacts, Record<string, never>>}
  */
@@ -96,7 +86,6 @@ export const doctor = {
       tools.node,
       tools.git,
       checkCommand(context),
-      ...(context.platform === "darwin" ? macStepsToCheck(context, isOn).map(checkOnly) : []),
       ...(isOn ? taskFlowDoctorSteps(context, addedApps) : [TASK_FLOW_OFF]),
     ];
   },

@@ -192,8 +192,8 @@ Codex and OpenCode the rules and the skills. On every computer, it asks whether 
 
 **`add-app`** — The command you run once per app, with the task flow on. What it does: [user guide](../task-flow/docs/user-guide.md#add-app-once-per-app).
 
-**`doctor`** — The command that checks Node, git and the `claude-rules` command. It also checks what `setup` did on a
-Mac, and, with the task flow on, what `setup` and `add-app` did for it. It changes nothing. What it checks:
+**`doctor`** — The command that checks Node, git and the `claude-rules` command. With the task
+flow on, it also checks what `setup` and `add-app` did for it. It changes nothing. What it checks:
 [user guide](../task-flow/docs/user-guide.md#doctor-check-everything).
 
 **menu** — What you get when you type `claude-rules` with no command: a list of the commands, picked with the arrow

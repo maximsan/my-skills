@@ -225,8 +225,15 @@ export const setup = {
       ? [`Tip: to use the ${COMMAND_NAME} command from any folder, ${installCommand(layout, homeDirectory)}.`]
       : [],
 
-  nextStep: (_context, _survey, answers) =>
-    (answers.taskFlow ? TASK_FLOW_NEXT_STEP : `check this computer: ${COMMAND_NAME} doctor`),
+  nextStep: (context, _survey, answers) => {
+    if (answers.taskFlow) {
+      return TASK_FLOW_NEXT_STEP;
+    }
+
+    return isMac(context)
+      ? "start a new session in Claude Code, Codex or OpenCode, so it reads the rules and skills"
+      : `check this computer: ${COMMAND_NAME} doctor`;
+  },
 
   followUp: {
     question: (context, answers) => (answers?.taskFlow ? addAppQuestion(context) : null),

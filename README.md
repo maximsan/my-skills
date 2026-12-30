@@ -46,8 +46,11 @@ claude-rules
 ```
 
 The menu walks you through `setup`, once per computer. It shows every change first, and asks before making any. On a
-Mac it needs git 2.54 or newer, and `gh` signed in. Run it again after you change a rule. With the task flow on, `add-app` follows, once per app. Then
-`claude-rules new-task` starts each ticket, and `claude-rules doctor` checks everything at any time.
+Mac it needs git 2.54 or newer, and `gh` signed in. Run it again after you change a rule.
+
+With the task flow on, `add-app` follows, once per app. Then `claude-rules new-task` starts each ticket. At any time,
+`claude-rules doctor` checks the tools and the task flow. The [user guide](task-flow/docs/user-guide.md) describes each
+command.
 
 ## What's where
 

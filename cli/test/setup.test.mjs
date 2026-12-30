@@ -450,6 +450,16 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.match(readInHome("dotfiles/settings.json"), /claude-md-and-agents-md/);
   });
 
+  test("a relative settings link inside a linked folder leads where the system says it does", async () => {
+    mkdirSync(inHome("dotfiles/claude"), { recursive: true });
+    linkInHome(".claude", inHome("dotfiles/claude"));
+    linkInHome("dotfiles/claude/settings.json", "../shared/settings.json");
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.match(readInHome("dotfiles/shared/settings.json"), /claude-md-and-agents-md/);
+    assert.match(readInHome(".claude/settings.json"), /claude-md-and-agents-md/);
+  });
+
   test("a skills folder that is a link itself is named with the folder it leads to", async () => {
     mkdirSync(inHome("dotfiles/skills"), { recursive: true });
     linkInHome(".claude/skills", inHome("dotfiles/skills"));

@@ -1,5 +1,5 @@
 // @ts-check
-// `claude-rules doctor`: checks everything the other commands set up, and changes nothing.
+// `claude-rules doctor`: checks the tools and the task flow, and changes nothing.
 //
 // It checks the tools every machine needs. While the task flow is on, it adds every task flow check; while it is off,
 // one line says so, since nothing of the task flow is expected then.

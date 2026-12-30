@@ -202,13 +202,16 @@ export const createFiles = ({ platform }) => {
   };
 
   /**
-   * Follows links to a file that doesn't exist yet, which has no real path.
+   * Follows links to a file that doesn't exist yet, which has no real path. A link's target counts from the real folder
+   * the link is in, so that folder is resolved first.
    * @param {string} path a path with nothing at the end of its links
    * @returns {string} the path the last link names, or the path itself when it is no link
    */
   const endOfLinks = (path) => {
+    const inRealFolder = (/** @type {string} */ link) =>
+      join(realPath(dirname(link)) ?? dirname(link), basename(link));
     const seen = new Set();
-    let current = path;
+    let current = inRealFolder(path);
 
     for (let info = inspectPath(current); info.kind === "link"; info = inspectPath(current)) {
       if (seen.has(current)) {
@@ -216,7 +219,7 @@ export const createFiles = ({ platform }) => {
       }
 
       seen.add(current);
-      current = info.target;
+      current = inRealFolder(info.target);
     }
 
     return current;

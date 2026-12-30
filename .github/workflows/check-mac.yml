@@ -1,0 +1,28 @@
+name: check-mac
+
+# The tests on a Mac. check.yml starts this workflow, and deletes its run when GitHub had no Mac free.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The commit to test
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # A Mac's disk ignores letter case, and the test of a differently cased path runs only on such a disk.
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test

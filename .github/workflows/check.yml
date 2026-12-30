@@ -20,14 +20,7 @@ jobs:
           # The checkout keeps Git for Windows' default line endings, as a real Windows clone has.
           - os: windows-latest
             command: pnpm test
-          # The owner runs claude-rules setup on Macs. A Mac's disk ignores letter case, and the test of a differently
-          # cased path runs only on such a disk. GitHub often has no free Mac machine and cancels the job. Its result
-          # doesn't decide whether main passes: the push checks already run every test on the owner's Mac.
-          - os: macos-latest
-            command: pnpm test
-            optional: true
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.optional || false }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -37,3 +30,35 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: ${{ matrix.command }}
+
+  # GitHub often has no Mac free. It then cancels the job after 15 minutes, and a cancelled job makes the commit fail,
+  # even with continue-on-error. So the Mac tests are a run of their own, which this job deletes if no Mac took it.
+  check-mac:
+    name: check (macos-latest, pnpm test)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Run the tests on a Mac, if one is free
+        run: |
+          run_url=$(gh workflow run check-mac.yml --ref "$GITHUB_REF_NAME" --raw-field commit="$GITHUB_SHA")
+          run_id=${run_url##*/}
+          echo "Started $run_url"
+
+          until [ "$(gh run view "$run_id" --json status --jq .status)" = completed ]; do
+            sleep 20
+          done
+
+          # A job that no machine took has runner_id 0.
+          runner_id=$(gh api "repos/$GH_REPO/actions/runs/$run_id/jobs" --jq '.jobs[0].runner_id')
+
+          if [ "$runner_id" = 0 ]; then
+            gh run delete "$run_id"
+            echo "::notice::Skipped the Mac tests: GitHub had no Mac free."
+            exit 0
+          fi
+
+          test "$(gh run view "$run_id" --json conclusion --jq .conclusion)" = success

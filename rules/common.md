@@ -192,4 +192,4 @@ These apply to every file, ticket, PR, commit and answer.
 
 ## Subagents
 
-Run at most three subagents at once.
+Run at most three subagents at once, even when a skill asks for more.

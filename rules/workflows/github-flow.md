@@ -42,14 +42,6 @@ Before you leave work for a later ticket:
 - Before closing a bug ticket, ask whether a user can still hit a case of it. If so, it stays open or links its
   follow-up.
 
-When you suggest what to do next, pick the work that moves the current plan forward:
-
-- A ticket that is ready to start comes before work that only prepares for it, and before tracker updates.
-- Only a real blocker makes a ticket wait. Don't put a step first because it saves a small rewrite later: mention it.
-- Don't suggest more of the work you just did, such as another docs pass.
-
-Name the ticket, say why it comes next, and ask before you start.
-
 ## Stop when something conflicts
 
 Ask me before you start, not first in the summary afterwards, when:

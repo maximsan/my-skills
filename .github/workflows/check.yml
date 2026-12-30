@@ -66,10 +66,10 @@ jobs:
         env:
           RUN_ID: ${{ steps.start.outputs.run_id }}
         run: |
-          conclusion=$(gh run view "$RUN_ID" --json conclusion --jq .conclusion)
-          # GitHub gives runner_id 0 to a job that no machine took.
-          runner_id=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" \
-            --jq '.jobs[] | select(.name == "test") | .runner_id')
+          # Reads the job, not the run: when GitHub finds no Mac, the job is "cancelled" but its run is a "failure".
+          # A job that no machine took has runner_id 0.
+          read -r conclusion runner_id < <(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" \
+            --jq '.jobs[] | select(.name == "test") | "\(.conclusion) \(.runner_id)"')
 
           if [ "$conclusion" = cancelled ] && [ "$runner_id" = 0 ]; then
             gh run delete "$RUN_ID"

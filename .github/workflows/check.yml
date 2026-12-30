@@ -34,11 +34,11 @@ jobs:
   # GitHub often has no Mac free, and cancels a job that waited 15 minutes for one, such as
   # https://github.com/maximsan/my-skills/actions/runs/52546020313. A cancelled job makes main fail, and
   # continue-on-error doesn't prevent that. So the macOS tests are a separate workflow, check-mac.yml. This job starts
-  # it, waits for it, and deletes its run if no Mac took the tests.
+  # it, and deletes its run if no Mac took the tests.
   check-mac:
     name: macOS tests, if a Mac is free
     runs-on: ubuntu-latest
-    timeout-minutes: 45 # the longest wait for a Mac so far was 26 minutes, and the tests take about 1
+    timeout-minutes: 30 # GitHub gives up on a Mac after 15 minutes, and the tests take about 1
     permissions:
       actions: write # start, cancel and delete the macOS run
     env:
@@ -53,7 +53,7 @@ jobs:
           test -n "$run_url"
           echo "run_id=${run_url##*/}" >> "$GITHUB_OUTPUT"
 
-      - name: Wait for them to end
+      - name: Wait for the macOS tests to end
         env:
           RUN_ID: ${{ steps.start.outputs.run_id }}
         run: |
@@ -62,7 +62,7 @@ jobs:
             sleep 20
           done
 
-      - name: Pass if they passed or no Mac took them
+      - name: Pass if the macOS tests passed or no Mac took them
         env:
           RUN_ID: ${{ steps.start.outputs.run_id }}
         run: |
@@ -80,7 +80,7 @@ jobs:
             exit 1
           fi
 
-      - name: Cancel them if this job is cancelled
+      - name: Cancel the macOS tests if this job is cancelled
         if: cancelled() && steps.start.outputs.run_id
         env:
           RUN_ID: ${{ steps.start.outputs.run_id }}

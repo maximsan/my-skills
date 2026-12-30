@@ -13,8 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  # The owner runs claude-rules setup on Macs. A Mac's disk treats `Skills` and `skills` as the same folder, and one
-  # test in agents/hooks/skill-home-gate.test.mjs runs only on such a disk.
+  # The owner runs claude-rules setup on Macs.
   test:
     runs-on: macos-latest
     steps:

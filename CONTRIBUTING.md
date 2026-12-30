@@ -64,8 +64,8 @@ nothing to do, run `pnpm run prepare` to register it.
 
 GitHub's check workflow runs only after a push to `main`, such as a merged pull request. It runs on Linux, macOS and
 Windows. Windows can't run in a container on a Mac, so a branch is tested on Windows only once it lands on `main`.
-GitHub often has no Mac free. The macOS tests are then skipped, and `main` can still pass. The push checks already ran
-every test on your Mac before the push. When a Mac is free, a failed test there fails `main`.
+When GitHub has no Mac free, the macOS tests are skipped, and `main` can still pass. When a Mac is free, a failed macOS
+test fails `main`. The push checks already ran every test on your Mac before the push.
 
 ## Changesets
 
@@ -82,9 +82,8 @@ shows what changed.
 On `main`, a GitHub workflow keeps a "Version Packages" pull request open while changesets are waiting. Merging it
 raises the version in `package.json` and moves the changesets into `CHANGELOG.md`.
 
-The repo's `check` workflow doesn't run on that pull request. The pull request is opened with GitHub's built-in token,
-and GitHub starts no workflow for events made with that token. The pull request changes only the version in
-`package.json`, `CHANGELOG.md` and the used changesets.
+The repo's `check` workflow doesn't run on that pull request, because it runs only on pushes to `main`. The pull request
+changes only the version in `package.json`, `CHANGELOG.md` and the used changesets.
 
 ## Changing the rules
 

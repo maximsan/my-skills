@@ -1,6 +1,7 @@
 name: check-mac
+run-name: macOS tests of ${{ inputs.commit }}
 
-# The tests on a Mac. check.yml starts this workflow, and deletes its run when GitHub had no Mac free.
+# Runs the tests on a Mac. check.yml starts this workflow, and deletes the run if no Mac took it.
 on:
   workflow_dispatch:
     inputs:
@@ -12,7 +13,8 @@ permissions:
   contents: read
 
 jobs:
-  # A Mac's disk ignores letter case, and the test of a differently cased path runs only on such a disk.
+  # The owner runs claude-rules setup on Macs. A Mac's disk treats `Skills` and `skills` as the same folder, and one test
+  # in agents/hooks/skill-home-gate.test.mjs runs only on such a disk.
   test:
     runs-on: macos-latest
     steps:

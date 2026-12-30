@@ -31,34 +31,55 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: ${{ matrix.command }}
 
-  # GitHub often has no Mac free. It then cancels the job after 15 minutes, and a cancelled job makes the commit fail,
-  # even with continue-on-error. So the Mac tests are a run of their own, which this job deletes if no Mac took it.
+  # GitHub often has no Mac free, and cancels a job that waited 15 minutes for one, such as
+  # https://github.com/maximsan/my-skills/actions/runs/52546020313. A cancelled job makes main fail, and
+  # continue-on-error doesn't prevent that. So the macOS tests are a separate workflow, check-mac.yml. This job starts
+  # it, waits for it, and deletes its run if no Mac took the tests.
   check-mac:
-    name: check (macos-latest, pnpm test)
+    name: macOS tests, if a Mac is free
     runs-on: ubuntu-latest
+    timeout-minutes: 45 # the longest wait for a Mac so far was 26 minutes, and the tests take about 1
     permissions:
-      actions: write
+      actions: write # start, cancel and delete the macOS run
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Run the tests on a Mac, if one is free
+      - name: Start the macOS tests
+        id: start
         run: |
           run_url=$(gh workflow run check-mac.yml --ref "$GITHUB_REF_NAME" --raw-field commit="$GITHUB_SHA")
-          run_id=${run_url##*/}
-          echo "Started $run_url"
+          echo "Started: $run_url"
+          test -n "$run_url"
+          echo "run_id=${run_url##*/}" >> "$GITHUB_OUTPUT"
 
-          until [ "$(gh run view "$run_id" --json status --jq .status)" = completed ]; do
+      - name: Wait for them to end
+        env:
+          RUN_ID: ${{ steps.start.outputs.run_id }}
+        run: |
+          # A failed request is tried again. timeout-minutes ends the loop if every request fails.
+          until [ "$(gh run view "$RUN_ID" --json status --jq .status)" = completed ]; do
             sleep 20
           done
 
-          # A job that no machine took has runner_id 0.
-          runner_id=$(gh api "repos/$GH_REPO/actions/runs/$run_id/jobs" --jq '.jobs[0].runner_id')
+      - name: Pass if they passed or no Mac took them
+        env:
+          RUN_ID: ${{ steps.start.outputs.run_id }}
+        run: |
+          conclusion=$(gh run view "$RUN_ID" --json conclusion --jq .conclusion)
+          # GitHub gives runner_id 0 to a job that no machine took.
+          runner_id=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | select(.name == "test") | .runner_id')
 
-          if [ "$runner_id" = 0 ]; then
-            gh run delete "$run_id"
-            echo "::notice::Skipped the Mac tests: GitHub had no Mac free."
-            exit 0
+          if [ "$conclusion" = cancelled ] && [ "$runner_id" = 0 ]; then
+            gh run delete "$RUN_ID"
+            echo "::notice::Skipped the macOS tests: no Mac took them."
+          elif [ "$conclusion" != success ]; then
+            echo "::error::The macOS tests ended with: $conclusion. See https://github.com/$GH_REPO/actions/runs/$RUN_ID"
+            exit 1
           fi
 
-          test "$(gh run view "$run_id" --json conclusion --jq .conclusion)" = success
+      - name: Cancel them if this job is cancelled
+        if: cancelled() && steps.start.outputs.run_id
+        env:
+          RUN_ID: ${{ steps.start.outputs.run_id }}
+        run: gh run cancel "$RUN_ID"

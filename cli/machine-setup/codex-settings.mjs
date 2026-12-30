@@ -12,8 +12,14 @@ const MULTI_LINE_STRINGS = /"""[\s\S]*?"""|'''[\s\S]*?'''/g;
 /** A triple quote left over once the closed ones are gone, so the file ends inside a string. */
 const OPEN_MULTI_LINE_STRING = /"""|'''/;
 
-/** `skills` written as one value rather than as `[[skills.config]]` tables. Adding a table would break the file. */
-const SKILLS_AS_VALUE = /^\s*skills\s*(=|\.\s*config\s*=)|^\s*\[\s*skills\s*\]/m;
+/** The skill entries written as one value above the first table: `skills = …` or `skills.config = …`. */
+const TOP_LEVEL_SKILLS_VALUE = /^\s*skills\s*(=|\.\s*config\s*=)/;
+
+/** The skill entries written as one value inside the `[skills]` table. */
+const CONFIG_VALUE = /^\s*config\s*=/;
+
+/** The start of the `[skills]` table. */
+const SKILLS_TABLE_START = /^\s*\[\s*skills\s*\]/;
 
 /** The start of any table, which ends the one before it. */
 const TABLE_START = /^\s*\[/;
@@ -29,6 +35,27 @@ const KEY_VALUE = /^\s*(?<key>\w+)\s*=\s*(?:"(?<text>[^"]*)"|'(?<literal>[^']*)'
  * @typedef {{ kind: "off" } | { kind: "absent" } | { kind: "on" } | { kind: "unreadable", reason: string }} SkillState
  *   off: an entry turns it off. absent: no entry. on: an entry is there, and doesn't turn it off
  */
+
+/**
+ * Whether the skill entries are written as one value rather than as `[[skills.config]]` tables. Adding a table would
+ * then break the file.
+ * @param {string} text the settings, without multi-line strings
+ * @returns {boolean} true when they are
+ */
+const hasSkillsAsValue = (text) => {
+  /** @type {RegExp | null} */
+  let valueHere = TOP_LEVEL_SKILLS_VALUE;
+
+  for (const line of text.split("\n")) {
+    if (TABLE_START.test(line)) {
+      valueHere = SKILLS_TABLE_START.test(line) ? CONFIG_VALUE : null;
+    } else if (valueHere?.test(line)) {
+      return true;
+    }
+  }
+
+  return false;
+};
 
 /**
  * Every `[[skills.config]]` entry in the settings.
@@ -73,7 +100,7 @@ export const readCodexSkillState = (text, skillPaths) => {
     return { kind: "unreadable", reason: "it has a triple quote that is never closed" };
   }
 
-  if (SKILLS_AS_VALUE.test(settings)) {
+  if (hasSkillsAsValue(settings)) {
     return { kind: "unreadable", reason: "it lists skills in a form this tool doesn't read" };
   }
 

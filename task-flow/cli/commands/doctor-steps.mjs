@@ -5,7 +5,7 @@
 // computer's state is described by the same functions `setup` uses, and each app is checked by `add-app`'s own step
 // checks. So "doctor says it's fine" and "setup has nothing to do" always agree. Doctor only adds the fix to run.
 
-import { basename } from "node:path";
+import { basename, dirname } from "node:path";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { runProcess } from "../../../cli/lib/exec.mjs";
 import { agentPaths } from "../../../cli/lib/agent-paths.mjs";
@@ -64,7 +64,7 @@ const RUN_SETUP = `Run ${COMMAND_NAME} setup.`;
  * @param {CheckResult} result what setup's check found
  * @returns {CheckResult} the same result, with the fix doctor shows
  */
-const withSetupFix = (result) => (result.status === "todo" ? { ...result, fix: RUN_SETUP } : result);
+export const withSetupFix = (result) => (result.status === "todo" ? { ...result, fix: RUN_SETUP } : result);
 
 /** The line of an error that says what went wrong, e.g. "Error: Cannot find module …" or "SyntaxError: …". */
 const ERROR_LINE = /\bError\b/;
@@ -112,8 +112,8 @@ const checkReminderRuns = async ({ layout: coreLayout, env, signal }, present) =
 };
 
 /**
- * The shared rules as setup sees them, plus what only doctor looks at: `@` lines in projects/CLAUDE.md that point at
- * nothing, and paths with a space.
+ * The shared rules as setup sees them, plus what only doctor looks at: `@` lines that point at nothing, in
+ * projects/CLAUDE.md or in a Claude Code file of your own, and paths with a space.
  * @param {Context} context everything the command may use
  * @returns {CheckResult} what doctor found in the shared rules
  */
@@ -125,15 +125,25 @@ const checkRulesAndImports = (context) => {
     return result;
   }
 
-  const ownText = context.files.readText(layout.sharedRulesFile) ?? "";
-  const { broken } = findImportProblems(ownText, layout.projectsDirectory, context);
+  // Claude Code's global file is your own text on Windows only. Elsewhere it is a link to the joined rules.
+  const claudeFile = agentPaths(context.homeDirectory).claudeInstructions.path;
+  const ownFiles = [
+    { path: layout.projectsClaudeFile, shownPath: shortPath(layout, layout.projectsClaudeFile) },
+    ...(context.files.inspectPath(claudeFile).kind === "file"
+      ? [{ path: claudeFile, shownPath: homePath(claudeFile, context.homeDirectory) }]
+      : []),
+  ];
 
-  if (broken.length > 0) {
-    return {
-      status: "blocked",
-      reason: `these @ lines in ${shortPath(layout, layout.sharedRulesFile)} point at nothing: ${broken.join(", ")}`,
-      fix: "Fix or delete those lines.",
-    };
+  for (const { path, shownPath } of ownFiles) {
+    const { broken } = findImportProblems(context.files.readText(path) ?? "", dirname(path), context);
+
+    if (broken.length > 0) {
+      return {
+        status: "blocked",
+        reason: `these @ lines in ${shownPath} point at nothing: ${broken.join(", ")}`,
+        fix: "Fix or delete those lines.",
+      };
+    }
   }
 
   const spaceWarning = spaceInPathWarning(layout);

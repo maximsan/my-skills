@@ -99,10 +99,11 @@ broken.
 | `run.mjs` | The menu loop, the follow-up offer (setup → add-app), and the safety net for errors and Ctrl+C |
 | `commands/index.mjs` | The parts, and the one ordered list of commands built from them. The menu, the command-line reader and `--help` all read it |
 | `machine-setup/setup.mjs` | Once per computer: checks the tools, asks whether to turn on the task flow, then lists the steps for a Mac or for another system |
+| `machine-setup/mac-steps.mjs` | The steps only a Mac has. `setup` does them, and `doctor` runs only their checks |
 | `machine-setup/skill-steps.mjs` | setup's steps for skills: link this repo's into the home folder, and install the missing package skills |
 | `machine-setup/package-skills.mjs` | The list of package skills, each with its source repo and its agents |
 | `machine-setup/codex-step.mjs`, `machine-setup/codex-settings.mjs` | setup's step for Codex's settings, and the pure functions that read them and add its one entry |
-| `machine-setup/doctor.mjs` | Checks Node, git and the `claude-rules` command, then the task flow's checks while it's on. Changes nothing |
+| `machine-setup/doctor.mjs` | Checks Node, git and the `claude-rules` command, then setup's steps for a Mac, then the task flow's checks while it's on. Changes nothing |
 | `machine-setup/claude-settings.mjs` | Reads and changes setup's own entries in your Claude settings: the ones that carry the rules on a Mac, and the bug-fix reminder's hook |
 | `machine-setup/part.mjs`, `task-flow/cli/part.mjs` | Each part's commands, and the task flow's status line for the menu |
 | `task-flow/cli/commands/setup-steps.mjs` | The task flow's setup: the skill links in the projects folder, the bug-fix reminder in your Claude settings, and taking out the rule lines an older setup wrote |
@@ -269,12 +270,14 @@ that can happen, or one way a file could be damaged. Please don't remove one as 
 | A pick list passes Ctrl+C on as a stop | `lib/ask.mjs` | In raw mode, explained under this table, Ctrl+C arrives as a key. The tool's own Ctrl+C handler would never hear it |
 | Raw mode is switched off however a list ends, `close()` included | `lib/ask.mjs` | A terminal left sending single keys after the tool exits: typing shows nothing, and Enter does nothing |
 | A list's lines are cut to the terminal's width | `lib/picker.mjs` | A wrapped line taking two rows, so each redraw leaves part of the old list behind |
-| Programs it starts get no keyboard, a time limit, and the stop signal | `lib/exec.mjs` | git waiting for a password nobody will type, or running forever |
+| Programs it starts get no keyboard, a time limit that ends the wait, and the stop signal | `lib/exec.mjs` | git waiting for a password nobody will type, or running forever |
 | `GIT_TERMINAL_PROMPT=0` | `lib/git.mjs` | The same, from inside git: it fails at once instead of asking for a password |
 | git runs in English (`LC_ALL=C`) | `lib/git.mjs` | git's "not a git repository" message being in another language, and so not recognised |
 | Output from a program is capped at 1 MB | `lib/exec.mjs` | A runaway program filling the memory |
 | Writes go through a temporary file and a rename | `lib/files.mjs` | A half-written file after Ctrl+C or a crash |
 | The temporary file is deleted if a write fails | `lib/files.mjs` | A stray `.claude-rules-tmp` file showing up in `git status` |
+| A settings file that is a link is written where it leads | `lib/files.mjs` | The link becoming a plain file, and the copy in a dotfiles folder going stale |
+| A folder the skill installer would replace blocks that skill | `machine-setup/skill-steps.mjs` | `npx skills add` deleting your own skill, which it does without a backup |
 | A rewritten file keeps its permissions | `lib/files.mjs` | A settings file only you could read becoming readable by everyone on the computer |
 | A file link is made beside the old file, then renamed over it | `lib/files.mjs` | An agent left with no instructions if the run is killed in between |
 | setup stops in a git worktree, except with `--dry-run` | `lib/tools.mjs` | Every agent losing its rules and skills when the worktree is deleted |

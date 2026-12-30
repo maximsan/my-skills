@@ -7,7 +7,6 @@
 // - elsewhere, only with the task flow on: Claude Code gets the rules and the two package skills the task flow loads.
 // It never uninstalls or deletes anything.
 
-import { dirname } from "node:path";
 import { agentPaths } from "../lib/agent-paths.mjs";
 import { COMMAND_NAME } from "../lib/constants.mjs";
 import { instructionSteps } from "../lib/instructions.mjs";
@@ -29,10 +28,9 @@ import {
   TASK_FLOW_NEXT_STEP,
 } from "../../task-flow/cli/commands/setup-steps.mjs";
 import { taskFlowLayout } from "../../task-flow/cli/lib/layout.mjs";
-import { checkRulesSettings, claudeSettingsFile, withRulesSettings } from "./claude-settings.mjs";
-import { turnOffCodexSkill } from "./codex-step.mjs";
-import { PACKAGE_SKILLS, TASK_FLOW_PACKAGE_SKILLS } from "./package-skills.mjs";
-import { ownerSkillSteps, packageSkillSteps } from "./skill-steps.mjs";
+import { macSkillSteps, updateClaudeSettings } from "./mac-steps.mjs";
+import { TASK_FLOW_PACKAGE_SKILLS } from "./package-skills.mjs";
+import { packageSkillSteps } from "./skill-steps.mjs";
 
 /** The "v" at the start of Node's version, e.g. "v20.11.0", which the findings line leaves out. */
 const NODE_VERSION_PREFIX = /^v/;
@@ -70,40 +68,19 @@ const isMac = ({ platform }) => platform === "darwin";
 const mayChange = (context) => {
   const { layout, homeDirectory } = context;
   const paths = agentPaths(homeDirectory);
-  const everywhere = [layout.instructionsFile, paths.claudeInstructions.path, paths.sharedSkills, paths.claudeSkills];
+  const everywhere = [
+    layout.instructionsFile,
+    paths.claudeInstructions.path,
+    paths.sharedSkills,
+    paths.skillLockFile,
+    paths.claudeSkills,
+  ];
   const macOnly = [paths.codexInstructions.path, paths.openCodeInstructions.path, paths.codexConfig];
 
   return [
     ...[...everywhere, ...(isMac(context) ? macOnly : [])].map((path) => homePath(path, homeDirectory)),
     ...taskFlowMayChange(context),
   ];
-};
-
-/**
- * Puts the settings that carry the rules into Claude Code's settings. An existing file is backed up first, and every
- * other setting is kept.
- * @param {import("../lib/contract.mjs").Context} context the run's files and home folder
- * @returns {import("../lib/contract.mjs").Step} the step
- */
-const updateClaudeSettings = ({ files, homeDirectory }) => {
-  const settingsFile = claudeSettingsFile(homeDirectory);
-  const shownPath = homePath(settingsFile, homeDirectory);
-
-  return {
-    title: `Claude Code's settings in ${shownPath}`,
-    check: () => checkRulesSettings(files.readText(settingsFile), shownPath),
-    apply: () => {
-      const text = files.readText(settingsFile);
-      const backupPath = text === null ? null : files.backUp(settingsFile);
-
-      files.createDirectory(dirname(settingsFile));
-      files.writeTextAtomic(settingsFile, withRulesSettings(text));
-
-      return backupPath
-        ? `the other settings are kept; the old file is at ${homePath(backupPath, homeDirectory)}`
-        : "created";
-    },
-  };
 };
 
 /**
@@ -119,12 +96,10 @@ const macSteps = (context, answers) => {
 
   return [
     ...instructionSteps(context, workflowFile, [claudeInstructions, codexInstructions, openCodeInstructions]),
-    ...removeOldRuleLines(context),
+    ...removeOldRuleLines(context, workflowFile),
     updateClaudeSettings(context),
     ...(answers.taskFlow ? taskFlowSteps(context, answers) : [TASK_FLOW_OFF]),
-    ...ownerSkillSteps(context, layout, answers.taskFlow),
-    turnOffCodexSkill(context, "skill-creator"),
-    ...packageSkillSteps(context, PACKAGE_SKILLS),
+    ...macSkillSteps(context, answers.taskFlow),
   ];
 };
 
@@ -143,7 +118,7 @@ const otherSystemSteps = (context, answers) => {
 
   return [
     ...instructionSteps(context, taskFlowRulesFile, [agentPaths(context.homeDirectory).claudeInstructions]),
-    ...removeOldRuleLines(context),
+    ...removeOldRuleLines(context, taskFlowRulesFile),
     ...taskFlowSteps(context, answers),
     ...packageSkillSteps(context, TASK_FLOW_PACKAGE_SKILLS),
   ];

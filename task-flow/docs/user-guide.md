@@ -133,8 +133,8 @@ again after a rule changes: the rules the agents read are a joined copy, and `se
 - this copy of the repo is a git worktree. Every agent would lose its rules when the worktree is deleted. `--dry-run`
   still works there.
 
-**What it may change:** only the files above, which it lists before the first question. No repo, and none of your git
-settings.
+**What it may change:** the files above, and `~/.agents/.skill-lock.json`, where the installer records what it installed.
+`setup` lists them all before the first question. It changes no repo and none of your git settings.
 
 **What it asks:**
 - **"Turn on the task flow?"**, every time. The other questions come only after a yes.
@@ -151,9 +151,14 @@ settings.
   copied: the plan says where it led, and what it led to stays.
 - A real folder in `~/.agents/skills/` or `~/.claude/skills/` with the name of one of this repo's skills is left alone.
   The plan names it, and says what to compare it with. The other steps still run.
+- The installer deletes a folder that is in a package skill's place. So when you have a folder of your own there,
+  `setup` doesn't install that skill. The plan names the folder.
+- A package skill that is installed, but has no link for Claude Code, gets the link. It isn't installed again.
+- A settings file that is a link stays a link. The file it leads to gets the change.
 - A failed skill install doesn't stop the other steps. Its `Fix:` line gives the command to run yourself.
 - An older `setup` loaded the rules with two `@` lines in `projects/CLAUDE.md`. `setup` takes those two lines out, so the
-  rules don't load twice, and keeps the rest of that file.
+  rules don't load twice, and keeps the rest of that file. On Windows, it takes the same lines out of
+  `~/.claude/CLAUDE.md`, where they are when you set up by hand. The lines stay while something blocks the joined rules.
 - If `projects/.claude/skills` is a real folder with files in it, `setup` never deletes it, because it may hold your
   own skills. It adds its links beside them, and leaves alone any of yours with the same name as one of ours.
 - If `projects/.claude/skills` is one link to this repo's skills folder, as `setup` made it before the skills lived in
@@ -169,7 +174,8 @@ leaves a file it can't read safely.
 ```
 Set up this computer
   May change: ~/projects/<this repo>/generated/AGENTS.md, ~/.claude/CLAUDE.md, ~/.agents/skills,
-  ~/.claude/skills, projects/CLAUDE.md, projects/.claude/skills, ~/.claude/settings.json. Nothing else.
+  ~/.agents/.skill-lock.json, ~/.claude/skills, projects/CLAUDE.md, projects/.claude/skills,
+  ~/.claude/settings.json. Nothing else.
 
 Looking around
   ✔ Node 26.13.1 and git 2.44.0 found
@@ -183,7 +189,7 @@ Plan
   1  Joined rules in ~/projects/<this repo>/generated/AGENTS.md — join rules/common.md and
      task-flow/rules/task-flow.md into it
   2  Claude Code's rules in ~/.claude/CLAUDE.md — link it to ~/projects/<this repo>/generated/AGENTS.md
-  3  Skill links in projects/.claude/skills/ — link 18 skills
+  3  Skill links in projects/.claude/skills/ — link create, debug, design-preferences, …
   4  Bug-fix reminder in ~/.claude/settings.json — add the reminder, which runs on each message, in the projects
      folder and your apps
   5  Skills from mattpocock/skills for Claude Code, Codex, OpenCode — install tdd, writing-for-agents
@@ -319,9 +325,11 @@ Next: in Claude, started in projects: /task-investigate investigations/web-shop/
 claude-rules doctor
 ```
 
-It checks Node, git and the `claude-rules` command. While the task flow is on, it also checks what `setup` and
-`add-app` did, in every app that has your notes. While the task flow is off, one line says so. It **changes nothing**. A line with ✔ is
-fine, and says what was found. Any other line says what's wrong, in one of three words:
+It checks Node, git and the `claude-rules` command. On a Mac, it also checks the rules, skills and settings `setup` put
+there. While the task flow is on, it checks what `setup` and `add-app` did for it, in every app that has your notes.
+While the task flow is off, one line says so. It **changes nothing**.
+
+A line with ✔ is fine, and says what was found. Any other line says what's wrong, in one of three words:
 - **worth a look**: it works, but could be better.
 - **not set up**: this step hasn't been done yet.
 - **problem**: something's wrong.
@@ -331,6 +339,8 @@ listed one per line under it.
 
 For the bug-fix reminder, `doctor` also runs the hook with a test message, as Claude Code would. A settings entry can
 look right and still fail to run.
+
+On Linux or Windows, with the task flow on:
 
 ```
 Results

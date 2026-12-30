@@ -327,6 +327,18 @@ const parseRulesSettings = (text) => {
 };
 
 /**
+ * Whether Claude Code reads a project's AGENTS.md beside its CLAUDE.md.
+ * @param {string | null} text the settings file's text, or null when there is no file
+ * @returns {boolean} true when the settings say so
+ */
+export const readsAgentsFile = (text) => {
+  const parsed = parseRulesSettings(text ?? "{}");
+
+  return "settings" in parsed
+    && parsed.settings.pluginConfigs?.[AGENTS_FILE_PLUGIN]?.options?.instructionFiles === READ_BOTH_FILES;
+};
+
+/**
  * Whether the settings carry the rules, as a check result for setup's plan.
  * @param {string | null} text the settings file's text, or null when there is no file
  * @param {string} shownPath the settings file, as messages show it
@@ -343,10 +355,9 @@ export const checkRulesSettings = (text, shownPath) => {
     };
   }
 
-  const { pluginConfigs, skillOverrides } = parsed.settings;
-  const readsBoth = pluginConfigs?.[AGENTS_FILE_PLUGIN]?.options?.instructionFiles === READ_BOTH_FILES;
+  const { skillOverrides } = parsed.settings;
   const work = [
-    ...(readsBoth ? [] : ["read a project's AGENTS.md beside its CLAUDE.md"]),
+    ...(readsAgentsFile(text) ? [] : ["read a project's AGENTS.md beside its CLAUDE.md"]),
     ...(skillOverrides && SELF_LOADING_SKILL in skillOverrides
       ? [`let ${SELF_LOADING_SKILL} load on its own, by removing its line from skillOverrides`]
       : []),

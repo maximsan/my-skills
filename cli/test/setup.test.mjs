@@ -13,6 +13,7 @@ import {
   realpathSync,
   statSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,6 +21,7 @@ import { afterEach, beforeEach, describe, test } from "vitest";
 import { EXIT_CODES } from "../lib/errors.mjs";
 import { toImportLine } from "../lib/layout.mjs";
 import { runCommand } from "../lib/runner.mjs";
+import { doctor } from "../machine-setup/doctor.mjs";
 import { PACKAGE_SKILLS } from "../machine-setup/package-skills.mjs";
 import { setup } from "../machine-setup/setup.mjs";
 import { makeContext, makeSandbox, snapshotFolder, standInCalls } from "./helpers.mjs";
@@ -49,6 +51,17 @@ afterEach(() => sandbox.cleanUp());
 const setUpMac = async (answers, { dryRun = false, gitVersion = NEW_ENOUGH_GIT } = {}) => {
   const { context, ui } = makeContext(sandbox, { answers, options: { dryRun }, platform: "darwin", gitVersion });
   const exitCode = await runCommand(setup, context);
+
+  return { exitCode, output: ui.text() };
+};
+
+/**
+ * Runs doctor as on a Mac.
+ * @returns {Promise<{ exitCode: number, output: string }>} how it ended, and everything it printed
+ */
+const checkMac = async () => {
+  const { context, ui } = makeContext(sandbox, { platform: "darwin", gitVersion: NEW_ENOUGH_GIT });
+  const exitCode = await runCommand(doctor, context);
 
   return { exitCode, output: ui.text() };
 };
@@ -165,6 +178,28 @@ describeMac("setup on a Mac without the package skills", () => {
     assert.ok(!standInCalls(sandbox).flat().includes("tdd"));
   });
 
+  test.each([".agents/skills/tdd", ".claude/skills/tdd"])(
+    "your own folder at ~/%s, which the installer would delete, is kept and named, and the rest install",
+    async (folder) => {
+      writeInHome(`${folder}/notes.md`, "mine");
+
+      const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+      assert.equal(exitCode, EXIT_CODES.FAILED, "it still needs you");
+      assert.ok(output.includes(`~/${folder} — can't do: installing the skill of that name would delete`), output);
+      assert.equal(readInHome(`${folder}/notes.md`), "mine");
+      assert.ok(!standInCalls(sandbox).flat().includes("tdd"));
+      assert.ok(existsSync(inHome(".claude/skills/research/SKILL.md")));
+    },
+  );
+
+  test("a folder a stopped install left empty is installed again", async () => {
+    mkdirSync(inHome(".agents/skills/improve"), { recursive: true });
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.ok(existsSync(inHome(".claude/skills/improve/SKILL.md")));
+  });
+
   test("a failed install names the skill and the fix, the others run, and the next run retries it", async () => {
     sandbox.env.STAND_IN_MISSING_SKILLS = "frontend-design";
 
@@ -204,7 +239,7 @@ describeMac("setup on a Mac without the package skills", () => {
 describeMac("setup on a Mac that has the package skills", () => {
   beforeEach(() => {
     for (const name of PACKAGE_SKILLS.flatMap(({ skills }) => skills)) {
-      mkdirSync(inHome(`.agents/skills/${name}`), { recursive: true });
+      writeInHome(`.agents/skills/${name}/SKILL.md`, name);
     }
   });
 
@@ -355,7 +390,7 @@ describeMac("setup on a Mac that has the package skills", () => {
 
   test.each([
     ["[skills]\nconfig = []\n", "in a form this tool doesn't read"],
-    ["skills = { config = [] }\n", "in a form this tool doesn't read"],
+    ["skills = { config = [] }\n\n[features]\na = true\n", "in a form this tool doesn't read"],
     ["notes = \"\"\"\nnever closed\n", "a triple quote that is never closed"],
     [
       "[[skills.config]]\npath = \"~/.agents/skills/skill-creator/SKILL.md\"\nenabled = true\n",
@@ -369,6 +404,108 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.equal(exitCode, EXIT_CODES.FAILED);
     assert.ok(output.includes(reason), output);
     assert.equal(readInHome(".codex/config.toml"), text);
+  });
+
+  test("a setting named skills in another table is no reason to stop", async () => {
+    writeInHome(".codex/config.toml", "[features]\nskills = true\n");
+
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.OK, output);
+    assert.match(readInHome(".codex/config.toml"), /^\[features\]\nskills = true\n\n\[\[skills\.config\]\]\n/);
+  });
+
+  test("settings files that are links stay links, and the files they lead to get the change", async () => {
+    const linked = [".claude/settings.json", ".codex/config.toml"];
+
+    writeInHome("dotfiles/settings.json", "{}");
+    writeInHome("dotfiles/config.toml", "model = \"o3\"\n");
+    linkInHome(".claude/settings.json", inHome("dotfiles/settings.json"));
+    linkInHome(".codex/config.toml", inHome("dotfiles/config.toml"));
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    for (const path of linked) {
+      assert.ok(lstatSync(inHome(path)).isSymbolicLink(), path);
+    }
+
+    assert.match(readInHome("dotfiles/settings.json"), /claude-md-and-agents-md/);
+    assert.match(readInHome("dotfiles/config.toml"), /\[\[skills\.config\]\]/);
+  });
+
+  test("a skills folder that is a link itself is named with the folder it leads to", async () => {
+    mkdirSync(inHome("dotfiles/skills"), { recursive: true });
+    linkInHome(".claude/skills", inHome("dotfiles/skills"));
+
+    const { output } = await setUpMac([TASK_FLOW_OFF], { dryRun: true });
+
+    assert.match(output, /skills in ~\/\.claude\/skills\/, a link to ~\/dotfiles\/skills — link/);
+  });
+
+  test("a package skill Claude Code has no link to is linked, not installed again", async () => {
+    writeInHome(".agents/skills/tdd/SKILL.md", "my edited copy");
+
+    const { output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.match(output, /link .*tdd.* for Claude Code/);
+    assert.equal(readInHome(".claude/skills/tdd/SKILL.md"), "my edited copy");
+    assert.deepEqual(standInCalls(sandbox).filter(([name]) => name === "npx"), []);
+  });
+
+  test("doctor finds nothing wrong after setup, then names a changed rule and a missing link", async () => {
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    const healthy = await checkMac();
+
+    assert.notEqual(healthy.exitCode, EXIT_CODES.FAILED, healthy.output);
+
+    writeFileSync(sandbox.layout.commonRulesFile, "# A new common rule\n");
+    unlinkSync(inHome(".codex/AGENTS.md"));
+
+    const { exitCode, output } = await checkMac();
+
+    assert.equal(exitCode, EXIT_CODES.FAILED);
+    assert.match(output, /✖ Joined rules in .* — not set up: a rule changed since it was built/);
+    assert.match(output, /✖ Codex's rules in ~\/\.codex\/AGENTS\.md — not set up: the file doesn't exist yet/);
+    assert.match(output, /Fix: Run claude-rules setup\./);
+  });
+
+  test("with the task flow on, doctor finds nothing wrong with the Mac's own steps", async () => {
+    await setUpMac([TASK_FLOW_ON, RIGHT_FOLDER, GO_AHEAD]);
+
+    const { output } = await checkMac();
+
+    assert.match(output, /✔ Codex's rules in/);
+    assert.match(output, /✔ Shared rules in/);
+
+    // No app is added here, and the sandbox leaves out the reminder's script.
+    assert.doesNotMatch(output, /^ {2}✖ (?!Apps|Bug-fix reminder)/m, output);
+  });
+
+  /** @type {{ name: string, block: () => void }[]} */
+  const BLOCKED_RULES = [
+    {
+      name: "a folder is in the place of Claude Code's file",
+      block: () => mkdirSync(inHome(".claude/CLAUDE.md"), { recursive: true }),
+    },
+    {
+      name: "a rule file is missing from the repo",
+      block: () => {
+        sandbox.layout.githubFlowRulesFile = join(sandbox.repoRoot, "rules", "workflows", "gone.md");
+      },
+    },
+  ];
+
+  test.each(BLOCKED_RULES)("when $name, the lines that load the rules today stay", async ({ block }) => {
+    const oldText = `${toImportLine(sandbox.layout.commonRulesFile)}\n`;
+
+    writeFileSync(sandbox.layout.projectsClaudeFile, oldText);
+    block();
+
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.FAILED);
+    assert.match(output, /Old rule lines in .* — skipped: Claude Code can't be given the joined rules yet/);
+    assert.equal(readFileSync(sandbox.layout.projectsClaudeFile, "utf8"), oldText);
   });
 
   /** @type {{ name: string, arrange: () => { gitVersion?: string }, reason: RegExp, fix: RegExp }[]} */
@@ -444,17 +581,20 @@ describeMac("setup on a Mac that has the package skills", () => {
     await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
 
     assert.match(readInHome(".claude/CLAUDE.md"), /# How a task runs: GitHub branches and pull requests/);
-    assert.ok(existsSync(inHome(".claude/skills/task-plan")));
+
+    for (const folder of SKILL_FOLDERS) {
+      assert.ok(existsSync(inHome(`${folder}/task-plan`)), folder);
+    }
   });
 
   test("the import lines an older setup wrote go, whatever the answer, and the owner's own text stays", async () => {
-    const { commonRulesFile, taskFlowRulesFile, sharedRulesFile } = sandbox.layout;
+    const { commonRulesFile, taskFlowRulesFile, projectsClaudeFile } = sandbox.layout;
     const oldText = `${toImportLine(commonRulesFile)}\nMy own rule.\n${toImportLine(taskFlowRulesFile)}\nAnother.\n`;
 
-    writeFileSync(sharedRulesFile, oldText);
+    writeFileSync(projectsClaudeFile, oldText);
     await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
 
-    assert.equal(readFileSync(sharedRulesFile, "utf8"), "My own rule.\nAnother.\n");
-    assert.equal(readFileSync(`${sharedRulesFile}.bak`, "utf8"), oldText);
+    assert.equal(readFileSync(projectsClaudeFile, "utf8"), "My own rule.\nAnother.\n");
+    assert.equal(readFileSync(`${projectsClaudeFile}.bak`, "utf8"), oldText);
   });
 });

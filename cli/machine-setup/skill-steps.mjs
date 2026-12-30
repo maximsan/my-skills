@@ -73,10 +73,12 @@ const readHomeSkillLinks = ({ files }, layout, folder) => {
 const linkSkillsInto = (context, layout, folder) => {
   const { files, homeDirectory } = context;
   const shownFolder = homePath(folder, homeDirectory);
+  const folderInfo = files.inspectPath(folder);
+  const realFolder = folderInfo.kind === "link" ? `, a link to ${homePath(folderInfo.target, homeDirectory)}` : "";
 
   /** @type {Step} */
   const linkStep = {
-    title: `Links to this repo's skills in ${shownFolder}/`,
+    title: `Links to this repo's skills in ${shownFolder}/${realFolder}`,
     check: () => {
       const { linked, toLink, toReplace } = readHomeSkillLinks(context, layout, folder);
 
@@ -157,30 +159,123 @@ const runNpx = ({ env, homeDirectory, platform, signal }, args) => {
 };
 
 /**
- * Installs the skills of one group that aren't in the shared skills folder yet. One already there is left as it is,
- * whatever its version.
+ * What a home folder holds for one group of package skills.
+ * @typedef {object} PackageSkillsFound
+ * @property {string[]} toInstall skills that aren't in the shared skills folder
+ * @property {string[]} toLink installed skills that Claude Code has no working link to yet
+ * @property {string[]} inTheWay full paths of the folders and files that installing or linking would replace
+ */
+
+/**
+ * Reads what's there for one group of package skills. A skill is installed when its SKILL.md is there, since a stopped
+ * install can leave a folder without one. The installer replaces a real folder without a backup, so a folder it would
+ * replace counts as in the way.
+ * @param {Context} context the run's files and home folder
+ * @param {PackageSkillGroup} group the skills and their agents
+ * @returns {PackageSkillsFound} what's there, and what's missing
+ */
+const readPackageSkills = ({ files, homeDirectory }, { agents, skills }) => {
+  const { sharedSkills, claudeSkills } = agentPaths(homeDirectory);
+  const isForClaude = agents.includes("claude-code");
+
+  /** @type {PackageSkillsFound} */
+  const found = { toInstall: [], toLink: [], inTheWay: [] };
+
+  /**
+   * Whether replacing what's at a path would lose something. A link or an empty folder holds nothing of its own.
+   * @param {string} path where the installer or a link would go
+   * @returns {boolean} true for a file, or a folder with anything in it
+   */
+  const holdsSomething = (path) => {
+    const info = files.inspectPath(path);
+
+    return info.kind === "file" || (info.kind === "directory" && info.entries.length > 0);
+  };
+
+  for (const name of skills) {
+    const sharedPath = join(sharedSkills, name);
+    const claudePath = join(claudeSkills, name);
+    const isInstalled = files.exists(join(sharedPath, "SKILL.md"));
+    const isMissingForClaude = isForClaude && !files.exists(join(claudePath, "SKILL.md"));
+    const replaced = [
+      ...(isInstalled ? [] : [sharedPath]),
+      ...(isForClaude && (!isInstalled || isMissingForClaude) ? [claudePath] : []),
+    ].filter(holdsSomething);
+
+    if (replaced.length > 0) {
+      found.inTheWay.push(...replaced);
+    } else if (!isInstalled) {
+      found.toInstall.push(name);
+    } else if (isMissingForClaude) {
+      found.toLink.push(name);
+    }
+  }
+
+  return found;
+};
+
+/**
+ * Links installed skills into Claude Code's skills folder. Running the installer again would replace the installed
+ * folder, and any change made in it.
+ * @param {Context} context the run's files and home folder
+ * @param {string[]} names the skills
+ */
+const linkInstalledForClaude = ({ files, homeDirectory }, names) => {
+  const { sharedSkills, claudeSkills } = agentPaths(homeDirectory);
+
+  for (const name of names) {
+    const path = join(claudeSkills, name);
+    const { kind } = files.inspectPath(path);
+
+    if (kind === "link") {
+      files.removeLink(path);
+    } else if (kind === "directory") {
+      files.removeEmptyDirectory(path);
+    }
+
+    files.createDirectoryLink(join(sharedSkills, name), path);
+  }
+};
+
+/**
+ * Installs the skills of one group that are missing. One already there is left as it is, whatever its version.
  * @param {Context} context everything the step uses
  * @param {PackageSkillGroup} group the skills, their repo and their agents
  * @returns {Step} the step
  */
-const installGroup = (context, { repo, agents, skills }) => {
-  const { files, homeDirectory } = context;
-  const { sharedSkills } = agentPaths(homeDirectory);
-  const missingSkills = () => skills.filter((name) => !files.isDirectory(join(sharedSkills, name)));
+const installGroup = (context, group) => {
+  const { repo, agents, skills } = group;
   const agentNames = agents.map((agent) => AGENT_NAMES.get(agent)).join(", ");
 
   return {
     title: `Skills from ${repo} for ${agentNames}`,
     canFailAlone: true,
     check: () => {
-      const missing = missingSkills();
+      const { toInstall, toLink, inTheWay } = readPackageSkills(context, group);
 
-      return missing.length === 0
-        ? { status: "done", reason: `${plural(skills.length, "skill")} installed` }
-        : { status: "todo", reason: `install ${missing.join(", ")}` };
+      if (toInstall.length === 0 && toLink.length === 0) {
+        return inTheWay.length > 0
+          ? { status: "skipped", reason: "the skills still missing have a folder in their place" }
+          : { status: "done", reason: `${plural(skills.length, "skill")} installed` };
+      }
+
+      const work = [
+        ...(toInstall.length > 0 ? [`install ${toInstall.join(", ")}`] : []),
+        ...(toLink.length > 0 ? [`link ${toLink.join(", ")} for Claude Code`] : []),
+      ];
+
+      return { status: "todo", reason: work.join("; ") };
     },
     apply: async () => {
-      const args = ["skills", "add", repo, "-g", "--skill", ...missingSkills(), "--agent", ...agents, "-y"];
+      const { toInstall, toLink } = readPackageSkills(context, group);
+
+      linkInstalledForClaude(context, toLink);
+
+      if (toInstall.length === 0) {
+        return;
+      }
+
+      const args = ["skills", "add", repo, "-g", "--skill", ...toInstall, "--agent", ...agents, "-y"];
       const result = await runNpx(context, ["--yes", ...args]);
 
       if (result.aborted) {
@@ -188,7 +283,8 @@ const installGroup = (context, { repo, agents, skills }) => {
       }
 
       // The installer ends with exit code 0 even when the repo has no skill of that name, so the folders decide.
-      const notInstalled = missingSkills();
+      const after = readPackageSkills(context, group);
+      const notInstalled = toInstall.filter((name) => [...after.toInstall, ...after.toLink].includes(name));
 
       if (notInstalled.length === 0) {
         return;
@@ -211,9 +307,33 @@ const installGroup = (context, { repo, agents, skills }) => {
 };
 
 /**
- * The steps that install the missing package skills, one per repo and set of agents.
+ * A step for one folder or file that installing a skill would replace. It's left alone.
+ * @param {Context} context the run's home folder
+ * @param {string} path what's in the way
+ * @returns {Step} the step
+ */
+const packageSkillInTheWay = ({ homeDirectory }, path) => {
+  const shownPath = homePath(path, homeDirectory);
+
+  return {
+    title: shownPath,
+    check: () => ({
+      status: "blocked",
+      reason: "installing the skill of that name would delete what's there, so it wasn't installed",
+      fix: `Move ${shownPath} somewhere else, or delete it if you don't need it. Then run setup again.`,
+    }),
+  };
+};
+
+/**
+ * The steps that install the missing package skills: one per repo and set of agents, and one for each folder in a
+ * skill's way.
  * @param {Context} context everything the steps use
  * @param {PackageSkillGroup[]} groups the package skills this computer should have
  * @returns {Step[]} the steps
  */
-export const packageSkillSteps = (context, groups) => groups.map((group) => installGroup(context, group));
+export const packageSkillSteps = (context, groups) =>
+  groups.flatMap((group) => [
+    installGroup(context, group),
+    ...readPackageSkills(context, group).inTheWay.map((path) => packageSkillInTheWay(context, path)),
+  ]);

@@ -1,6 +1,7 @@
 // @ts-check
 // The tools every machine needs, checked the same way by `setup` and `doctor`: a new enough Node, git, and the
-// `claude-rules` command on PATH.
+// `claude-rules` command on PATH. Also what only `setup` stops for: a Mac's git version and `gh` sign-in, and a copy of
+// this repo that is a git worktree.
 
 import { dirname, join } from "node:path";
 import { COMMAND_NAME, MINIMUM_NODE_MAJOR } from "./constants.mjs";

@@ -47,7 +47,7 @@ const setUpEverything = async (appOptions = {}) => {
 
 /** The task flow on with nothing else in place, as a line from an older setup in projects/CLAUDE.md leaves it. */
 const turnOnOnly = () => {
-  writeFileSync(sandbox.layout.sharedRulesFile, `${toImportLine(sandbox.layout.taskFlowRulesFile)}\n`);
+  writeFileSync(sandbox.layout.projectsClaudeFile, `${toImportLine(sandbox.layout.taskFlowRulesFile)}\n`);
 };
 
 test("while the task flow is off, doctor checks the tools, says it's off, and finds no task flow problem", async () => {
@@ -81,7 +81,7 @@ test("the bug-fix reminder is missing before setup, with setup as the fix, and O
   assert.match(before.output, /Bug-fix reminder in .*\/\.claude\/settings\.json — not set up: add the reminder/);
   assert.match(before.output, /Fix: Run claude-rules setup\./);
 
-  rmSync(sandbox.layout.sharedRulesFile);
+  rmSync(sandbox.layout.projectsClaudeFile);
   await setUpEverything();
 
   const after = await runDoctor();
@@ -233,7 +233,7 @@ test("a rule changed in the repo since setup is not set up, with setup as the fi
 
 test("a line of your own in projects/CLAUDE.md that points at nothing is a problem", async () => {
   await setUpEverything();
-  writeFileSync(sandbox.layout.sharedRulesFile, "@gone.md\n");
+  writeFileSync(sandbox.layout.projectsClaudeFile, "@gone.md\n");
 
   const { output } = await runDoctor();
 

@@ -203,7 +203,8 @@ export const createFiles = ({ platform }) => {
 
   /**
    * Writes through a temporary file and a rename, so the file is always either the old version or the new one. An
-   * existing file keeps its permissions: Codex's settings, for one, are readable only by their owner.
+   * existing file keeps its permissions: Codex's settings, for one, are readable only by their owner. A link stays a
+   * link: the file it leads to is written, such as settings kept in a dotfiles folder.
    * @param {string} path the file to write
    * @param {string} text the file's new contents
    */
@@ -211,12 +212,13 @@ export const createFiles = ({ platform }) => {
     assertWritable("write", path);
     mkdirSync(dirname(path), { recursive: true });
 
-    const temporaryPath = `${path}${TEMPORARY_SUFFIX}`;
-    const mode = existsSync(path) ? statSync(path).mode & PERMISSION_BITS : undefined;
+    const realFile = realPath(path) ?? path;
+    const temporaryPath = `${realFile}${TEMPORARY_SUFFIX}`;
+    const mode = existsSync(realFile) ? statSync(realFile).mode & PERMISSION_BITS : undefined;
 
     try {
       writeFileSync(temporaryPath, text, { encoding: "utf8", mode });
-      renameSync(temporaryPath, path);
+      renameSync(temporaryPath, realFile);
     } catch (error) {
       // Inside an app, a leftover temp file would show up in `git status`.
       if (existsSync(temporaryPath) && statSync(temporaryPath).isFile()) {

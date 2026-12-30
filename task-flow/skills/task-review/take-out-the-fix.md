@@ -3,14 +3,13 @@
 Take the fix out and run the new test. It must fail, with a message matching the reported symptom. A script does the
 git work and puts the fix back byte for byte, so don't run the steps by hand.
 
-**Where the script is:** `task-flow/skills/task-review/scripts/take-out-the-fix.mjs`, in the repo that holds the
-rules. The `@…/rules/common.md` line in the shared rules file gives that repo's full path: it is the part before
-`/rules/common.md`. Write the path with forward slashes.
+**Where the script is:** `scripts/take-out-the-fix.mjs`, in this skill's own folder. Claude Code gives that folder's
+full path as the skill's base directory when the skill loads. Write the path with forward slashes.
 
 Run it from the app's folder:
 
 ```
-node <rules repo>/task-flow/skills/task-review/scripts/take-out-the-fix.mjs --base <base> --task-folder <task folder> --test "<the new test's command>" -- <the files containing the fix>
+node <this skill's folder>/scripts/take-out-the-fix.mjs --base <base> --task-folder <task folder> --test "<the new test's command>" -- <the files containing the fix>
 ```
 
 - `<base>` is the `Commit:` sha in `plan.md`.

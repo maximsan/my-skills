@@ -74,7 +74,7 @@
  * @property {string} [usage] its positional arguments for --help, e.g. "[name|path]"; without it, it takes none
  * @property {string[]} flags which of "yes" and "dry-run" it accepts
  * @property {(context: Context) => string[]} mayChange only controls the header's "May change" line, shown before
- *   anything runs; empty means it changes nothing. setup lists its two paths. add-app can't name the app's paths,
+ *   anything runs; empty means it changes nothing. setup lists every path. add-app can't name the app's paths,
  *   because the header prints before the app is chosen, so it names what it creates instead
  * @property {boolean} [isReadOnly] only checks and reports (doctor): the runner skips the plan and "Go ahead?", and
  *   nothing is applied

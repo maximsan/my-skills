@@ -7,7 +7,9 @@
 // `add-app`.
 
 import { dirname, join } from "node:path";
+import { agentPaths } from "../../../cli/lib/agent-paths.mjs";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
+import { checkInstructionPlace, checkJoinedRules } from "../../../cli/lib/instructions.mjs";
 import { displayPath, homePath } from "../../../cli/lib/layout.mjs";
 import { plural } from "../../../cli/lib/text.mjs";
 import {
@@ -21,7 +23,7 @@ import { shortPath, taskFlowLayout } from "../lib/layout.mjs";
 import {
   countSkills,
   describeProjectsSkillLinks,
-  hasOldRuleLines,
+  filesWithOldRuleLines,
   isTaskFlowOn,
   readProjectsSkillLinks,
   withoutOldRuleLines,
@@ -38,34 +40,40 @@ import { skillFolderPath } from "../lib/skill-links.mjs";
  */
 
 /**
- * Takes the lines an older setup wrote out of projects/CLAUDE.md, once the joined instruction file carries the rules.
- * @param {Context} context the run's layout, files and platform
- * @returns {Step[]} the step, or none when the file has no such line
+ * Takes out the lines that load one rule file each, since the joined instruction file carries the same rules. They stay
+ * while Claude Code can't be given the joined file, because they are then the only rules it has.
+ * @param {Context} context the run's layout, files, operating system and home folder
+ * @param {string} workflowFile the workflow file joined into the instruction file
+ * @returns {Step[]} one step per file with such a line
  */
-export const removeOldRuleLines = ({ layout: coreLayout, files, platform }) => {
-  const layout = taskFlowLayout(coreLayout);
+export const removeOldRuleLines = (context, workflowFile) => {
+  const { files, platform, homeDirectory } = context;
+  const layout = taskFlowLayout(context.layout);
 
-  if (!hasOldRuleLines(layout, files, platform)) {
-    return [];
-  }
+  return filesWithOldRuleLines(context).map((path) => ({
+    title: `Old rule lines in ${homePath(path, homeDirectory)}`,
+    check: () => {
+      const isNewFileBlocked = [
+        checkJoinedRules(context.layout, files, workflowFile),
+        checkInstructionPlace(context, agentPaths(homeDirectory).claudeInstructions),
+      ].some(({ status }) => status === "blocked");
 
-  return [
-    {
-      title: `Old rule lines in ${shortPath(layout, layout.sharedRulesFile)}`,
-      check: () => ({
-        status: "todo",
-        reason: "remove the @ lines setup wrote before, so the rules don't load twice, after a backup beside it",
-      }),
-      apply: () => {
-        const text = files.readText(layout.sharedRulesFile) ?? "";
-        const backupPath = files.backUp(layout.sharedRulesFile);
-
-        files.writeTextAtomic(layout.sharedRulesFile, withoutOldRuleLines(text, layout, platform));
-
-        return `your own lines are kept; the old file is at ${displayPath(backupPath)}`;
-      },
+      return isNewFileBlocked
+        ? { status: "skipped", reason: "Claude Code can't be given the joined rules yet, so these lines stay" }
+        : {
+            status: "todo",
+            reason: "remove the @ lines that load the rules one file at a time, so they don't load twice, after a "
+              + "backup beside it",
+          };
     },
-  ];
+    apply: () => {
+      const backupPath = files.backUp(path);
+
+      files.writeTextAtomic(path, withoutOldRuleLines(files.readText(path) ?? "", layout, platform));
+
+      return `your own lines are kept; the old file is at ${homePath(backupPath, homeDirectory)}`;
+    },
+  }));
 };
 
 /**
@@ -153,7 +161,7 @@ export const taskFlowMayChange = ({ layout: coreLayout, homeDirectory }) => {
   const layout = taskFlowLayout(coreLayout);
 
   return [
-    shortPath(layout, layout.sharedRulesFile),
+    shortPath(layout, layout.projectsClaudeFile),
     shortPath(layout, layout.skillsLink),
     homePath(claudeSettingsFile(homeDirectory), homeDirectory),
   ];

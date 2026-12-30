@@ -9,6 +9,7 @@ import { appDirectoryFromWorkingDirectory, isOurNotes, listAppFolders } from "..
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { EXIT_CODES } from "../../../cli/lib/errors.mjs";
 import { displayPath, homePath, isInsideFolder, spaceInPathWarning, toImportLine } from "../../../cli/lib/layout.mjs";
+import { claudeSettingsFile, readsAgentsFile } from "../../../cli/machine-setup/claude-settings.mjs";
 import { isComputerSetUp } from "../lib/projects-folder.mjs";
 import { taskFlowLayout } from "../lib/layout.mjs";
 
@@ -221,10 +222,10 @@ const describeRepository = (repository) => [
 /**
  * The project's own Claude files, which are left as they are, and whether our notes file is already there.
  * @param {import("../lib/apps.mjs").AppFacts} app what was read from the app's folder
- * @param {NodeJS.Platform} platform the operating system, which decides whether Claude reads AGENTS.md
+ * @param {string | null} claudeSettings the text of your Claude Code settings, which decide whether AGENTS.md is read
  * @returns {Finding[]} the lines about the app's Claude files
  */
-const describeProjectFiles = (app, platform) => {
+const describeProjectFiles = (app, claudeSettings) => {
   /** @type {Finding[]} */
   const findings = [
     app.projectInstructionFiles.length > 0
@@ -238,9 +239,8 @@ const describeProjectFiles = (app, platform) => {
   ];
 
   if (app.hasAgentsFile) {
-    // setup makes Claude Code read AGENTS.md beside CLAUDE.md on a Mac only.
     findings.push(
-      platform === "darwin"
+      readsAgentsFile(claudeSettings)
         ? { tone: "ok", text: "Found AGENTS.md — Claude reads it beside your notes. Left as is." }
         : { tone: "warn", text: "Found AGENTS.md — Claude won't read it with this setup. Left as is." },
     );
@@ -291,7 +291,7 @@ export const describeApp = (context, app, repository, stacks) => {
   return [
     ...describeLocation(context, app),
     ...describeRepository(repository),
-    ...describeProjectFiles(app, context.platform),
+    ...describeProjectFiles(app, context.files.readText(claudeSettingsFile(context.homeDirectory))),
     ...(added ? [describeAddedStacks(added)] : describeStacks(stacks)),
   ];
 };

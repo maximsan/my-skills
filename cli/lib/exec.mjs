@@ -75,6 +75,11 @@ export const runProcess = (command, args, { cwd, timeoutMs, signal, env = proces
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill();
+
+      // A program the child started can outlive it and keep its output open, so 'close' may come much later.
+      child.stdout.destroy();
+      child.stderr.destroy();
+      finish({ code: null });
     }, timeoutMs);
 
     /**

@@ -3,14 +3,14 @@
 // `setup` (to decide what to do) and `doctor` (to report it). One reading and one description, so the two commands
 // can never disagree about what "set up" means, or give different fixes for the same problem.
 
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { agentPaths } from "../../../cli/lib/agent-paths.mjs";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { checkInstructionPlace, checkJoinedRules, isJoinedWith } from "../../../cli/lib/instructions.mjs";
-import { displayPath, toImportLine } from "../../../cli/lib/layout.mjs";
+import { displayPath, homePath, toImportLine } from "../../../cli/lib/layout.mjs";
 import { hasLine, isSameLine, plural } from "../../../cli/lib/text.mjs";
 import { listAppFolders } from "./apps.mjs";
-import { shortPath, taskFlowLayout } from "./layout.mjs";
+import { taskFlowLayout } from "./layout.mjs";
 import { listSkillFolders, readSkillLinks, removeLinkCommand, skillFolderPath } from "./skill-links.mjs";
 
 /**
@@ -20,28 +20,46 @@ import { listSkillFolders, readSkillLinks, removeLinkCommand, skillFolderPath } 
  */
 
 /**
- * The `@` lines an older setup put in projects/CLAUDE.md. Claude Code reads the rules from its own global file now, and
- * reads this file too, so leaving them would load the same rules twice.
+ * The files that load the task flow's rules on their own: today's, and the one setup loaded up to version 1.1.0.
+ * @param {import("./layout.mjs").TaskFlowLayout} layout where the rule files are
+ * @returns {string[]} their paths
+ */
+const taskFlowRulePaths = (layout) => [
+  layout.taskFlowRulesFile,
+  join(dirname(layout.githubFlowRulesFile), "task-flow.md"),
+];
+
+/**
+ * The `@` lines that load the rules one file at a time, as an older setup wrote them. Claude Code reads the joined
+ * file now, so leaving them would load the same rules twice.
  * @param {import("./layout.mjs").TaskFlowLayout} layout where the rule files are
  * @returns {string[]} one line per rule file
  */
-const oldRuleLines = (layout) => [layout.commonRulesFile, layout.taskFlowRulesFile].map(toImportLine);
+const oldRuleLines = (layout) => [layout.commonRulesFile, ...taskFlowRulePaths(layout)].map(toImportLine);
 
 /**
- * Whether projects/CLAUDE.md still has a line an older setup put there.
- * @param {import("./layout.mjs").TaskFlowLayout} layout where projects/CLAUDE.md and the rule files are
- * @param {import("../../../cli/lib/files.mjs").Files} files reads the disk
- * @param {NodeJS.Platform} platform the operating system, which decides whether a path's case matters
- * @returns {boolean} true when at least one is there
+ * The files that still have a line loading one rule file: projects/CLAUDE.md, where an older setup put them, and on
+ * Windows Claude Code's global file, where they go when set up by hand. Elsewhere that file is a link to the joined
+ * rules.
+ * @param {StateContext} context the run's layout, files, operating system and home folder
+ * @returns {string[]} the full paths, or none
  */
-export const hasOldRuleLines = (layout, files, platform) => {
-  const text = files.readText(layout.sharedRulesFile);
+export const filesWithOldRuleLines = ({ layout: coreLayout, files, platform, homeDirectory }) => {
+  const layout = taskFlowLayout(coreLayout);
+  const candidates = [
+    layout.projectsClaudeFile,
+    ...(platform === "win32" ? [agentPaths(homeDirectory).claudeInstructions.path] : []),
+  ];
 
-  return oldRuleLines(layout).some((line) => hasLine(text, line, platform));
+  return candidates.filter((path) => {
+    const text = files.readText(path);
+
+    return oldRuleLines(layout).some((line) => hasLine(text, line, platform));
+  });
 };
 
 /**
- * The text of projects/CLAUDE.md without the lines an older setup put there.
+ * A file's text without the lines that load one rule file each.
  * @param {string} text the file's text
  * @param {import("./layout.mjs").TaskFlowLayout} layout where the rule files are
  * @param {NodeJS.Platform} platform the operating system, which decides whether a path's case matters
@@ -58,12 +76,12 @@ export const withoutOldRuleLines = (text, layout, platform) => {
 
 /**
  * Whether Claude Code reads the task flow's rules, once: the joined file is up to date, Claude Code's global file leads
- * to it, and projects/CLAUDE.md doesn't load the same rules again.
+ * to it, and no other line loads the same rules again.
  * @param {StateContext} context the run's layout, files, operating system and home folder
  * @returns {import("../../../cli/lib/contract.mjs").CheckResult} the first thing that isn't right, or done
  */
 export const checkSharedRules = (context) => {
-  const { files, platform, homeDirectory } = context;
+  const { files, homeDirectory } = context;
   const layout = taskFlowLayout(context.layout);
   const checks = [
     checkJoinedRules(layout, files, layout.taskFlowRulesFile),
@@ -75,8 +93,10 @@ export const checkSharedRules = (context) => {
     return problem;
   }
 
-  return hasOldRuleLines(layout, files, platform)
-    ? { status: "todo", reason: `${shortPath(layout, layout.sharedRulesFile)} loads the same rules a second time` }
+  const [secondSource] = filesWithOldRuleLines(context);
+
+  return secondSource
+    ? { status: "todo", reason: `${homePath(secondSource, homeDirectory)} loads the same rules a second time` }
     : { status: "done", reason: "the common rules and the task flow's rules are there" };
 };
 
@@ -135,7 +155,11 @@ export const describeProjectsSkillLinks = (links, layout, files, { mayReplaceOth
   const own = links.appOwn.length > 0 ? `; left alone, as your own: ${links.appOwn.join(", ")}` : "";
 
   if (links.toLink.length > 0) {
-    return { status: "todo", reason: `link ${plural(countSkills(layout, files, links.toLink), "skill")}${own}` };
+    return {
+      status: "todo",
+      reason: `${plural(countSkills(layout, files, links.toLink), "skill")} not linked yet${own}`,
+      action: `link ${links.toLink.join(", ")}${own}`,
+    };
   }
 
   if (links.stray.length > 0) {
@@ -176,17 +200,21 @@ export const countSkills = (layout, files, names = listSkillFolders(layout, file
  */
 export const isTaskFlowOn = (layout, files, platform) =>
   isJoinedWith(layout, files, layout.taskFlowRulesFile)
-  || hasLine(files.readText(layout.sharedRulesFile), toImportLine(layout.taskFlowRulesFile), platform);
+  || taskFlowRulePaths(layout).some((path) =>
+    hasLine(files.readText(layout.projectsClaudeFile), toImportLine(path), platform));
 
 /**
- * Whether `setup` has linked the task flow's rules and skills on this computer.
+ * Whether `setup` has linked the task flow's rules and skills on this computer. Rules changed since then still load, in
+ * their old form, so they count: `doctor` says they are out of date.
  * @param {StateContext} context the run's layout, files, operating system and home folder
  * @returns {boolean} true when the rules and every skill link are in place
  */
 export const isComputerSetUp = (context) => {
-  const links = readProjectsSkillLinks(taskFlowLayout(context.layout), context.files);
+  const layout = taskFlowLayout(context.layout);
+  const links = readProjectsSkillLinks(layout, context.files);
 
-  return checkSharedRules(context).status === "done"
+  return isJoinedWith(layout, context.files, layout.taskFlowRulesFile)
+    && checkInstructionPlace(context, agentPaths(context.homeDirectory).claudeInstructions).status === "done"
     && links.kind === "folder"
     && links.toLink.length === 0
     && links.stray.length === 0;

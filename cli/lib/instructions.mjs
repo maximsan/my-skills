@@ -192,7 +192,9 @@ export const checkInstructionPlace = ({ layout, files, platform, homeDirectory }
  * @returns {string} what happened to the file that was there
  */
 const pointPlaceAtRules = ({ layout, files, platform, homeDirectory }, { path }) => {
-  const backupPath = files.inspectPath(path).kind === "file" ? files.backUp(path) : null;
+  // On Windows the line is added to the text that is there, through a link too, so that text is always backed up.
+  const hasTextToKeep = platform === "win32" ? files.exists(path) : files.inspectPath(path).kind === "file";
+  const backupPath = hasTextToKeep ? files.backUp(path) : null;
   const detail = backupPath ? `; the old file is at ${homePath(backupPath, homeDirectory)}` : "";
 
   if (platform === "win32") {
@@ -205,6 +207,18 @@ const pointPlaceAtRules = ({ layout, files, platform, homeDirectory }, { path })
 
   return `linked${detail}`;
 };
+
+/**
+ * The step that points one agent at the instruction file.
+ * @param {Context} context everything the step uses
+ * @param {import("./agent-paths.mjs").InstructionPlace} place where the agent reads its instructions
+ * @returns {Step} the step
+ */
+export const instructionPlaceStep = (context, place) => ({
+  title: `${place.agent}'s rules in ${homePath(place.path, context.homeDirectory)}`,
+  check: () => checkInstructionPlace(context, place),
+  apply: () => pointPlaceAtRules(context, place),
+});
 
 /**
  * The steps that give agents this repo's rules: build the instruction file, then point each agent at it. When a rule
@@ -230,10 +244,6 @@ export const instructionSteps = (context, workflowFile, places) => {
 
   return [
     join,
-    ...places.map((place) => ({
-      title: `${place.agent}'s rules in ${homePath(place.path, homeDirectory)}`,
-      check: () => checkInstructionPlace(context, place),
-      apply: () => pointPlaceAtRules(context, place),
-    })),
+    ...places.map((place) => instructionPlaceStep(context, place)),
   ];
 };

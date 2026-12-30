@@ -18,6 +18,7 @@ import { join } from "node:path";
  * @property {InstructionPlace} openCodeInstructions OpenCode's AGENTS.md
  * @property {string} codexConfig Codex's settings file
  * @property {string} sharedSkills the skills folder Codex and OpenCode read, where package skills are installed too
+ * @property {string} skillLockFile the installer's own record of the package skills it installed
  * @property {string} claudeSkills the skills folder Claude Code reads
  */
 
@@ -32,5 +33,6 @@ export const agentPaths = (homeDirectory) => ({
   openCodeInstructions: { agent: "OpenCode", path: join(homeDirectory, ".config", "opencode", "AGENTS.md") },
   codexConfig: join(homeDirectory, ".codex", "config.toml"),
   sharedSkills: join(homeDirectory, ".agents", "skills"),
+  skillLockFile: join(homeDirectory, ".agents", ".skill-lock.json"),
   claudeSkills: join(homeDirectory, ".claude", "skills"),
 });

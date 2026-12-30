@@ -108,8 +108,8 @@ requests. The task flow keeps its own file in `task-flow/`; see [The task flow](
 them into the instruction file.
 
 **instruction file** — `generated/AGENTS.md` in the skills repo: the common rules joined with one file of workflow rules.
-`claude-rules setup` builds it, and every agent's own place for global instructions leads to it. Git ignores it. A rule
-changed in `rules/` reaches the agents when `setup` runs again.
+`claude-rules setup` builds it, and Claude Code's own file for global instructions leads to it. On a Mac, Codex's and
+OpenCode's do too. Git ignores it. A rule changed in `rules/` reaches the agents when `setup` runs again.
 
 **stack rules** — Files in `rules/` next to the common rules, one per technology: `react.md`,
 `typescript.md`, `microfrontend.md`. They only matter for apps that use that technology, so each app loads only the
@@ -192,8 +192,8 @@ Codex and OpenCode the rules and the skills. On every computer, it asks whether 
 
 **`add-app`** — The command you run once per app, with the task flow on. What it does: [user guide](../task-flow/docs/user-guide.md#add-app-once-per-app).
 
-**`doctor`** — The command that checks Node, git and the `claude-rules` command, and, with the task flow on,
-what `setup` and `add-app` did. It changes nothing. What it checks:
+**`doctor`** — The command that checks Node, git and the `claude-rules` command. It also checks what `setup` did on a
+Mac, and, with the task flow on, what `setup` and `add-app` did for it. It changes nothing. What it checks:
 [user guide](../task-flow/docs/user-guide.md#doctor-check-everything).
 
 **menu** — What you get when you type `claude-rules` with no command: a list of the commands, picked with the arrow

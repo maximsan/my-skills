@@ -48,6 +48,16 @@ const oldRuleLines = () =>
  */
 const claudeInstructions = () => join(sandbox.home, ".claude", "CLAUDE.md");
 
+/** Puts the two package skills the task flow loads in place, so setup has nothing to install. */
+const putPackageSkills = () => {
+  for (const name of ["tdd", "writing-for-agents"]) {
+    const folder = join(sandbox.home, ".agents", "skills", name);
+
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "SKILL.md"), name);
+  }
+};
+
 /**
  * The joined instruction file's text.
  * @returns {string} the text
@@ -79,7 +89,7 @@ test("a fresh computer: every step done, and the global git config untouched", a
     readFileSync(claudeInstructions(), "utf8"),
     process.platform === "win32" ? `${toImportLine(sandbox.layout.instructionsFile)}\n` : joinedRules(),
   );
-  assert.ok(!existsSync(sandbox.layout.sharedRulesFile), "the rules reach Claude one way only");
+  assert.ok(!existsSync(sandbox.layout.projectsClaudeFile), "the rules reach Claude one way only");
   assert.ok(linksTo(join(sandbox.layout.skillsLink, "debug"), join(sandbox.layout.skillsSource, "debug")));
   assert.ok(linksTo(
     join(sandbox.layout.skillsLink, "task-plan"),
@@ -129,7 +139,7 @@ test("setup offers to add an app only while one is left to add", async () => {
 test("the lines an older setup wrote go, your own text stays, and the task flow counts as on until then", async () => {
   const oldFile = `${oldRuleLines()}\nMy own rules.\n`;
 
-  writeFileSync(sandbox.layout.sharedRulesFile, oldFile);
+  writeFileSync(sandbox.layout.projectsClaudeFile, oldFile);
 
   const doctorRun = makeContext(sandbox);
 
@@ -140,15 +150,39 @@ test("the lines an older setup wrote go, your own text stays, and the task flow 
   const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, GO_AHEAD] });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
-  assert.equal(readFileSync(sandbox.layout.sharedRulesFile, "utf8"), "My own rules.\n");
-  assert.equal(readFileSync(`${sandbox.layout.sharedRulesFile}.bak`, "utf8"), oldFile);
+  assert.equal(readFileSync(sandbox.layout.projectsClaudeFile, "utf8"), "My own rules.\n");
+  assert.equal(readFileSync(`${sandbox.layout.projectsClaudeFile}.bak`, "utf8"), oldFile);
+});
+
+test("the line version 1.1.0 wrote for the task flow's rules goes too", async () => {
+  const oldRules = join(sandbox.repoRoot, "rules", "workflows", "task-flow.md");
+
+  writeFileSync(sandbox.layout.projectsClaudeFile, `${toImportLine(oldRules)}\nMy own rules.\n`);
+  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, GO_AHEAD] }).context);
+
+  assert.equal(readFileSync(sandbox.layout.projectsClaudeFile, "utf8"), "My own rules.\n");
+});
+
+test("on Windows, rule lines put in your own CLAUDE.md by hand make way for the one import line", async () => {
+  mkdirSync(dirname(claudeInstructions()), { recursive: true });
+  writeFileSync(claudeInstructions(), `${oldRuleLines()}\nMy own rules.\n`);
+
+  putPackageSkills();
+
+  const answers = [TURN_ON, RIGHT_FOLDER, GO_AHEAD];
+
+  await runCommand(setup, makeContext(sandbox, { answers, platform: "win32" }).context);
+  assert.equal(
+    readFileSync(claudeInstructions(), "utf8"),
+    `${toImportLine(sandbox.layout.instructionsFile)}\nMy own rules.\n`,
+  );
 });
 
 test("answering no leaves the lines an older setup wrote, since nothing else loads those rules", async () => {
-  writeFileSync(sandbox.layout.sharedRulesFile, `${oldRuleLines()}\n`);
+  writeFileSync(sandbox.layout.projectsClaudeFile, `${oldRuleLines()}\n`);
   await runCommand(setup, makeContext(sandbox, { answers: [{ "Turn on the task flow?": false }] }).context);
 
-  assert.equal(readFileSync(sandbox.layout.sharedRulesFile, "utf8"), `${oldRuleLines()}\n`);
+  assert.equal(readFileSync(sandbox.layout.projectsClaudeFile, "utf8"), `${oldRuleLines()}\n`);
 });
 
 test("only Claude Code gets the rules, and only the two package skills the task flow loads are installed", async () => {
@@ -167,8 +201,7 @@ test("on Windows, your own CLAUDE.md gets one import line, keeps its text, and i
     runCommand(setup, makeContext(sandbox, { answers, platform: "win32" }).context);
 
   // npx is a .cmd file on Windows, so only Windows itself can start it in this mode.
-  mkdirSync(join(sandbox.home, ".agents", "skills", "tdd"), { recursive: true });
-  mkdirSync(join(sandbox.home, ".agents", "skills", "writing-for-agents"));
+  putPackageSkills();
 
   assert.equal(await run([TURN_ON, RIGHT_FOLDER, GO_AHEAD]), EXIT_CODES.OK);
   assert.equal(
@@ -177,6 +210,8 @@ test("on Windows, your own CLAUDE.md gets one import line, keeps its text, and i
   );
   assert.equal(readFileSync(`${claudeInstructions()}.bak`, "utf8"), "My own rules.\n");
   assert.equal(await run([TURN_ON]), EXIT_CODES.OK, "and a second run has nothing to do");
+  assert.deepEqual(readdirSync(sandbox.home).sort(), [".agents", ".claude"], "nothing for Codex or OpenCode");
+  assert.deepEqual(standInCalls(sandbox), [], "gh's sign-in isn't checked");
 });
 
 test("a rule file missing from this repo is blocked, and the message names it", async () => {
@@ -248,7 +283,7 @@ test("--dry-run shows the plan and writes nothing", async () => {
   assert.match(ui.text(), /^ {2}1 {2}Joined rules in .* — join rules\/common\.md and task-flow\/rules\/task-flow\.md/m);
   assert.match(
     ui.text(),
-    /^ {2}3 {2}Skill links in projects\/\.claude\/skills\/ — link \d+ skills$/m,
+    /^ {2}3 {2}Skill links in projects\/\.claude\/skills\/ — link create, debug, .*task-plan/m,
     "the plan says what it will do, once",
   );
   assert.match(ui.text(), /Dry run: nothing was changed\./);

@@ -278,6 +278,16 @@ describe("running programs", () => {
     assert.ok(result.durationMs < 2000, `took ${result.durationMs}ms`);
   });
 
+  test("a timeout ends the wait even while a program the child started keeps its output open", async () => {
+    const child = "setTimeout(() => {}, 4000)";
+    const parent = `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(child)}], `
+      + "{ stdio: \"inherit\" }); setTimeout(() => {}, 4000)";
+    const result = await runProcess(process.execPath, ["-e", parent], { cwd: tmpdir(), timeoutMs: 1000 });
+
+    assert.equal(result.timedOut, true);
+    assert.ok(result.durationMs < 3000, `it waited ${result.durationMs} ms`);
+  });
+
   test("a program that isn't installed is reported, not thrown", async () => {
     const result = await runProcess("claude-rules-no-such-program", [], { cwd: tmpdir(), timeoutMs: 1000 });
 

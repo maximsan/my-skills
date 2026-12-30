@@ -165,8 +165,9 @@ export const refuseRepoSubfolder = async ({ files, git }, directory) => {
  * @param {import("../lib/apps.mjs").AppFacts} app what was read from the app's folder
  * @returns {Finding[]} the lines about the app's location
  */
-const describeLocation = ({ layout: coreLayout, files, platform, homeDirectory }, app) => {
-  const layout = taskFlowLayout(coreLayout);
+const describeLocation = (context, app) => {
+  const { platform, homeDirectory } = context;
+  const layout = taskFlowLayout(context.layout);
 
   /** @type {Finding[]} */
   const findings = [{ tone: "ok", text: `App: ${homePath(app.directory, homeDirectory)}` }];
@@ -180,7 +181,7 @@ const describeLocation = ({ layout: coreLayout, files, platform, homeDirectory }
     });
   }
 
-  if (!isComputerSetUp(layout, files, platform)) {
+  if (!isComputerSetUp(context)) {
     findings.push({
       tone: "warn",
       text: `This computer isn't set up yet, so the shared rules and skills won't load. Run ${COMMAND_NAME} setup too.`,
@@ -220,9 +221,10 @@ const describeRepository = (repository) => [
 /**
  * The project's own Claude files, which are left as they are, and whether our notes file is already there.
  * @param {import("../lib/apps.mjs").AppFacts} app what was read from the app's folder
+ * @param {NodeJS.Platform} platform the operating system, which decides whether Claude reads AGENTS.md
  * @returns {Finding[]} the lines about the app's Claude files
  */
-const describeProjectFiles = (app) => {
+const describeProjectFiles = (app, platform) => {
   /** @type {Finding[]} */
   const findings = [
     app.projectInstructionFiles.length > 0
@@ -236,7 +238,12 @@ const describeProjectFiles = (app) => {
   ];
 
   if (app.hasAgentsFile) {
-    findings.push({ tone: "warn", text: "Found AGENTS.md — Claude won't read it with this setup. Left as is." });
+    // setup makes Claude Code read AGENTS.md beside CLAUDE.md on a Mac only.
+    findings.push(
+      platform === "darwin"
+        ? { tone: "ok", text: "Found AGENTS.md — Claude reads it beside your notes. Left as is." }
+        : { tone: "warn", text: "Found AGENTS.md — Claude won't read it with this setup. Left as is." },
+    );
   }
 
   if (app.notesText !== null && !isOurNotes(app.notesText)) {
@@ -284,7 +291,7 @@ export const describeApp = (context, app, repository, stacks) => {
   return [
     ...describeLocation(context, app),
     ...describeRepository(repository),
-    ...describeProjectFiles(app),
+    ...describeProjectFiles(app, context.platform),
     ...(added ? [describeAddedStacks(added)] : describeStacks(stacks)),
   ];
 };

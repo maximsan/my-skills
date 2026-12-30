@@ -24,6 +24,7 @@
  * @property {string} title shown in the plan, the progress line and the recap
  * @property {() => CheckResult | Promise<CheckResult>} check looks only: every write throws while it runs
  * @property {() => string | void | Promise<string | void>} [apply] makes the change; may return a detail for the recap
+ * @property {boolean} [canFailAlone] no later step needs this one, so the run carries on when it fails
  */
 
 /**

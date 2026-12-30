@@ -1,9 +1,11 @@
 // @ts-check
-// The bug-fix reminder's entry in your personal Claude Code settings, ~/.claude/settings.json. `setup` adds it and
-// `doctor` checks it, with the same functions. All functions here are pure.
+// What `setup` changes in your personal Claude Code settings, ~/.claude/settings.json. All functions here are pure.
+// - On a Mac, the settings that carry the rules: reading AGENTS.md beside CLAUDE.md, and frontend-design loading on its
+//   own.
+// - With the task flow on, the bug-fix reminder's hook entry, which `doctor` checks with the same functions.
 //
-// The file is yours: Claude Code and you both write to it. So only our one entry is ever added or updated, everything
-// else stays as it is, and a file that isn't valid JSON is left alone.
+// The file is yours: Claude Code and you both write to it. So only those entries are ever changed, everything else
+// stays as it is, and a file that isn't valid JSON is left alone.
 
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -90,11 +92,11 @@ const isGroupList = (value) =>
   && value.every((group) => isObject(group) && Array.isArray(group.hooks) && group.hooks.every(isObject));
 
 /**
- * The parsed settings, or why they can't be changed safely.
+ * The settings file as a JSON object, or why it can't be read as one.
  * @param {string} text the settings file's text
- * @returns {{ settings: Settings } | { reason: string }} the settings, or the reason
+ * @returns {{ settings: Record<string, unknown> } | { reason: string }} the settings, or the reason
  */
-const parseSettings = (text) => {
+const parseObject = (text) => {
   /** @type {unknown} */
   let parsed;
 
@@ -104,9 +106,35 @@ const parseSettings = (text) => {
     return { reason: "it isn't valid JSON" };
   }
 
-  if (!isObject(parsed)) {
-    return { reason: "it isn't a JSON object" };
+  return isObject(parsed) ? { settings: parsed } : { reason: "it isn't a JSON object" };
+};
+
+/**
+ * Settings as the file's new text, with the old text's line endings and byte-order mark.
+ * @param {Record<string, unknown>} settings the settings to write
+ * @param {string | null} oldText the file's text before, or null when there was no file
+ * @returns {string} the new text
+ */
+const toSettingsText = (settings, oldText) => {
+  const json = `${JSON.stringify(settings, null, INDENT)}\n`;
+  const withLineEndings = oldText?.includes("\r\n") ? json.replace(LINE_FEED, "\r\n") : json;
+
+  return oldText?.startsWith(BOM) ? `${BOM}${withLineEndings}` : withLineEndings;
+};
+
+/**
+ * The settings with their hooks checked, or why the hooks can't be changed safely.
+ * @param {string} text the settings file's text
+ * @returns {{ settings: Settings } | { reason: string }} the settings, or the reason
+ */
+const parseSettings = (text) => {
+  const result = parseObject(text);
+
+  if ("reason" in result) {
+    return result;
   }
+
+  const { settings: parsed } = result;
 
   if (parsed.hooks !== undefined && !isObject(parsed.hooks)) {
     return { reason: "its \"hooks\" isn't an object" };
@@ -224,10 +252,7 @@ export const withReminderHook = (text, scriptPath) => {
     settings.hooks[HOOK_EVENT].push({ hooks: [reminderHook(scriptPath)] });
   }
 
-  const json = `${JSON.stringify(settings, null, INDENT)}\n`;
-  const withLineEndings = text?.includes("\r\n") ? json.replace(LINE_FEED, "\r\n") : json;
-
-  return text?.startsWith(BOM) ? `${BOM}${withLineEndings}` : withLineEndings;
+  return toSettingsText(settings, text);
 };
 
 /** Where the reminder answers, as setup's plan and doctor's results say it. */
@@ -256,4 +281,102 @@ export const describeReminder = (state, shownPath) => {
     default:
       return { status: "todo", reason: `add the reminder, which ${SCOPE}` };
   }
+};
+
+/** The settings key of Claude Code's built-in plugin that reads AGENTS.md. */
+const AGENTS_FILE_PLUGIN = "cc-plugin-agents-md@builtin";
+
+/** The value that makes Claude Code read a project's AGENTS.md beside its CLAUDE.md. */
+const READ_BOTH_FILES = "claude-md-and-agents-md";
+
+/** The skill whose typed-only setting `setup` removes, so Claude Code loads it on its own. */
+const SELF_LOADING_SKILL = "frontend-design";
+
+/**
+ * The settings that carry the rules, once checked to have the shape they are changed in.
+ * @typedef {{ pluginConfigs?: Record<string, { options?: Record<string, unknown> }>,
+ *   skillOverrides?: Record<string, unknown> } & Record<string, unknown>} RulesSettings
+ */
+
+/**
+ * The settings with the parts `setup` changes for the rules checked, or why they can't be changed safely.
+ * @param {string} text the settings file's text
+ * @returns {{ settings: RulesSettings } | { reason: string }} the settings, or the reason
+ */
+const parseRulesSettings = (text) => {
+  const result = parseObject(text);
+
+  if ("reason" in result) {
+    return result;
+  }
+
+  const { pluginConfigs, skillOverrides } = result.settings;
+  const plugin = isObject(pluginConfigs) ? pluginConfigs[AGENTS_FILE_PLUGIN] : undefined;
+  const options = isObject(plugin) ? plugin.options : undefined;
+  const shapes = [
+    { name: "pluginConfigs", value: pluginConfigs },
+    { name: `pluginConfigs.${AGENTS_FILE_PLUGIN}`, value: plugin },
+    { name: `pluginConfigs.${AGENTS_FILE_PLUGIN}.options`, value: options },
+    { name: "skillOverrides", value: skillOverrides },
+  ];
+  const wrong = shapes.find(({ value }) => value !== undefined && !isObject(value));
+
+  return wrong
+    ? { reason: `its "${wrong.name}" isn't an object` }
+    : { settings: /** @type {RulesSettings} */ (result.settings) };
+};
+
+/**
+ * Whether the settings carry the rules, as a check result for setup's plan.
+ * @param {string | null} text the settings file's text, or null when there is no file
+ * @param {string} shownPath the settings file, as messages show it
+ * @returns {import("../lib/contract.mjs").CheckResult} done, todo with what will change, or blocked
+ */
+export const checkRulesSettings = (text, shownPath) => {
+  const parsed = parseRulesSettings(text ?? "{}");
+
+  if ("reason" in parsed) {
+    return {
+      status: "blocked",
+      reason: `${parsed.reason}, so it was left as it is`,
+      fix: `Fix ${shownPath}, then run this again.`,
+    };
+  }
+
+  const { pluginConfigs, skillOverrides } = parsed.settings;
+  const readsBoth = pluginConfigs?.[AGENTS_FILE_PLUGIN]?.options?.instructionFiles === READ_BOTH_FILES;
+  const work = [
+    ...(readsBoth ? [] : ["read a project's AGENTS.md beside its CLAUDE.md"]),
+    ...(skillOverrides && SELF_LOADING_SKILL in skillOverrides
+      ? [`let ${SELF_LOADING_SKILL} load on its own, by removing its line from skillOverrides`]
+      : []),
+  ];
+
+  return work.length > 0
+    ? { status: "todo", reason: work.join("; ") }
+    : { status: "done", reason: `AGENTS.md is read beside CLAUDE.md, and ${SELF_LOADING_SKILL} loads on its own` };
+};
+
+/**
+ * The settings text with the settings that carry the rules in place. Call it only when checkRulesSettings isn't
+ * blocked.
+ * @param {string | null} text the settings file's text, or null when there is no file
+ * @returns {string} the new text; every other setting is kept
+ */
+export const withRulesSettings = (text) => {
+  const parsed = parseRulesSettings(text ?? "{}");
+
+  if ("reason" in parsed) {
+    throw new Error(`Can't change the settings: ${parsed.reason}.`);
+  }
+
+  const { settings } = parsed;
+
+  settings.pluginConfigs ??= {};
+  settings.pluginConfigs[AGENTS_FILE_PLUGIN] ??= {};
+  settings.pluginConfigs[AGENTS_FILE_PLUGIN].options ??= {};
+  settings.pluginConfigs[AGENTS_FILE_PLUGIN].options.instructionFiles = READ_BOTH_FILES;
+  delete settings.skillOverrides?.[SELF_LOADING_SKILL];
+
+  return toSettingsText(settings, text);
 };

@@ -1,9 +1,9 @@
 # Using `claude-rules`
 
-`claude-rules` sets up the shared Claude rules and skills from this repo for the [task flow](../../docs/GLOSSARY.md#the-task-flow),
-and starts your tasks:
-- **once per computer** (`setup`): asks whether to turn on the task flow. If you do, it makes the shared rules and the
-  skills available in the projects folder
+`claude-rules` sets up the shared rules and skills from this repo, and starts your tasks in the
+[task flow](../../docs/GLOSSARY.md#the-task-flow):
+- **once per computer** (`setup`): on a Mac, gives Claude Code, Codex and OpenCode the rules and skills. On every
+  computer, asks whether to turn on the task flow, and sets it up if you do
 - **once per app** (`add-app`): creates your notes file for that app, links the skills into it, and keeps both out of
   the app's git
 - **once per ticket** (`new-task`): creates the ticket's folder and its `task.md`
@@ -47,10 +47,10 @@ Status: the task flow is off. claude-rules setup asks whether to turn it on.
 
 What next?
   Up/Down move  Enter choose  Esc stop
-> Set up this computer     Do this first, once. Asks whether to turn on the task flow. If you do,
-                           it links the rules and skills into your projects folder, and adds the
-                           bug-fix reminder to your Claude settings. Doesn't touch any repo or your
-                           git settings.
+> Set up this computer     Do this first, and again after a rule changes. On a Mac, gives Claude
+                           Code, Codex and OpenCode the rules and skills. Asks whether to turn on
+                           the task flow, which adds its own rules, skills and bug-fix reminder.
+                           Doesn't touch any repo or your git settings.
   Check everything works
   Add an app
   Start a task
@@ -83,16 +83,31 @@ Each menu entry runs a command you could type yourself:
 claude-rules setup
 ```
 
-**What it does:** first it asks **"Turn on the task flow?"**, on every run. The question has no default: type `y` or
-`n`. If you answer no, nothing is linked or written. `setup` never removes anything, so a task flow turned on earlier
-stays as it is. If you answer yes, it:
+First it asks **"Turn on the task flow?"**, on every run. The question has no default: type `y` or `n`. Run `setup`
+again after a rule changes: the rules the agents read are a joined copy, and `setup` builds it again.
 
-1. Adds two lines to `projects/CLAUDE.md`, creating the file if needed. The lines make Claude read the shared rules
-   in every app below it:
+**On a Mac, whatever you answer,** it:
+
+1. Joins `rules/common.md` with one workflow file into `generated/AGENTS.md` in this repo. The workflow file is
+   `rules/workflows/github-flow.md`, or `task-flow/rules/task-flow.md` with the task flow on.
+2. Links that file as `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.config/opencode/AGENTS.md`. Claude Code,
+   Codex and OpenCode then follow the same rules.
+3. Changes two of Claude Code's settings, in `~/.claude/settings.json`. Claude Code reads a project's `AGENTS.md` beside
+   its `CLAUDE.md`, and loads the `frontend-design` skill on its own.
+4. Links each skill in `skills/` into `~/.agents/skills/`, which Codex and OpenCode read, and into `~/.claude/skills/`.
+   With the task flow on, its skills are linked there too.
+5. Turns off the `~/.agents/skills/` copy of `skill-creator` in `~/.codex/config.toml`, because Codex has its own.
+6. Installs the missing package skills, which are skills from other people's repos, with `npx skills add`. The list is in
+   [`package-skills.mjs`](../../cli/machine-setup/package-skills.mjs). A skill you already have is never updated.
+
+**With the task flow on, on any computer,** it:
+
+1. Joins the common rules and the task flow's rules into `generated/AGENTS.md`, and makes `~/.claude/CLAUDE.md` lead to
+   it. On Mac and Linux that's a link. On Windows it's one line at the top of the file, because a file link there needs
+   administrator rights or Developer Mode:
 
    ```
-   @C:/Users/me/projects/<this repo>/rules/common.md
-   @C:/Users/me/projects/<this repo>/task-flow/rules/task-flow.md
+   @C:/Users/me/projects/<this repo>/generated/AGENTS.md
    ```
 
 2. Links each skill into `projects/.claude/skills`, one link per skill, for Claude started in the projects folder.
@@ -105,8 +120,21 @@ stays as it is. If you answer yes, it:
    "broken", "regression", "crash", "crashes", "doesn't work", "does not work" and "not working". It works when
    Claude starts in the projects folder or in an app, but not in this repo. You don't see the reminder in the chat;
    Claude does.
+4. Installs two package skills that the skills here load, `tdd` and `writing-for-agents`, if you don't have them.
 
-**What it may change:** only those three things. No repo, and none of your git settings.
+**If you answer no:**
+- **On Windows or Linux,** nothing changes. A task flow turned on earlier stays on.
+- **On a Mac,** the GitHub workflow's rules take the place of the task flow's. `setup` never removes a skill link or the
+  bug-fix reminder, so those from an earlier yes stay.
+
+**What stops it, before any question:**
+- git is missing, or, on a Mac, older than 2.54;
+- on a Mac, `gh`, GitHub's command-line tool, is missing or signed out;
+- this copy of the repo is a git worktree. Every agent would lose its rules when the worktree is deleted. `--dry-run`
+  still works there.
+
+**What it may change:** only the files above, which it lists before the first question. No repo, and none of your git
+settings.
 
 **What it asks:**
 - **"Turn on the task flow?"**, every time. The other questions come only after a yes.
@@ -119,23 +147,29 @@ stays as it is. If you answer yes, it:
   offers the next one.
 
 **What it's careful about:**
-- If `projects/CLAUDE.md` already has your own text, the lines are added and your text is kept. A copy of
-  the old file is saved first, as `projects/CLAUDE.md.bak`.
+- A file it replaces or changes is copied first, beside itself, such as `~/.claude/CLAUDE.md.bak`. A replaced link isn't
+  copied: the plan says where it led, and what it led to stays.
+- A real folder in `~/.agents/skills/` or `~/.claude/skills/` with the name of one of this repo's skills is left alone.
+  The plan names it, and says what to compare it with. The other steps still run.
+- A failed skill install doesn't stop the other steps. Its `Fix:` line gives the command to run yourself.
+- An older `setup` loaded the rules with two `@` lines in `projects/CLAUDE.md`. `setup` takes those two lines out, so the
+  rules don't load twice, and keeps the rest of that file.
 - If `projects/.claude/skills` is a real folder with files in it, `setup` never deletes it, because it may hold your
   own skills. It adds its links beside them, and leaves alone any of yours with the same name as one of ours.
 - If `projects/.claude/skills` is one link to this repo's skills folder, as `setup` made it before the skills lived in
   two folders, `setup` replaces that link with one link per skill. Removing a link deletes nothing it points at.
 
-In `settings.json`, only the reminder's own entry is added, or updated if this repo moved. Your other settings and
-hooks stay, and so do any fields you add to the reminder's own entry. A copy of the old file is saved first, as
-`settings.json.bak`. If the file isn't valid JSON in the shape Claude Code uses, `setup` leaves it exactly as it is
-and tells you.
+In `settings.json`, only the entries above are added or updated. Your other settings and hooks stay, and so do any
+fields you add to the reminder's own entry. If the file isn't valid JSON in the shape Claude Code uses, `setup` leaves
+it exactly as it is and tells you. The same goes for Codex's `config.toml`: `setup` only ever adds lines at its end, and
+leaves a file it can't read safely.
 
-**A normal run, shortened:**
+**A normal run on Linux with the task flow on, shortened:**
 
 ```
 Set up this computer
-  May change: projects/CLAUDE.md, projects/.claude/skills, ~/.claude/settings.json. Nothing else.
+  May change: ~/projects/<this repo>/generated/AGENTS.md, ~/.claude/CLAUDE.md, ~/.agents/skills,
+  ~/.claude/skills, projects/CLAUDE.md, projects/.claude/skills, ~/.claude/settings.json. Nothing else.
 
 Looking around
   ✔ Node 26.13.1 and git 2.44.0 found
@@ -146,18 +180,23 @@ Turn on the task flow? [y/n] y
 Your apps live in ~/projects? [Y/n]
 
 Plan
-  1  Shared rules lines in projects/CLAUDE.md — create it, with the lines
-  2  Skill links in projects/.claude/skills/ — link 17 skills
-  3  Bug-fix reminder in ~/.claude/settings.json — add the reminder, which runs on each message, in the projects
+  1  Joined rules in ~/projects/<this repo>/generated/AGENTS.md — join rules/common.md and
+     task-flow/rules/task-flow.md into it
+  2  Claude Code's rules in ~/.claude/CLAUDE.md — link it to ~/projects/<this repo>/generated/AGENTS.md
+  3  Skill links in projects/.claude/skills/ — link 18 skills
+  4  Bug-fix reminder in ~/.claude/settings.json — add the reminder, which runs on each message, in the projects
      folder and your apps
+  5  Skills from mattpocock/skills for Claude Code, Codex, OpenCode — install tdd, writing-for-agents
 
 Go ahead? [Y/n]
 
-  ✔ Shared rules lines in projects/CLAUDE.md — created
-  ✔ Skill links in projects/.claude/skills/ — linked (17 skills)
+  ✔ Joined rules in ~/projects/<this repo>/generated/AGENTS.md
+  ✔ Claude Code's rules in ~/.claude/CLAUDE.md — linked
+  ✔ Skill links in projects/.claude/skills/ — linked (18 skills)
   ✔ Bug-fix reminder in ~/.claude/settings.json — created
+  ✔ Skills from mattpocock/skills for Claude Code, Codex, OpenCode — 4.0s
 
-All 3 done.
+All 5 done.
 
 Next: add your first app: claude-rules add-app
 
@@ -244,7 +283,7 @@ You don't write them yourself. On its first task in the app, Claude:
 | has a skill link to an old copy of this repo, or to a skill that's gone | stops, and gives the command that removes each such link |
 | has `.claude` as a file or a link | stops, and asks you to make it a plain folder |
 | has your skill links committed | stops, and gives the command that takes only those links out of the repo and leaves them on disk |
-| has `AGENTS.md` | tells you Claude won't read it with this setup, and leaves it alone |
+| has `AGENTS.md` | tells you whether Claude reads it with this setup, and leaves it alone |
 | isn't a git repo | does everything except the git steps, which it marks "skipped" |
 | is a sub-folder of a repo | stops, and tells you the repo's top folder to use instead |
 
@@ -298,8 +337,8 @@ Results
   ✔ Node 26 or newer — v26.13.1
   ✔ git — 2.44.0
   ✔ The claude-rules command — runs this copy
-  ✔ Shared rules in projects/CLAUDE.md — the lines are there, and every @ line points at a real file
-  ✔ Skill links in projects/.claude/skills/ — 17 skills linked
+  ✔ Shared rules in ~/.claude/CLAUDE.md — the common rules and the task flow's rules are there
+  ✔ Skill links in projects/.claude/skills/ — 18 skills linked
   ✔ Bug-fix reminder in ~/.claude/settings.json — the reminder runs on each message, in the projects folder and your
     apps; a test message got the reminder
   ✔ App web-shop — kept out of git: CLAUDE.local.md, docs/ai/, the skill links in .claude/skills/ (rule in
@@ -326,7 +365,7 @@ Every command goes through the same six stages, in the same order:
    that can't be done safely says `can't do`, with a `Fix:` line.
 5. **"Go ahead?"** Only now does anything change. Each step shows a progress line with a turning symbol and the
    time so far. When the step ends, that line is replaced by how it went, e.g.
-   `✔ Shared rules lines in projects/CLAUDE.md — created`. A step that took a second or more also shows its time.
+   `✔ Claude Code's rules in ~/.claude/CLAUDE.md — linked`. A step that took a second or more also shows its time.
    Set `NO_COLOR=1` to turn the colours off.
 6. **The recap:** any step that still needs you, listed again with its `Fix:` line. Then a count like `All 2 done`
    or `1 done, 1 failed`, and one `Next:` line with the most useful next step.

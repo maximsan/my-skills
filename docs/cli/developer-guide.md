@@ -98,11 +98,14 @@ broken.
 | `main.mjs` | Checks the Node version before anything else loads, then loads `run.mjs` |
 | `run.mjs` | The menu loop, the follow-up offer (setup → add-app), and the safety net for errors and Ctrl+C |
 | `commands/index.mjs` | The parts, and the one ordered list of commands built from them. The menu, the command-line reader and `--help` all read it |
-| `machine-setup/setup.mjs` | Once per computer: asks whether to turn on the task flow, then runs the task flow's setup steps if you said yes |
+| `machine-setup/setup.mjs` | Once per computer: checks the tools, asks whether to turn on the task flow, then lists the steps for a Mac or for another system |
+| `machine-setup/skill-steps.mjs` | setup's steps for skills: link this repo's into the home folder, and install the missing package skills |
+| `machine-setup/package-skills.mjs` | The list of package skills, each with its source repo and its agents |
+| `machine-setup/codex-step.mjs`, `machine-setup/codex-settings.mjs` | setup's step for Codex's settings, and the pure functions that read them and add its one entry |
 | `machine-setup/doctor.mjs` | Checks Node, git and the `claude-rules` command, then the task flow's checks while it's on. Changes nothing |
-| `machine-setup/claude-settings.mjs` | Reads and writes a hook's entry in your Claude settings |
+| `machine-setup/claude-settings.mjs` | Reads and changes setup's own entries in your Claude settings: the ones that carry the rules on a Mac, and the bug-fix reminder's hook |
 | `machine-setup/part.mjs`, `task-flow/cli/part.mjs` | Each part's commands, and the task flow's status line for the menu |
-| `task-flow/cli/commands/setup-steps.mjs` | The task flow's setup: the shared rules lines, the skill links in the projects folder, and the bug-fix reminder in your Claude settings |
+| `task-flow/cli/commands/setup-steps.mjs` | The task flow's setup: the skill links in the projects folder, the bug-fix reminder in your Claude settings, and taking out the rule lines an older setup wrote |
 | `task-flow/cli/commands/doctor-steps.mjs` | The task flow's checks for doctor. They reuse setup's descriptions and add-app's step checks. Its check for one app is in `doctor-app-check.mjs` |
 | `task-flow/cli/hooks/bug-fix-reminder.mjs` | The hook Claude Code runs on each message. Its logic is in `task-flow/cli/lib/bug-fix-reminder.mjs`; the settings entry `setup` writes is built by `machine-setup/claude-settings.mjs` |
 | `task-flow/cli/commands/add-app.mjs` | Once per app. Its questions are in `add-app-questions.mjs`, its steps in `add-app-steps.mjs` |
@@ -111,7 +114,9 @@ broken.
 | `lib/runner.mjs` | The runner that takes every command through the six stages |
 | `lib/recap.mjs` | How the runner words its results: the plan labels, the recap and report rows, and the closing lines |
 | `lib/layout.mjs` | Where this repo's own files live, worked out from its location |
-| `lib/tools.mjs` | Whether Node and git are there, and which copy the `claude-rules` command runs |
+| `lib/agent-paths.mjs` | Where each agent reads its instructions, skills and settings in the home folder. Another system adds its paths here |
+| `lib/instructions.mjs` | The one instruction file: joining it from the rules, and pointing each agent at it. `setup` and `doctor` share its checks |
+| `lib/tools.mjs` | Whether Node, git and `gh` are ready, whether this copy is a git worktree, and which copy the `claude-rules` command runs |
 | `task-flow/cli/lib/layout.mjs` | Where the task flow's files live, worked out from the core's layout; how paths are shown |
 | `task-flow/cli/lib/projects-folder.mjs` | The once-per-computer state of the projects folder, read and described the same way for `setup` and `doctor`; whether the task flow is on, and the menu's status line |
 | `task-flow/cli/lib/app-paths.mjs` | The one list of what `add-app` creates in an app. Its ignore lines, its summary and doctor's checks come from it |
@@ -187,7 +192,8 @@ joining them into one `reason`.
 
 **Expected problems are results, not crashes:**
 - In `check()`, return `blocked` with a `fix`.
-- In `apply()`, throw `StepFailure(reason, fix)`.
+- In `apply()`, throw `StepFailure(reason, fix)`. The steps after it are then "not run", because they may need it. A step
+  no later one needs, such as a skill install, sets `canFailAlone`, and the run carries on.
 - A `StepFailure` from `lookAround()` or `askQuestions()`, such as git refusing to read a repo, ends the run before
   anything changes.
 - Anything else that's thrown is treated as a bug. It's shown as "Something unexpected went wrong", with the details
@@ -224,7 +230,7 @@ change nothing, and a stopped run carry on where it left off.
    - For an app step, add it to `appSafetySteps`, which doctor runs for every app. Then read its result in
      `collectAppResults`, in [doctor-app-check.mjs](../../task-flow/cli/commands/doctor-app-check.mjs).
    - For a task flow step on the computer, describe its state in
-     [projects-folder.mjs](../../task-flow/cli/lib/projects-folder.mjs), the way `describeSharedRules` does, and call
+     [projects-folder.mjs](../../task-flow/cli/lib/projects-folder.mjs), the way `checkSharedRules` does, and call
      that from `setup-steps.mjs` and `doctor-steps.mjs`.
 5. Add a test in the command's test file, with an expected plan and recap. Copy the first test in
    `task-flow/cli/test/add-app.test.mjs`.
@@ -269,6 +275,9 @@ that can happen, or one way a file could be damaged. Please don't remove one as 
 | Output from a program is capped at 1 MB | `lib/exec.mjs` | A runaway program filling the memory |
 | Writes go through a temporary file and a rename | `lib/files.mjs` | A half-written file after Ctrl+C or a crash |
 | The temporary file is deleted if a write fails | `lib/files.mjs` | A stray `.claude-rules-tmp` file showing up in `git status` |
+| A rewritten file keeps its permissions | `lib/files.mjs` | A settings file only you could read becoming readable by everyone on the computer |
+| A file link is made beside the old file, then renamed over it | `lib/files.mjs` | An agent left with no instructions if the run is killed in between |
+| setup stops in a git worktree, except with `--dry-run` | `lib/tools.mjs` | Every agent losing its rules and skills when the worktree is deleted |
 | Writes are locked during `check()` | `lib/files.mjs` | A check changing something before you said "Go ahead" |
 | Backups inside an app go in `.git/claude-rules-backups/` | `commands/add-app-steps.mjs` | A copy of your notes showing up in `git status`, and being committed by `git add .` |
 | The progress timer never keeps the process alive, and is always stopped | `lib/ui.mjs` | A progress line's timer keeping a finished process running |
@@ -301,6 +310,10 @@ answer the lists that way.
     answer behind.
   - `task-flow/cli/test/answers.mjs` holds the answers that turn the task flow on, for tests that need setup run.
   - Tests of `--yes` use the real asker in `--yes` mode, so they see what `--yes` really picks.
+- **Stand-ins for `gh` and `npx`.** Small programs at the front of the sandbox's `PATH`, which record how they were
+  called. No test needs the network or a GitHub login.
+- **The Mac's steps** (`test/setup.test.mjs`) run with the operating system set to macOS, so Linux tests them too. Every
+  other in-process test runs as Linux on a Mac.
 - **Whole-program tests** (`test/cli.test.mjs`) start a sandbox copy of `main.mjs`. They check exit codes, Ctrl+C, and
   that the program always ends. They set `CLAUDE_RULES_ASSUME_TERMINAL=1` so questions can be answered through a
   pipe. That setting is for tests only. Without a terminal, use `--yes`.

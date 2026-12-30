@@ -26,7 +26,6 @@ Afterwards the projects folder looks like this. Only your apps, and `docs/` if y
 
 ```
 projects/
-  CLAUDE.md          two lines that load the shared rules for every app below
   .claude/skills/    one link per skill in this repo, for Claude started here
   investigations/    one folder per ticket, under its app: investigations/web-shop/ORD-123/
   docs/              your book of knowledge shared across the apps, if you keep one
@@ -37,7 +36,7 @@ projects/
     .claude/skills/  one link per skill                    ┘
 ```
 
-Nothing is added to any app's commits. Why, and how: [Nothing gets committed](HOW-IT-WORKS.md#nothing-gets-committed).
+The rules load from `~/.claude/CLAUDE.md`, in your home folder. Nothing is added to any app's commits. Why, and how: [Nothing gets committed](HOW-IT-WORKS.md#nothing-gets-committed).
 
 ## 2. Install the tool
 
@@ -113,14 +112,15 @@ start to finish: [the worked example](EXAMPLE.md).
 
 ## Updating
 
-With a clone, run `git pull` in this repo's folder.
+With a clone, run `git pull` in this repo's folder, then `claude-rules setup`. The rules Claude reads are a joined copy,
+and `setup` builds it again.
 
 With a copied folder, replace it whole. Copying over the old folder never deletes a file the repo removed.
 
 1. Rename this repo's folder, e.g. from `<this repo>` to `<this repo>-old`.
 2. Copy the new folder in, under the old name.
-3. Run `claude-rules doctor`.
-4. Delete `<this repo>-old` once doctor passes.
+3. Run `claude-rules setup`, which builds the joined rules in the new folder.
+4. Run `claude-rules doctor`. Delete `<this repo>-old` once doctor passes.
 
 The path stays the same, so the `claude-rules` command keeps working without reinstalling. Keep your own skills in
 `~/.claude/skills`, not in this repo's skill folders, so an update never touches them.

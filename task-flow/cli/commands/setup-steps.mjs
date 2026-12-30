@@ -1,9 +1,10 @@
 // @ts-check
 // The task flow's optional step in `setup`, asked every time: what turning it on finds, asks and does.
 //
-// It links the shared rules and the skills into the projects folder, and adds the bug-fix reminder hook to your
-// personal Claude Code settings. Nothing else: no repo is touched, and neither are your git settings. Keeping each
-// app's notes out of git happens per app, in `add-app`.
+// It links the skills into the projects folder, and adds the bug-fix reminder hook to your personal Claude Code
+// settings. The task flow's rules reach Claude Code through the joined instruction file, which machine setup builds. No
+// repo is touched, and neither are your git settings. Keeping each app's notes out of git happens per app, in
+// `add-app`.
 
 import { dirname, join } from "node:path";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
@@ -20,12 +21,10 @@ import { shortPath, taskFlowLayout } from "../lib/layout.mjs";
 import {
   countSkills,
   describeProjectsSkillLinks,
-  describeSharedRules,
-  importedRuleLines,
+  hasOldRuleLines,
   isTaskFlowOn,
   readProjectsSkillLinks,
-  readSharedRulesState,
-  withImportedRuleLines,
+  withoutOldRuleLines,
 } from "../lib/projects-folder.mjs";
 import { skillFolderPath } from "../lib/skill-links.mjs";
 
@@ -39,40 +38,34 @@ import { skillFolderPath } from "../lib/skill-links.mjs";
  */
 
 /**
- * Adds the `@` lines that load the shared rules into projects/CLAUDE.md, creating the file if needed.
+ * Takes the lines an older setup wrote out of projects/CLAUDE.md, once the joined instruction file carries the rules.
  * @param {Context} context the run's layout, files and platform
- * @returns {Step} the step that adds the lines
+ * @returns {Step[]} the step, or none when the file has no such line
  */
-const addSharedRuleLines = ({ layout: coreLayout, files, platform }) => {
+export const removeOldRuleLines = ({ layout: coreLayout, files, platform }) => {
   const layout = taskFlowLayout(coreLayout);
 
-  return {
-    title: `Shared rules lines in ${shortPath(layout, layout.sharedRulesFile)}`,
-    check: () => describeSharedRules(readSharedRulesState(layout, files, platform)),
-    apply: () => {
-      const state = readSharedRulesState(layout, files, platform);
+  if (!hasOldRuleLines(layout, files, platform)) {
+    return [];
+  }
 
-      if (state.kind === "present" || state.kind === "source-missing") {
-        return undefined;
-      }
+  return [
+    {
+      title: `Old rule lines in ${shortPath(layout, layout.sharedRulesFile)}`,
+      check: () => ({
+        status: "todo",
+        reason: "remove the @ lines setup wrote before, so the rules don't load twice, after a backup beside it",
+      }),
+      apply: () => {
+        const text = files.readText(layout.sharedRulesFile) ?? "";
+        const backupPath = files.backUp(layout.sharedRulesFile);
 
-      if (state.kind === "missing") {
-        files.writeTextAtomic(layout.sharedRulesFile, `${importedRuleLines(layout).join("\n")}\n`);
+        files.writeTextAtomic(layout.sharedRulesFile, withoutOldRuleLines(text, layout, platform));
 
-        return "created";
-      }
-
-      // projects/CLAUDE.md is outside every repo, so the backup can sit beside it.
-      const backupPath = files.backUp(layout.sharedRulesFile);
-
-      files.writeTextAtomic(
-        layout.sharedRulesFile,
-        withImportedRuleLines(state.text, state.missingLines, layout, platform),
-      );
-
-      return `lines added; the old file is at ${displayPath(backupPath)}`;
+        return `your own lines are kept; the old file is at ${displayPath(backupPath)}`;
+      },
     },
-  };
+  ];
 };
 
 /**
@@ -212,14 +205,15 @@ export const askTaskFlowQuestions = async ({ layout: coreLayout, files, ask, pla
   const layout = taskFlowLayout(coreLayout);
   const projectsFolder = homePath(layout.projectsDirectory, homeDirectory);
 
-  // Once the shared rules line is in place, the projects folder was confirmed on an earlier run.
-  const isSetUp = readSharedRulesState(layout, files, platform).kind === "present";
-  const isRightFolder = isSetUp || (await ask.confirm(`Your apps live in ${projectsFolder}?`, true));
+  // Once the task flow is on, the projects folder was confirmed on an earlier run.
+  const isConfirmed = isTaskFlowOn(layout, files, platform);
+  const isRightFolder = isConfirmed || (await ask.confirm(`Your apps live in ${projectsFolder}?`, true));
 
   if (!isRightFolder) {
     return {
       stop: {
-        reason: "The projects folder is always the folder this repo is in, so the shared rules sit above every app.",
+        reason: "The projects folder is always the folder this repo is in, so its skills and task folders sit beside "
+          + "every app.",
         fix: `Move this repo into the folder that holds your apps, as ${layout.repoFolderName}, then run setup again.`,
       },
     };
@@ -234,13 +228,12 @@ export const askTaskFlowQuestions = async ({ layout: coreLayout, files, ask, pla
 };
 
 /**
- * The steps that turn on the task flow, in order.
+ * The steps only the task flow needs, in order.
  * @param {Context} context everything the steps use
  * @param {TaskFlowAnswers} answers what the task flow's questions found
- * @returns {Step[]} the shared rules lines, the skill links and the bug-fix reminder
+ * @returns {Step[]} the skill links and the bug-fix reminder
  */
 export const taskFlowSteps = (context, answers) => [
-  addSharedRuleLines(context),
   linkProjectsSkills(context, answers.mayReplaceOtherLink),
   addBugFixReminder(context),
 ];
@@ -248,7 +241,7 @@ export const taskFlowSteps = (context, answers) => [
 /**
  * Whether the task flow is on on this computer, as setup's follow-up and next step need it.
  * @param {Context} context the run's layout, files and platform
- * @returns {boolean} true when the projects folder's CLAUDE.md loads the task flow's rules
+ * @returns {boolean} true when the task flow's rules are loaded
  */
 export const isTaskFlowOnHere = ({ layout, files, platform }) => isTaskFlowOn(taskFlowLayout(layout), files, platform);
 

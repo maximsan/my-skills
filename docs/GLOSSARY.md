@@ -104,8 +104,12 @@ _Avoid_: this repo.
 before describing it, write plainly, and so on.
 
 **workflow rules** — One file per way of running a task. `rules/workflows/github-flow.md` holds branches and pull
-requests, and the setup tool doesn't load it. The task flow keeps its own file in `task-flow/`; see
-[The task flow](#the-task-flow).
+requests. The task flow keeps its own file in `task-flow/`; see [The task flow](#the-task-flow). `setup` joins one of
+them into the instruction file.
+
+**instruction file** — `generated/AGENTS.md` in the skills repo: the common rules joined with one file of workflow rules.
+`claude-rules setup` builds it, and every agent's own place for global instructions leads to it. Git ignores it. A rule
+changed in `rules/` reaches the agents when `setup` runs again.
 
 **stack rules** — Files in `rules/` next to the common rules, one per technology: `react.md`,
 `typescript.md`, `microfrontend.md`. They only matter for apps that use that technology, so each app loads only the
@@ -182,7 +186,9 @@ of each pushed commit on Linux in Docker. A failure stops the push.
 
 **command** — One job the tool does: `setup`, `add-app`, `new-task` or `doctor`. Type `claude-rules` followed by the command's name.
 
-**`setup`** — The command you run once per computer. It asks whether to turn on the task flow. What it does: [user guide](../task-flow/docs/user-guide.md#setup-once-per-computer).
+**`setup`** — The command you run once per computer, and again after a rule changes. On a Mac, it gives Claude Code,
+Codex and OpenCode the rules and the skills. On every computer, it asks whether to turn on the task flow. What it does:
+[user guide](../task-flow/docs/user-guide.md#setup-once-per-computer).
 
 **`add-app`** — The command you run once per app, with the task flow on. What it does: [user guide](../task-flow/docs/user-guide.md#add-app-once-per-app).
 
@@ -266,11 +272,9 @@ as `projects/<this repo>`. The tool always treats the folder this repo is in as 
 **app** — One of your work projects inside the projects folder, e.g. `projects/web-shop`. Each app is its own git
 repository.
 
-**`projects/CLAUDE.md`, the shared rules file** — A file in the projects folder, above every app. Claude reads it
-whenever you work in any app below it. The tool puts two lines in it: `@` imports of this repo's common rules and the task flow's workflow rules. It
-sits outside every repository, so it can't be committed by accident. Two other places a `CLAUDE.md` can live: inside one
-app, where it applies only there, or in your home folder at `~/.claude/`, where it applies to every repo on the
-machine, including ones outside `projects/`.
+**`projects/CLAUDE.md`** — A file in the projects folder, above every app. Claude reads it whenever you work in any app
+below it. An older `setup` loaded the rules from it, with two `@` lines. `setup` now takes those lines out, because
+Claude reads the rules from `~/.claude/CLAUDE.md`, the file for every repo on the computer. Anything else in it is yours.
 
 **skill links** — `<app>/.claude/skills/<name>`, one for each skill in each app, e.g. `.claude/skills/debug`. Each
 is a junction (see [Windows](#windows)) to that skill's folder in this repo, in `task-flow/skills/` or `skills/`, so
@@ -317,15 +321,16 @@ an app. It sits in the hidden `.git` folder, so the backup can never be committe
 and time it was made, e.g. `CLAUDE.local.md.2026-09-25T21-32-19-382Z.bak` (the date, then the time down to the
 thousandth of a second, in UTC), so a backup never replaces an earlier one.
 
-**`.bak` file** — A backup copy, made before a file is changed. Outside a git repo (for `projects/CLAUDE.md`, for
+**`.bak` file** — A backup copy, made before a file is changed. Outside a git repo (for `~/.claude/CLAUDE.md`, for
 example), it sits next to the file: `CLAUDE.md.bak`.
 
-**`AGENTS.md`** — A rules file some other AI coding tools use. Claude Code only reads it when there's no `CLAUDE.md` in
-the folder or any folder above it. With this setup there always is one above (`projects/CLAUDE.md`), so Claude won't
-read an app's `AGENTS.md`. The tool says so when it finds one, and leaves it alone.
+**`AGENTS.md`** — A rules file several AI coding tools read. By default, Claude Code reads it only when there's no
+`CLAUDE.md` or `CLAUDE.local.md` in the folder or any folder above it. An app added with `add-app` has a
+`CLAUDE.local.md`, so Claude won't read that app's `AGENTS.md`. On a Mac, `setup` changes that setting, and Claude reads
+both. `add-app` says which applies, and leaves the file alone.
 
 **the task flow's workflow rules** — `task-flow/rules/task-flow.md`. They hold task folders and the task skills.
-`claude-rules setup` loads them when you turn the task flow on.
+`claude-rules setup` joins them into the instruction file when you turn the task flow on.
 
 ### Windows
 

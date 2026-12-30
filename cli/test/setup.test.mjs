@@ -1,0 +1,460 @@
+// @ts-check
+// `setup` on a Mac, end to end, against a throwaway home folder. The operating system is set to macOS, so these also
+// run in the Linux push checks. The task flow's own setup tests are in task-flow/cli/test/setup.test.mjs.
+
+import assert from "node:assert/strict";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, test } from "vitest";
+import { EXIT_CODES } from "../lib/errors.mjs";
+import { toImportLine } from "../lib/layout.mjs";
+import { runCommand } from "../lib/runner.mjs";
+import { PACKAGE_SKILLS } from "../machine-setup/package-skills.mjs";
+import { setup } from "../machine-setup/setup.mjs";
+import { makeContext, makeSandbox, snapshotFolder, standInCalls } from "./helpers.mjs";
+
+/** The first Git whose hooks can be set in the global git config, which a Mac's setup asks for. */
+const NEW_ENOUGH_GIT = "2.54.0";
+
+const TASK_FLOW_OFF = { "Turn on the task flow?": false };
+const TASK_FLOW_ON = { "Turn on the task flow?": true };
+const RIGHT_FOLDER = { "Your apps live in": true };
+const GO_AHEAD = { "Go ahead?": true };
+
+/** @type {import("./helpers.mjs").Sandbox} */
+let sandbox;
+
+beforeEach(() => {
+  sandbox = makeSandbox();
+});
+afterEach(() => sandbox.cleanUp());
+
+/**
+ * Runs setup as on a Mac.
+ * @param {import("./helpers.mjs").ScriptedAnswer[]} answers the answers to its questions
+ * @param {{ dryRun?: boolean, gitVersion?: string }} [options] --dry-run, and the Git version to find
+ * @returns {Promise<{ exitCode: number, output: string }>} how it ended, and everything it printed
+ */
+const setUpMac = async (answers, { dryRun = false, gitVersion = NEW_ENOUGH_GIT } = {}) => {
+  const { context, ui } = makeContext(sandbox, { answers, options: { dryRun }, platform: "darwin", gitVersion });
+  const exitCode = await runCommand(setup, context);
+
+  return { exitCode, output: ui.text() };
+};
+
+/**
+ * A path in the fake home folder.
+ * @param {string} path the path after "~/", with forward slashes
+ * @returns {string} the full path
+ */
+const inHome = (path) => join(sandbox.home, ...path.split("/"));
+
+/**
+ * Writes a file in the fake home folder, with the folders above it.
+ * @param {string} path the path after "~/"
+ * @param {string} text the file's text
+ */
+const writeInHome = (path, text) => {
+  mkdirSync(dirname(inHome(path)), { recursive: true });
+  writeFileSync(inHome(path), text);
+};
+
+/**
+ * Makes a link in the fake home folder, with the folders above it.
+ * @param {string} path where the link goes, after "~/"
+ * @param {string} target what it points at
+ */
+const linkInHome = (path, target) => {
+  mkdirSync(dirname(inHome(path)), { recursive: true });
+  symlinkSync(target, inHome(path));
+};
+
+const readInHome = (/** @type {string} */ path) => readFileSync(inHome(path), "utf8");
+
+const INSTRUCTION_FILES = [".claude/CLAUDE.md", ".codex/AGENTS.md", ".config/opencode/AGENTS.md"];
+const SKILL_FOLDERS = [".agents/skills", ".claude/skills"];
+
+/**
+ * The skill's folder in the sandbox's copy of the repo.
+ * @param {string} name the skill's name
+ * @returns {string} the full path
+ */
+const repoSkill = (name) => join(sandbox.layout.skillsSource, name);
+
+const readClaudeSettings = () => JSON.parse(readInHome(".claude/settings.json"));
+
+// A file link needs administrator rights on Windows, and these steps never run there.
+const describeMac = describe.skipIf(process.platform === "win32");
+
+describeMac("setup on a Mac without the package skills", () => {
+  test("a fresh Mac: every agent gets the rules and the skills, and nothing in git changes", async () => {
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.OK, output);
+
+    const rules = readFileSync(sandbox.layout.instructionsFile, "utf8");
+
+    assert.ok(rules.includes(readFileSync(sandbox.layout.commonRulesFile, "utf8").trim()));
+    assert.ok(rules.includes(readFileSync(sandbox.layout.githubFlowRulesFile, "utf8").trim()));
+    assert.ok(!rules.includes("# How a task runs: task folders and skills"), "the task flow's rules stay out");
+
+    for (const path of INSTRUCTION_FILES) {
+      assert.equal(readlinkSync(inHome(path)), sandbox.layout.instructionsFile, path);
+    }
+
+    for (const folder of SKILL_FOLDERS) {
+      assert.equal(realpathSync(inHome(`${folder}/debug`)), realpathSync(repoSkill("debug")), folder);
+      assert.ok(!existsSync(inHome(`${folder}/task-plan`)), "the task flow's skills stay out");
+    }
+
+    for (const name of PACKAGE_SKILLS.flatMap(({ skills }) => skills)) {
+      assert.ok(existsSync(inHome(`.agents/skills/${name}/SKILL.md`)), name);
+    }
+
+    assert.ok(!existsSync(inHome(".claude/skills/skill-creator")), "Claude Code has its own");
+    assert.deepEqual(readClaudeSettings(), {
+      pluginConfigs: {
+        "cc-plugin-agents-md@builtin": { options: { instructionFiles: "claude-md-and-agents-md" } },
+      },
+    });
+    assert.equal(
+      readInHome(".codex/config.toml"),
+      `[[skills.config]]\npath = "${inHome(".agents/skills/skill-creator/SKILL.md")}"\nenabled = false\n`,
+    );
+    assert.equal(readFileSync(sandbox.globalGitConfig, "utf8"), "");
+  });
+
+  test("the installer gets the repo, skills and agents, with no prompts, once per repo and agents", async () => {
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    const installs = standInCalls(sandbox).filter(([name]) => name === "npx");
+
+    assert.equal(installs.length, PACKAGE_SKILLS.length);
+    assert.deepEqual(installs[1], [
+      "npx",
+      "--yes",
+      "skills",
+      "add",
+      "anthropics/skills",
+      "-g",
+      "--skill",
+      "skill-creator",
+      "--agent",
+      "codex",
+      "opencode",
+      "-y",
+    ]);
+  });
+
+  test("a package skill that is there already is neither updated nor installed again", async () => {
+    writeInHome(".agents/skills/tdd/SKILL.md", "an older version");
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(readInHome(".agents/skills/tdd/SKILL.md"), "an older version");
+    assert.ok(!standInCalls(sandbox).flat().includes("tdd"));
+  });
+
+  test("a failed install names the skill and the fix, the others run, and the next run retries it", async () => {
+    sandbox.env.STAND_IN_MISSING_SKILLS = "frontend-design";
+
+    const first = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(first.exitCode, EXIT_CODES.FAILED);
+    assert.match(first.output, /frontend-design not installed: npx ended with exit code 0/);
+    assert.match(first.output, /Fix: To see why, run {2}npx skills add anthropics\/skills -g --skill frontend-design/);
+    assert.ok(existsSync(inHome(".agents/skills/tdd")));
+
+    delete sandbox.env.STAND_IN_MISSING_SKILLS;
+
+    const second = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(second.exitCode, EXIT_CODES.OK, second.output);
+    assert.match(second.output, /^Done\.$/m);
+  });
+
+  test("--dry-run shows the plan and writes nothing, even from a git worktree", async () => {
+    writeFileSync(join(sandbox.repoRoot, ".git"), "gitdir: /repo/.git/worktrees/build-setup\n");
+    writeInHome(".claude/CLAUDE.md", "mine\n");
+
+    const before = snapshotFolder(sandbox.projectsDirectory);
+    const homeBefore = snapshotFolder(sandbox.home);
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF], { dryRun: true });
+
+    assert.equal(exitCode, EXIT_CODES.OK, output);
+    assert.match(output, /Links to this repo's skills in ~\/\.agents\/skills\/ — link create, debug, /);
+    assert.match(output, /Skills from mattpocock\/skills for Claude Code, Codex, OpenCode — install ask-matt, /);
+    assert.match(output, /Dry run: nothing was changed\./);
+    assert.deepEqual(snapshotFolder(sandbox.projectsDirectory), before);
+    assert.deepEqual(snapshotFolder(sandbox.home), homeBefore);
+    assert.deepEqual(standInCalls(sandbox).filter(([name]) => name === "npx"), []);
+  });
+});
+
+describeMac("setup on a Mac that has the package skills", () => {
+  beforeEach(() => {
+    for (const name of PACKAGE_SKILLS.flatMap(({ skills }) => skills)) {
+      mkdirSync(inHome(`.agents/skills/${name}`), { recursive: true });
+    }
+  });
+
+  test("a second run finds everything done, and changes nothing", async () => {
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    const before = snapshotFolder(sandbox.home);
+    const callCount = standInCalls(sandbox).length;
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF]);
+
+    assert.equal(exitCode, EXIT_CODES.OK, output);
+    assert.match(output, /Nothing to do — everything is already in place\./);
+    assert.deepEqual(snapshotFolder(sandbox.home), before);
+    assert.equal(standInCalls(sandbox).length, callCount + 1, "only gh's sign-in was checked again");
+  });
+
+  test("hand-written files become links, after a backup beside each, and the plan names every one", async () => {
+    for (const path of INSTRUCTION_FILES) {
+      writeInHome(path, `my own ${path}\n`);
+    }
+
+    const { output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    for (const path of INSTRUCTION_FILES) {
+      assert.ok(lstatSync(inHome(path)).isSymbolicLink(), path);
+      assert.equal(readInHome(`${path}.bak`), `my own ${path}\n`);
+      assert.ok(output.includes(`~/${path} — replace the file with a link to`), output);
+    }
+  });
+
+  test("a rule changed in the repo reaches the agents on the next run", async () => {
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+    writeFileSync(sandbox.layout.commonRulesFile, "# A new common rule\n");
+
+    const { output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.match(output, /Joined rules in .* — build it again from rules\/common\.md and rules\/workflows/);
+    assert.match(readInHome(".codex/AGENTS.md"), /# A new common rule/);
+    assert.ok(!existsSync(inHome(".codex/AGENTS.md.bak")), "a link needs no backup");
+  });
+
+  test("a rule file missing from the repo is named, and no agent is pointed at rules that can't be built", async () => {
+    writeInHome(".claude/CLAUDE.md", "mine\n");
+    sandbox.layout.githubFlowRulesFile = join(sandbox.repoRoot, "rules", "workflows", "gone.md");
+
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.FAILED);
+    assert.match(output, /gone\.md is missing from this repo/);
+    assert.equal(readInHome(".claude/CLAUDE.md"), "mine\n");
+  });
+
+  test("a link that reaches the repo's skill through another link counts as done", async () => {
+    linkInHome(".agents/skills/debug", repoSkill("debug"));
+    linkInHome(".claude/skills/debug", inHome(".agents/skills/debug"));
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(readlinkSync(inHome(".claude/skills/debug")), inHome(".agents/skills/debug"));
+  });
+
+  test("a skill link that leads elsewhere is replaced, and the plan says where it led", async () => {
+    linkInHome(".claude/skills/debug", inHome("old-skills/debug"));
+
+    const { output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.match(output, /replace the link debug, which leads to ~\/old-skills\/debug/);
+    assert.equal(readlinkSync(inHome(".claude/skills/debug")), repoSkill("debug"));
+  });
+
+  test("a real skill folder is left alone and named, and the other steps still run", async () => {
+    writeInHome(".agents/skills/review-and-fix/SKILL.md", "my old copy");
+    linkInHome(".claude/skills/review-and-fix", inHome(".agents/skills/review-and-fix"));
+
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.FAILED, "it still needs you");
+    assert.match(output, /~\/\.agents\/skills\/review-and-fix — can't do: it's not a link to this repo's skill/);
+    assert.equal(readInHome(".agents/skills/review-and-fix/SKILL.md"), "my old copy");
+    assert.equal(readlinkSync(inHome(".claude/skills/review-and-fix")), repoSkill("review-and-fix"));
+    assert.ok(existsSync(inHome(".agents/skills/debug")));
+    assert.ok(existsSync(inHome(".agents/skills/tdd")));
+  });
+
+  test("Claude Code's settings: only frontend-design's line goes; pr, diagnosing-bugs and improve stay", async () => {
+    const own = {
+      model: "opus",
+      pluginConfigs: { "mine@somewhere": { options: { a: 1 } } },
+      skillOverrides: {
+        "frontend-design": "user-invocable-only",
+        improve: "user-invocable-only",
+        "mattpocock-skills:pr": "user-invocable-only",
+        "mattpocock-skills:diagnosing-bugs": "user-invocable-only",
+      },
+    };
+
+    writeInHome(".claude/settings.json", JSON.stringify(own));
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    const keptOverrides = Object.entries(own.skillOverrides).filter(([name]) => name !== "frontend-design");
+
+    assert.deepEqual(readClaudeSettings(), {
+      model: "opus",
+      pluginConfigs: {
+        ...own.pluginConfigs,
+        "cc-plugin-agents-md@builtin": { options: { instructionFiles: "claude-md-and-agents-md" } },
+      },
+      skillOverrides: Object.fromEntries(keptOverrides),
+    });
+    assert.equal(readInHome(".claude/settings.json.bak"), JSON.stringify(own));
+  });
+
+  test.each([
+    ["{ \"model\": ", "it isn't valid JSON"],
+    ["{ \"skillOverrides\": [] }", "its \"skillOverrides\" isn't an object"],
+    ["{ \"pluginConfigs\": { \"cc-plugin-agents-md@builtin\": 1 } }", "isn't an object"],
+  ])("Claude Code settings it can't read, %s, stay byte for byte, and the other steps run", async (text, reason) => {
+    writeInHome(".claude/settings.json", text);
+
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.FAILED);
+    assert.ok(output.includes(reason), output);
+    assert.match(output, /Fix: Fix ~\/\.claude\/settings\.json, then run this again\./);
+    assert.equal(readInHome(".claude/settings.json"), text);
+    assert.ok(lstatSync(inHome(".claude/CLAUDE.md")).isSymbolicLink());
+  });
+
+  test("Codex's settings keep every line and stay private to their owner", async () => {
+    const own = "model = \"o3\"\n\n[projects.\"/a\"]\ntrust_level = \"trusted\"";
+
+    writeInHome(".codex/config.toml", own);
+    chmodSync(inHome(".codex/config.toml"), 0o600);
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.ok(readInHome(".codex/config.toml").startsWith(`${own}\n\n[[skills.config]]\n`));
+    assert.equal(readInHome(".codex/config.toml.bak"), own);
+    assert.equal(statSync(inHome(".codex/config.toml")).mode & 0o777, 0o600);
+    assert.equal(statSync(inHome(".codex/config.toml.bak")).mode & 0o777, 0o600);
+  });
+
+  test("an entry you wrote yourself, with ~ in its path, counts as done", async () => {
+    const own = "[[skills.config]] # mine\npath = '~/.agents/skills/skill-creator/SKILL.md'\nenabled = false # off\n";
+
+    writeInHome(".codex/config.toml", own);
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+    assert.equal(readInHome(".codex/config.toml"), own);
+  });
+
+  test.each([
+    ["[skills]\nconfig = []\n", "in a form this tool doesn't read"],
+    ["skills = { config = [] }\n", "in a form this tool doesn't read"],
+    ["notes = \"\"\"\nnever closed\n", "a triple quote that is never closed"],
+    [
+      "[[skills.config]]\npath = \"~/.agents/skills/skill-creator/SKILL.md\"\nenabled = true\n",
+      "doesn't turn the skill off",
+    ],
+  ])("Codex settings it can't change safely, %j, are left as they are, with the fix", async (text, reason) => {
+    writeInHome(".codex/config.toml", text);
+
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.FAILED);
+    assert.ok(output.includes(reason), output);
+    assert.equal(readInHome(".codex/config.toml"), text);
+  });
+
+  /** @type {{ name: string, arrange: () => { gitVersion?: string }, reason: RegExp, fix: RegExp }[]} */
+  const STOPS = [
+    {
+      name: "an old Git",
+      arrange: () => ({ gitVersion: "2.53.9" }),
+      reason: /git 2\.53\.9 is too old\. The global git hooks need git 2\.54 or newer/,
+      fix: /Fix: Update git with {2}brew upgrade git/,
+    },
+    {
+      name: "no gh",
+      arrange: () => {
+        sandbox.env.PATH = join(sandbox.root, "empty");
+
+        return {};
+      },
+      reason: /gh, GitHub's command-line tool, isn't installed/,
+      fix: /Fix: Run {2}brew install gh/,
+    },
+    {
+      name: "gh signed out",
+      arrange: () => {
+        sandbox.env.STAND_IN_GH_CODE = "1";
+
+        return {};
+      },
+      reason: /gh, GitHub's command-line tool, isn't signed in/,
+      fix: /Fix: Run {2}gh auth status/,
+    },
+    {
+      name: "a git worktree",
+      arrange: () => {
+        writeFileSync(join(sandbox.repoRoot, ".git"), "gitdir: /repo/.git/worktrees/build-setup\n");
+
+        return {};
+      },
+      reason: /This copy of the repo is a git worktree/,
+      fix: /Fix: Run setup from the main clone/,
+    },
+  ];
+
+  test.each(STOPS)("$name stops setup before any question, with the fix", async ({ arrange, reason, fix }) => {
+    const options = arrange();
+    const before = snapshotFolder(sandbox.home);
+    const { exitCode, output } = await setUpMac([], options);
+
+    assert.equal(exitCode, EXIT_CODES.FAILED);
+    assert.match(output, reason);
+    assert.match(output, fix);
+    assert.match(output, /Nothing was changed\./);
+    assert.deepEqual(snapshotFolder(sandbox.home), before);
+  });
+
+  test("with the task flow on, its rules replace the GitHub ones, and its skills are linked too", async () => {
+    const { exitCode, output } = await setUpMac([TASK_FLOW_ON, RIGHT_FOLDER, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.OK, output);
+
+    const rules = readInHome(".claude/CLAUDE.md");
+
+    assert.match(rules, /# How a task runs: task folders and skills/);
+    assert.doesNotMatch(rules, /# How a task runs: GitHub branches and pull requests/);
+
+    for (const folder of SKILL_FOLDERS) {
+      assert.ok(existsSync(inHome(`${folder}/task-plan/SKILL.md`)), folder);
+      assert.ok(existsSync(inHome(`${folder}/shared`)), "the task skills read ../shared/");
+    }
+  });
+
+  test("turning the task flow off again puts the GitHub rules back, and unlinks nothing", async () => {
+    await setUpMac([TASK_FLOW_ON, RIGHT_FOLDER, GO_AHEAD]);
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.match(readInHome(".claude/CLAUDE.md"), /# How a task runs: GitHub branches and pull requests/);
+    assert.ok(existsSync(inHome(".claude/skills/task-plan")));
+  });
+
+  test("the import lines an older setup wrote go, whatever the answer, and the owner's own text stays", async () => {
+    const { commonRulesFile, taskFlowRulesFile, sharedRulesFile } = sandbox.layout;
+    const oldText = `${toImportLine(commonRulesFile)}\nMy own rule.\n${toImportLine(taskFlowRulesFile)}\nAnother.\n`;
+
+    writeFileSync(sharedRulesFile, oldText);
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(readFileSync(sharedRulesFile, "utf8"), "My own rule.\nAnother.\n");
+    assert.equal(readFileSync(`${sharedRulesFile}.bak`, "utf8"), oldText);
+  });
+});

@@ -2,7 +2,16 @@
 // `setup` end to end, against a throwaway projects folder.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { doctor } from "../../../cli/machine-setup/doctor.mjs";
@@ -11,7 +20,7 @@ import { NOTES_MARKER } from "../lib/app-notes.mjs";
 import { EXIT_CODES } from "../../../cli/lib/errors.mjs";
 import { toImportLine } from "../../../cli/lib/layout.mjs";
 import { runCommand } from "../../../cli/lib/runner.mjs";
-import { makeApp, makeContext, makeSandbox, snapshotFolder } from "../../../cli/test/helpers.mjs";
+import { makeApp, makeContext, makeSandbox, snapshotFolder, standInCalls } from "../../../cli/test/helpers.mjs";
 
 /** @type {import("../../../cli/test/helpers.mjs").Sandbox} */
 let sandbox;
@@ -26,8 +35,24 @@ const TURN_ON = { "Turn on the task flow?": true };
 const RIGHT_FOLDER = { "Your apps live in": true };
 const GO_AHEAD = { "Go ahead?": true };
 
-const sharedRuleLines = () =>
+/**
+ * The two lines an older setup wrote in projects/CLAUDE.md.
+ * @returns {string} the lines
+ */
+const oldRuleLines = () =>
   [sandbox.layout.commonRulesFile, sandbox.layout.taskFlowRulesFile].map(toImportLine).join("\n");
+
+/**
+ * Claude Code's global instructions, in the sandbox's home folder.
+ * @returns {string} the file's path
+ */
+const claudeInstructions = () => join(sandbox.home, ".claude", "CLAUDE.md");
+
+/**
+ * The joined instruction file's text.
+ * @returns {string} the text
+ */
+const joinedRules = () => readFileSync(sandbox.layout.instructionsFile, "utf8");
 
 /**
  * Whether a link ends up at a folder. Both sides are resolved, since macOS's temp folder is itself behind a link.
@@ -42,9 +67,19 @@ test("a fresh computer: every step done, and the global git config untouched", a
   const exitCode = await runCommand(setup, context);
 
   assert.equal(exitCode, EXIT_CODES.OK, ui.text());
-  assert.match(ui.text(), /All 3 done\./);
+  assert.match(ui.text(), /All 5 done\./);
   assert.match(ui.text(), /Next: add your first app: claude-rules add-app$/m);
-  assert.equal(readFileSync(sandbox.layout.sharedRulesFile, "utf8"), `${sharedRuleLines()}\n`);
+
+  // A Windows checkout ends the rule files' lines with \r\n; the joined file always uses \n.
+  const commonRules = readFileSync(sandbox.layout.commonRulesFile, "utf8").replaceAll("\r\n", "\n").trim();
+
+  assert.ok(joinedRules().includes(commonRules));
+  assert.match(joinedRules(), /# How a task runs: task folders and skills/);
+  assert.equal(
+    readFileSync(claudeInstructions(), "utf8"),
+    process.platform === "win32" ? `${toImportLine(sandbox.layout.instructionsFile)}\n` : joinedRules(),
+  );
+  assert.ok(!existsSync(sandbox.layout.sharedRulesFile), "the rules reach Claude one way only");
   assert.ok(linksTo(join(sandbox.layout.skillsLink, "debug"), join(sandbox.layout.skillsSource, "debug")));
   assert.ok(linksTo(
     join(sandbox.layout.skillsLink, "task-plan"),
@@ -66,7 +101,7 @@ test("a second run finds everything already done, asks no confirmation, and does
   assert.match(output, /Nothing to do — everything is already in place\./);
   assert.equal(scriptedAsk.questions.length, 1, "the projects folder was confirmed on the first run");
   assert.match(scriptedAsk.questions.join(), /Turn on the task flow\?/, "the task flow is asked about every time");
-  assert.equal(output.match(/Shared rules lines in/g)?.length, 1, "the rows are shown in the plan only");
+  assert.equal(output.match(/Joined rules in/g)?.length, 1, "the rows are shown in the plan only");
   assert.doesNotMatch(output, /\n\n\nNothing to do/, "one blank line between the plan and the heading");
 });
 
@@ -91,31 +126,57 @@ test("setup offers to add an app only while one is left to add", async () => {
   assert.equal(setup.followUp?.question(context, answeredYes), null);
 });
 
-test("an existing CLAUDE.md keeps its content, gets the lines once, and is backed up", async () => {
-  writeFileSync(sandbox.layout.sharedRulesFile, "My own rules.\n");
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON] }).context);
-  assert.equal(readFileSync(sandbox.layout.sharedRulesFile, "utf8"), `${sharedRuleLines()}\nMy own rules.\n`);
-  assert.equal(readFileSync(`${sandbox.layout.sharedRulesFile}.bak`, "utf8"), "My own rules.\n");
-});
-
-test("a CLAUDE.md importing only the task flow's rules gets the missing line, and doctor asks for it", async () => {
-  const oldFile = `${toImportLine(sandbox.layout.taskFlowRulesFile)}\nMy own rules.\n`;
+test("the lines an older setup wrote go, your own text stays, and the task flow counts as on until then", async () => {
+  const oldFile = `${oldRuleLines()}\nMy own rules.\n`;
 
   writeFileSync(sandbox.layout.sharedRulesFile, oldFile);
 
   const doctorRun = makeContext(sandbox);
 
   await runCommand(doctor, doctorRun.context);
-  assert.ok(doctorRun.ui.text().includes(`doesn't have ${toImportLine(sandbox.layout.commonRulesFile)} yet`));
+  assert.match(doctorRun.ui.text(), /✖ Shared rules in ~\/\.claude\/CLAUDE\.md — not set up: /);
 
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
-  assert.equal(
-    readFileSync(sandbox.layout.sharedRulesFile, "utf8"),
-    `${toImportLine(sandbox.layout.commonRulesFile)}\n${oldFile}`,
-    "the common rules line goes at the top, so the common rules load first",
-  );
+  // The projects folder isn't asked about: the older setup asked.
+  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, GO_AHEAD] });
+
+  assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
+  assert.equal(readFileSync(sandbox.layout.sharedRulesFile, "utf8"), "My own rules.\n");
   assert.equal(readFileSync(`${sandbox.layout.sharedRulesFile}.bak`, "utf8"), oldFile);
+});
+
+test("answering no leaves the lines an older setup wrote, since nothing else loads those rules", async () => {
+  writeFileSync(sandbox.layout.sharedRulesFile, `${oldRuleLines()}\n`);
+  await runCommand(setup, makeContext(sandbox, { answers: [{ "Turn on the task flow?": false }] }).context);
+
+  assert.equal(readFileSync(sandbox.layout.sharedRulesFile, "utf8"), `${oldRuleLines()}\n`);
+});
+
+test("only Claude Code gets the rules, and only the two package skills the task flow loads are installed", async () => {
+  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+
+  assert.deepEqual(readdirSync(sandbox.home).sort(), [".agents", ".claude"], "nothing for Codex or OpenCode");
+  assert.deepEqual(readdirSync(join(sandbox.home, ".agents", "skills")), ["tdd", "writing-for-agents"]);
+  assert.deepEqual(standInCalls(sandbox).map(([name]) => name), ["npx"], "gh's sign-in isn't checked");
+});
+
+test("on Windows, your own CLAUDE.md gets one import line, keeps its text, and is backed up", async () => {
+  mkdirSync(dirname(claudeInstructions()), { recursive: true });
+  writeFileSync(claudeInstructions(), "My own rules.\n");
+
+  const run = (/** @type {import("../../../cli/test/helpers.mjs").ScriptedAnswer[]} */ answers) =>
+    runCommand(setup, makeContext(sandbox, { answers, platform: "win32" }).context);
+
+  // npx is a .cmd file on Windows, so only Windows itself can start it in this mode.
+  mkdirSync(join(sandbox.home, ".agents", "skills", "tdd"), { recursive: true });
+  mkdirSync(join(sandbox.home, ".agents", "skills", "writing-for-agents"));
+
+  assert.equal(await run([TURN_ON, RIGHT_FOLDER, GO_AHEAD]), EXIT_CODES.OK);
+  assert.equal(
+    readFileSync(claudeInstructions(), "utf8"),
+    `${toImportLine(sandbox.layout.instructionsFile)}\nMy own rules.\n`,
+  );
+  assert.equal(readFileSync(`${claudeInstructions()}.bak`, "utf8"), "My own rules.\n");
+  assert.equal(await run([TURN_ON]), EXIT_CODES.OK, "and a second run has nothing to do");
 });
 
 test("a rule file missing from this repo is blocked, and the message names it", async () => {
@@ -184,10 +245,10 @@ test("--dry-run shows the plan and writes nothing", async () => {
   const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER], options: { dryRun: true } });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK);
-  assert.match(ui.text(), /^ {2}1 {2}Shared rules lines in projects\/CLAUDE\.md — create it, with the lines$/m);
+  assert.match(ui.text(), /^ {2}1 {2}Joined rules in .* — join rules\/common\.md and task-flow\/rules\/task-flow\.md/m);
   assert.match(
     ui.text(),
-    /^ {2}2 {2}Skill links in projects\/\.claude\/skills\/ — link \d+ skills$/m,
+    /^ {2}3 {2}Skill links in projects\/\.claude\/skills\/ — link \d+ skills$/m,
     "the plan says what it will do, once",
   );
   assert.match(ui.text(), /Dry run: nothing was changed\./);

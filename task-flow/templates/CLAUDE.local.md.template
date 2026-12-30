@@ -6,7 +6,7 @@ If this project has its own `CLAUDE.md`, don't repeat anything it already says.
 
 One paragraph: what this project does, who uses it, what it owns.
 
-**Only facts about this repo go here.** How Claude should work is already in `projects/CLAUDE.md`, one folder up.
+**Only facts about this repo go here.** How Claude should work is already in `~/.claude/CLAUDE.md`.
 It applies here automatically, so don't repeat it. Keep this file under 40 lines. A long one gets skimmed, and then
 nothing in it gets followed. Anything longer belongs in `docs/ai/`.
 

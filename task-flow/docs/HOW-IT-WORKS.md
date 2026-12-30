@@ -142,13 +142,14 @@ The test: **if you can't say it without naming a specific project, it goes one l
 This is all yours — local files, never pushed. [The layout](SETUP.md#1-put-this-repo-next-to-your-apps) in SETUP.md
 shows where each file goes.
 
-The shared rules go in a `CLAUDE.md` one level **above** your apps. There it applies to every app, and to nothing
-else on the machine. It sits outside every repo, so it can't be committed by accident and needs no ignore rule.
+The shared rules load from `~/.claude/CLAUDE.md`, Claude Code's own file for every repo on the computer. It sits outside
+every repo, so it can't be committed by accident and needs no ignore rule.
 Your notes about each app go in `CLAUDE.local.md`, next to the app's own `CLAUDE.md`. Claude Code loads both, and
 the app's `CLAUDE.md` stays exactly as it is.
 
-The real text stays in this repo, where git tracks it. `projects/CLAUDE.md` is one `@` pointer line for each rules
-file. The skills are linked twice, once for each place Claude can start:
+The real text stays in this repo, where git tracks it. `setup` joins the common rules and the task flow's rules into one
+file, `generated/AGENTS.md`, and `~/.claude/CLAUDE.md` leads to it: a link on Mac and Linux, one `@` line on Windows.
+Run `setup` again after a rule changes, or after `git pull`. The skills are linked twice, once for each place Claude can start:
 
 - `projects/.claude/skills` holds one link per skill, which `setup` makes.
 - Each app's `.claude/skills` holds one link per skill, which `add-app` makes.
@@ -156,7 +157,7 @@ file. The skills are linked twice, once for each place Claude can start:
 Both get a link to `task-flow/skills/shared` too: the files several task skills read. The task skills, their shared
 files and `rework` live in `task-flow/skills/`; the other skills live in `skills/`.
 
-So there's one copy of everything. A new skill reaches the links the next time `setup` or `add-app` runs.
+So there's one copy of everything to edit. A new skill reaches the links the next time `setup` or `add-app` runs.
 
 `claude-rules`, the setup tool in this repo, does all of this: `setup` once per computer, with the task flow turned
 on, then `add-app` once per app. [SETUP.md](SETUP.md) has the commands to install it.

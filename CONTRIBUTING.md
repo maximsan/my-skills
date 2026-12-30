@@ -107,7 +107,9 @@ Rules load on every turn, so each line costs attention on every task. Before add
 
 Each way of running a task has one workflow file. `rules/workflows/` holds `github-flow.md`, and the task flow keeps
 its own in its folder, `task-flow/`. Where a workflow file differs from the common rules, it wins. `claude-rules setup`
-loads the task flow's file when the task flow is turned on. Nothing loads `github-flow.md` yet.
+joins one of them with the common rules into the [instruction file](docs/GLOSSARY.md): the task flow's file when the
+task flow is turned on, and `github-flow.md` on a Mac otherwise. A changed rule reaches the agents when `setup` runs
+again.
 
 A rule goes here when it's true for one workflow only, or when skills depend on its exact text. Keep each file under
 200 lines. A workflow file may name the folders that workflow uses.

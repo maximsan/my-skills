@@ -41,6 +41,9 @@ const ISO_TIME_SEPARATORS = /[:.]/g;
 /** The `.bak` at the end of a backup's name. */
 const BACKUP_EXTENSION = /\.bak$/;
 
+/** The part of a file's mode that holds its permissions; the rest says what kind of file it is. */
+const PERMISSION_BITS = 0o777;
+
 /** The number added when a timestamped backup name is already taken: `<name>.<timestamp>.2.bak`. */
 const FIRST_NUMBERED_COPY = 2;
 
@@ -74,6 +77,8 @@ export const withoutWindowsPrefix = (target) => target.replace(WINDOWS_PREFIX, "
  * @property {(path: string, options?: { intoFolder?: string }) => string} backUp copies a file before it changes
  * @property {(path: string) => void} createDirectory creates a folder
  * @property {(target: string, linkPath: string) => void} createDirectoryLink creates a link to a folder
+ * @property {(target: string, linkPath: string) => void} createFileLink puts a link to a file at a path, in place of
+ *   any file or link there
  * @property {(path: string) => void} removeEmptyDirectory removes a folder only if it is empty
  * @property {(path: string) => void} removeLink removes a link, leaving the folder it points at
  * @property {<T>(work: () => Promise<T>) => Promise<T>} withWritesLocked runs `work` with every write turned into
@@ -197,7 +202,8 @@ export const createFiles = ({ platform }) => {
   };
 
   /**
-   * Writes through a temporary file and a rename, so the file is always either the old version or the new one.
+   * Writes through a temporary file and a rename, so the file is always either the old version or the new one. An
+   * existing file keeps its permissions: Codex's settings, for one, are readable only by their owner.
    * @param {string} path the file to write
    * @param {string} text the file's new contents
    */
@@ -206,9 +212,10 @@ export const createFiles = ({ platform }) => {
     mkdirSync(dirname(path), { recursive: true });
 
     const temporaryPath = `${path}${TEMPORARY_SUFFIX}`;
+    const mode = existsSync(path) ? statSync(path).mode & PERMISSION_BITS : undefined;
 
     try {
-      writeFileSync(temporaryPath, text, "utf8");
+      writeFileSync(temporaryPath, text, { encoding: "utf8", mode });
       renameSync(temporaryPath, path);
     } catch (error) {
       // Inside an app, a leftover temp file would show up in `git status`.
@@ -277,6 +284,28 @@ export const createFiles = ({ platform }) => {
   };
 
   /**
+   * Puts a link to a file at a path, in place of any file or link there. The link is made beside it first, then
+   * renamed over it, so the path always holds the old file or the new link. On Windows this needs administrator
+   * rights or Developer Mode, so nothing calls it there.
+   * @param {string} target the file the link should point at
+   * @param {string} linkPath where the link goes
+   */
+  const createFileLink = (target, linkPath) => {
+    assertWritable("link", linkPath);
+    mkdirSync(dirname(linkPath), { recursive: true });
+
+    const temporaryPath = `${linkPath}${TEMPORARY_SUFFIX}`;
+
+    // Left by a run that was killed between the two calls below.
+    if (inspectPath(temporaryPath).kind === "link") {
+      unlinkSync(temporaryPath);
+    }
+
+    symlinkSync(target, temporaryPath, "file");
+    renameSync(temporaryPath, linkPath);
+  };
+
+  /**
    * Removes a folder only if it is empty. Never recursive: a folder with anything in it is someone's data.
    * @param {string} path the folder to remove
    */
@@ -327,6 +356,7 @@ export const createFiles = ({ platform }) => {
     backUp,
     createDirectory,
     createDirectoryLink,
+    createFileLink,
     removeEmptyDirectory,
     removeLink,
     withWritesLocked,

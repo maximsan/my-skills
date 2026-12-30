@@ -21,6 +21,9 @@ const HOME_PREFIX = "~/";
  * @property {string} rulesDirectory the common rules and the stack rules, side by side, and the workflows and guides
  *   folders
  * @property {string} commonRulesFile the rules for every machine
+ * @property {string} githubFlowRulesFile the rules for working through GitHub, used while the task flow is off
+ * @property {string} instructionsFile the one instruction file `setup` joins from the rules, which every agent reads.
+ *   Git ignores it
  * @property {string} skillsSource this repo's skills folder, for the skills every machine can use
  * @property {string} packageFile this repo's package.json, for --version
  */
@@ -38,6 +41,8 @@ export const resolveLayout = (repoRoot) => {
     repoFolderName: basename(repoRoot),
     rulesDirectory,
     commonRulesFile: join(rulesDirectory, "common.md"),
+    githubFlowRulesFile: join(rulesDirectory, "workflows", "github-flow.md"),
+    instructionsFile: join(repoRoot, "generated", "AGENTS.md"),
     skillsSource: join(repoRoot, "skills"),
     packageFile: join(repoRoot, "package.json"),
   };

@@ -2,7 +2,7 @@
 // `doctor` against a throwaway projects folder: it reports, and never changes anything.
 
 import assert from "node:assert/strict";
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { addApp } from "../commands/add-app.mjs";
@@ -45,7 +45,7 @@ const setUpEverything = async (appOptions = {}) => {
   return directory;
 };
 
-/** Turns the task flow on with nothing else in place: projects/CLAUDE.md loads only the task flow's rules. */
+/** The task flow on with nothing else in place, as a line from an older setup in projects/CLAUDE.md leaves it. */
 const turnOnOnly = () => {
   writeFileSync(sandbox.layout.sharedRulesFile, `${toImportLine(sandbox.layout.taskFlowRulesFile)}\n`);
 };
@@ -66,7 +66,7 @@ test("with the task flow on and nothing else in place, everything that's missing
   const { exitCode, output } = await runDoctor();
 
   assert.equal(exitCode, EXIT_CODES.FAILED);
-  assert.match(output, /✖ Shared rules in .* — not set up: .*doesn't have .*common\.md yet/);
+  assert.match(output, /✖ Shared rules in ~\/\.claude\/CLAUDE\.md — not set up: the file doesn't exist yet/);
   assert.match(output, /Fix: Run claude-rules setup\./);
   assert.match(output, /✖ Skill links in .* — not set up/);
   assert.match(output, /✖ Apps — not set up: no app is set up yet/);
@@ -81,6 +81,7 @@ test("the bug-fix reminder is missing before setup, with setup as the fix, and O
   assert.match(before.output, /Bug-fix reminder in .*\/\.claude\/settings\.json — not set up: add the reminder/);
   assert.match(before.output, /Fix: Run claude-rules setup\./);
 
+  rmSync(sandbox.layout.sharedRulesFile);
   await setUpEverything();
 
   const after = await runDoctor();
@@ -110,7 +111,7 @@ test("after setup and add-app, the app is kept out of git, and its unfilled note
 
   const { exitCode, output } = await runDoctor();
 
-  assert.match(output, /✔ Shared rules in .* — the lines are there/);
+  assert.match(output, /✔ Shared rules in .* — the common rules and the task flow's rules are there/);
   assert.match(output, /✔ App web-shop — kept out of git: CLAUDE\.local\.md, docs\/ai\/, the skill links/);
   assert.match(output, /Claude fills in the rest of CLAUDE\.local\.md on its first task here/);
   assert.doesNotMatch(output, /App web-shop — worth a look/, "unfilled notes aren't a warning");
@@ -219,6 +220,24 @@ test("a repo path with a space is a warning about @ imports, not a line that poi
 
   assert.match(output, /! Shared rules in .* — worth a look: This repo's path has a space in it/);
   assert.doesNotMatch(output, /point at nothing/);
+});
+
+test("a rule changed in the repo since setup is not set up, with setup as the fix", async () => {
+  await setUpEverything();
+  writeFileSync(sandbox.layout.commonRulesFile, "# A new common rule\n");
+
+  const { output } = await runDoctor();
+
+  assert.match(output, /✖ Shared rules in .* — not set up: a rule changed since it was built/);
+});
+
+test("a line of your own in projects/CLAUDE.md that points at nothing is a problem", async () => {
+  await setUpEverything();
+  writeFileSync(sandbox.layout.sharedRulesFile, "@gone.md\n");
+
+  const { output } = await runDoctor();
+
+  assert.match(output, /these @ lines in projects\/CLAUDE\.md point at nothing: gone\.md/);
 });
 
 test("doctor never writes anything", async () => {

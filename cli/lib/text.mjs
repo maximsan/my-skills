@@ -45,6 +45,19 @@ export const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"
 export const isSameLine = (first, second, platform) =>
   platform === "win32" ? first.toLowerCase() === second.toLowerCase() : first === second;
 
+/** A line break, with or without the carriage return Windows adds. */
+const LINE_BREAK = /\r?\n/;
+
+/**
+ * Whether the text has this line, ignoring spaces around it.
+ * @param {string | null} text the file's text, or null when there is no file
+ * @param {string} line the line to look for
+ * @param {NodeJS.Platform} platform on Windows, a path in the line matches whatever its case
+ * @returns {boolean} true when one of the lines matches
+ */
+export const hasLine = (text, line, platform) =>
+  Boolean(text?.split(LINE_BREAK).some((existing) => isSameLine(existing.trim(), line, platform)));
+
 /**
  * The widest a line may be in a terminal that is `columns` wide. The last column stays free: writing into it wraps the
  * line in some terminals, and a redraw in place then leaves part of the old line behind.

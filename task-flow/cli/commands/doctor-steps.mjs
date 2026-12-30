@@ -8,6 +8,7 @@
 import { basename } from "node:path";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { runProcess } from "../../../cli/lib/exec.mjs";
+import { agentPaths } from "../../../cli/lib/agent-paths.mjs";
 import { homePath, spaceInPathWarning } from "../../../cli/lib/layout.mjs";
 import {
   claudeSettingsFile,
@@ -25,10 +26,9 @@ import {
 } from "../lib/claude-approvals.mjs";
 import { shortPath, taskFlowLayout } from "../lib/layout.mjs";
 import {
+  checkSharedRules,
   describeProjectsSkillLinks,
-  describeSharedRules,
   readProjectsSkillLinks,
-  readSharedRulesState,
 } from "../lib/projects-folder.mjs";
 import { appStep, findImportProblems, runAddApp } from "./doctor-app-check.mjs";
 
@@ -112,39 +112,33 @@ const checkReminderRuns = async ({ layout: coreLayout, env, signal }, present) =
 };
 
 /**
- * The shared rules as setup sees them, plus what only doctor looks at: `@` lines that point at nothing, and paths
- * with a space.
+ * The shared rules as setup sees them, plus what only doctor looks at: `@` lines in projects/CLAUDE.md that point at
+ * nothing, and paths with a space.
  * @param {Context} context everything the command may use
  * @returns {CheckResult} what doctor found in the shared rules
  */
-const checkSharedRules = (context) => {
-  const { files, platform } = context;
+const checkRulesAndImports = (context) => {
   const layout = taskFlowLayout(context.layout);
-  const state = readSharedRulesState(layout, files, platform);
-  const result = withSetupFix(describeSharedRules(state));
+  const result = withSetupFix(checkSharedRules(context));
 
-  if (state.kind !== "present") {
+  if (result.status !== "done") {
     return result;
   }
 
-  const { broken, withSpace } = findImportProblems(state.text, layout.projectsDirectory, context);
+  const ownText = context.files.readText(layout.sharedRulesFile) ?? "";
+  const { broken } = findImportProblems(ownText, layout.projectsDirectory, context);
 
   if (broken.length > 0) {
     return {
       status: "blocked",
-      reason: `these @ lines point at nothing: ${broken.join(", ")}`,
+      reason: `these @ lines in ${shortPath(layout, layout.sharedRulesFile)} point at nothing: ${broken.join(", ")}`,
       fix: "Fix or delete those lines.",
     };
   }
 
-  if (withSpace.length > 0) {
-    return {
-      status: "warn",
-      reason: spaceInPathWarning(layout) ?? `these paths have a space: ${withSpace.join(", ")}`,
-    };
-  }
+  const spaceWarning = spaceInPathWarning(layout);
 
-  return { status: "done", reason: "the lines are there, and every @ line points at a real file" };
+  return spaceWarning ? { status: "warn", reason: spaceWarning } : result;
 };
 
 /**
@@ -159,8 +153,8 @@ const checkMachine = (context) => {
 
   return [
     {
-      title: `Shared rules in ${shortPath(layout, layout.sharedRulesFile)}`,
-      check: () => checkSharedRules(context),
+      title: `Shared rules in ${homePath(agentPaths(homeDirectory).claudeInstructions.path, homeDirectory)}`,
+      check: () => checkRulesAndImports(context),
     },
     {
       title: `Skill links in ${shortPath(layout, layout.skillsLink)}/`,

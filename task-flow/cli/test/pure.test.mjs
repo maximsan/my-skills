@@ -14,7 +14,8 @@ import {
 } from "../lib/app-notes.mjs";
 import { describeImportAnswers, hasUnknownAnswers, readImportAnswers } from "../lib/claude-approvals.mjs";
 import { EXCLUDE_COMMENT, missingExcludeLines, withExcludeLines } from "../lib/exclude-lines.mjs";
-import { describeProgress, hasLine } from "../lib/projects-folder.mjs";
+import { hasLine } from "../../../cli/lib/text.mjs";
+import { describeProgress } from "../lib/projects-folder.mjs";
 import { detectStacks, labelFromHeading } from "../lib/stacks.mjs";
 
 /**

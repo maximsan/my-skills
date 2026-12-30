@@ -13,7 +13,8 @@ Rules and skills for Claude Code that fix five specific things:
 The setup tool, `claude-rules`, has three parts:
 
 - **the core**, which runs every command on Mac, Windows and Linux;
-- **machine setup**: `setup` and `doctor`;
+- **machine setup**: `setup` and `doctor`. On a Mac, `setup` gives Claude Code, Codex and OpenCode the same rules and
+  skills;
 - **the [task flow](docs/GLOSSARY.md#the-task-flow)**, in `task-flow/`: one folder per ticket, filled by five skills in
   order. It is optional, and `setup` asks every time whether to turn it on.
 
@@ -44,7 +45,8 @@ npm install -g .
 claude-rules
 ```
 
-The menu walks you through `setup`, once per computer. With the task flow on, `add-app` follows, once per app. Then
+The menu walks you through `setup`, once per computer. It shows every change first, and asks before making any. On a
+Mac it needs git 2.54 or newer, and `gh` signed in. Run it again after you change a rule. With the task flow on, `add-app` follows, once per app. Then
 `claude-rules new-task` starts each ticket, and `claude-rules doctor` checks everything at any time.
 
 ## What's where

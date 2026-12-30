@@ -166,7 +166,7 @@ test("setup --yes exits 2, because nothing may answer the task flow question for
 });
 
 test("the task flow question has no default: Enter asks again, and no changes nothing", async () => {
-  const { code, output } = await runCli(["setup"], {
+  const { code, output } = await runCli(["setup", "--dry-run"], {
     env: AS_TERMINAL,
     reactions: [
       { when: "Turn on the task flow? [y/n]", answer: "" },
@@ -274,7 +274,7 @@ test.skipIf(process.platform === "win32")(
 
     // A stand-in for git that is slow to find the exclude file once the marker exists, so Ctrl+C lands mid-step.
     const realGit = findExecutable("git", { env: process.env, platform: process.platform });
-    const binDirectory = join(sandbox.root, "bin");
+    const binDirectory = join(sandbox.root, "slow-bin");
     const marker = join(sandbox.root, "slow-git");
 
     mkdirSync(binDirectory);

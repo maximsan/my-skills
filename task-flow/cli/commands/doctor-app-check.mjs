@@ -2,7 +2,7 @@
 // doctor's check for one app: add-app's own step checks, plus what only doctor looks at.
 //
 // It's kept apart from doctor.mjs, so that file stays a short list of checks. The `@` line check lives here too.
-// doctor also runs it on the shared rules file.
+// doctor also runs it on projects/CLAUDE.md.
 
 import { isAbsolute, join, resolve } from "node:path";
 import { importTargets, leftoverBySection } from "../lib/app-notes.mjs";

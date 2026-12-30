@@ -68,13 +68,15 @@ jobs:
         run: |
           conclusion=$(gh run view "$RUN_ID" --json conclusion --jq .conclusion)
           # GitHub gives runner_id 0 to a job that no machine took.
-          runner_id=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | select(.name == "test") | .runner_id')
+          runner_id=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" \
+            --jq '.jobs[] | select(.name == "test") | .runner_id')
 
           if [ "$conclusion" = cancelled ] && [ "$runner_id" = 0 ]; then
             gh run delete "$RUN_ID"
             echo "::notice::Skipped the macOS tests: no Mac took them."
           elif [ "$conclusion" != success ]; then
-            echo "::error::The macOS tests ended with: $conclusion. See https://github.com/$GH_REPO/actions/runs/$RUN_ID"
+            echo "::error::The macOS tests ended with: $conclusion." \
+              "See https://github.com/$GH_REPO/actions/runs/$RUN_ID"
             exit 1
           fi
 

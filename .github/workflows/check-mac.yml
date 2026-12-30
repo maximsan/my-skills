@@ -1,0 +1,29 @@
+name: check-mac
+run-name: macOS tests of ${{ inputs.commit }}
+
+# Runs the tests on a Mac. check.yml starts this workflow, and deletes the run if no Mac took it.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The commit to test
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The owner runs claude-rules setup on Macs.
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test

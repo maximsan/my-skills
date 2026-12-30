@@ -321,7 +321,8 @@ answer the lists that way.
 
 Every push runs `pnpm check`, then every test on Linux in Docker, as
 [CONTRIBUTING.md](../../CONTRIBUTING.md#checks) says. GitHub's check workflow runs only after a push to `main`. It runs
-`pnpm check` on Linux, and the tests on Windows and macOS: see `.github/workflows/check.yml`.
+`pnpm check` on Linux, and the tests on Windows and macOS: see `.github/workflows/check.yml`. The macOS tests are in
+`.github/workflows/check-mac.yml`, and are skipped when GitHub has no Mac free.
 
 A change made for a reason you'd want back later gets a changeset, as
 [CONTRIBUTING.md](../../CONTRIBUTING.md#changesets) says.

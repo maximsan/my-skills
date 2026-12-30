@@ -38,23 +38,30 @@ const taskFlowRulePaths = (layout) => [
 const oldRuleLines = (layout) => [layout.commonRulesFile, ...taskFlowRulePaths(layout)].map(toImportLine);
 
 /**
- * The files that still have a line loading one rule file: projects/CLAUDE.md, where an older setup put them, and on
- * Windows Claude Code's global file, where they go when set up by hand. Elsewhere that file is a link to the joined
- * rules.
+ * The files that may load the rules one file at a time: projects/CLAUDE.md, where an older setup put the lines, and on
+ * Windows Claude Code's global file, where they go when set up by hand. Elsewhere that file is a link to the
+ * instruction file.
+ * @param {StateContext} context the run's layout, operating system and home folder
+ * @returns {string[]} the full paths, whether or not the files exist
+ */
+const filesThatMayLoadRules = ({ layout, platform, homeDirectory }) => [
+  taskFlowLayout(layout).projectsClaudeFile,
+  ...(platform === "win32" ? [agentPaths(homeDirectory).claudeInstructions.path] : []),
+];
+
+/**
+ * The files that still have a line loading one rule file.
  * @param {StateContext} context the run's layout, files, operating system and home folder
  * @returns {string[]} the full paths, or none
  */
-export const filesWithOldRuleLines = ({ layout: coreLayout, files, platform, homeDirectory }) => {
-  const layout = taskFlowLayout(coreLayout);
-  const candidates = [
-    layout.projectsClaudeFile,
-    ...(platform === "win32" ? [agentPaths(homeDirectory).claudeInstructions.path] : []),
-  ];
+export const filesWithOldRuleLines = (context) => {
+  const { files, platform } = context;
+  const lines = oldRuleLines(taskFlowLayout(context.layout));
 
-  return candidates.filter((path) => {
+  return filesThatMayLoadRules(context).filter((path) => {
     const text = files.readText(path);
 
-    return oldRuleLines(layout).some((line) => hasLine(text, line, platform));
+    return lines.some((line) => hasLine(text, line, platform));
   });
 };
 
@@ -75,8 +82,8 @@ export const withoutOldRuleLines = (text, layout, platform) => {
 };
 
 /**
- * Whether Claude Code reads the task flow's rules, once: the joined file is up to date, Claude Code's global file leads
- * to it, and no other line loads the same rules again.
+ * Whether Claude Code reads the task flow's rules, once: the instruction file is up to date, Claude Code's global file
+ * leads to it, and no other line loads the same rules again.
  * @param {StateContext} context the run's layout, files, operating system and home folder
  * @returns {import("../../../cli/lib/contract.mjs").CheckResult} the first thing that isn't right, or done
  */
@@ -191,17 +198,20 @@ export const countSkills = (layout, files, names = listSkillFolders(layout, file
   names.filter((name) => files.exists(join(skillFolderPath(layout, files, name), "SKILL.md"))).length;
 
 /**
- * Whether the task flow is on: the joined instruction file was built with the task flow's rules. On a computer an older
- * setup prepared, projects/CLAUDE.md loads those rules instead. Nothing else records it.
- * @param {import("./layout.mjs").TaskFlowLayout} layout where the instruction file and the task flow's rules are
- * @param {import("../../../cli/lib/files.mjs").Files} files reads the disk
- * @param {NodeJS.Platform} platform the operating system, which decides whether a path's case matters
- * @returns {boolean} true when either file has the task flow's rules
+ * Whether the task flow is on: the instruction file was built with the task flow's rules. On a computer set up by an
+ * older setup, or by hand, a line of its own loads those rules instead. Nothing else records it.
+ * @param {StateContext} context the run's layout, files, operating system and home folder
+ * @returns {boolean} true when any of those files has the task flow's rules
  */
-export const isTaskFlowOn = (layout, files, platform) =>
-  isJoinedWith(layout, files, layout.taskFlowRulesFile)
-  || taskFlowRulePaths(layout).some((path) =>
-    hasLine(files.readText(layout.projectsClaudeFile), toImportLine(path), platform));
+export const isTaskFlowOn = (context) => {
+  const { files, platform } = context;
+  const layout = taskFlowLayout(context.layout);
+  const lines = taskFlowRulePaths(layout).map(toImportLine);
+
+  return isJoinedWith(layout, files, layout.taskFlowRulesFile)
+    || filesThatMayLoadRules(context).some((path) =>
+      lines.some((line) => hasLine(files.readText(path), line, platform)));
+};
 
 /**
  * Whether `setup` has linked the task flow's rules and skills on this computer. Rules changed since then still load, in
@@ -233,12 +243,12 @@ export const isComputerSetUp = (context) => {
  * @returns {SetupProgress} whether the task flow is on and set up, and how many apps there are and have been added
  */
 export const readSetupProgress = (context) => {
-  const { files, platform } = context;
+  const { files } = context;
   const layout = taskFlowLayout(context.layout);
   const apps = listAppFolders(layout, files);
 
   return {
-    isOn: isTaskFlowOn(layout, files, platform),
+    isOn: isTaskFlowOn(context),
     isSetUp: isComputerSetUp(context),
     appCount: apps.length,
     addedAppCount: apps.filter((app) => app.hasOurNotes).length,

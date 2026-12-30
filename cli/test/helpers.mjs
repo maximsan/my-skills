@@ -52,10 +52,10 @@ export const REAL_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "
  * - `gh` ends with the exit code in STAND_IN_GH_CODE, or 0.
  * - `npx skills add` puts each asked-for skill where the real one does: a folder in ~/.agents/skills, and for Claude
  *   Code a link in ~/.claude/skills. It leaves out the skills named in STAND_IN_MISSING_SKILLS, and still ends with 0,
- *   as the real one does.
+ *   as the real one does. For a skill named in STAND_IN_HALF_INSTALLED it writes everything but SKILL.md.
  */
 const STAND_IN_PROGRAM = `
-import { appendFileSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [name, ...args] = process.argv.slice(2);
@@ -78,11 +78,20 @@ for (const skill of valuesOf("--skill").filter((asked) => !missing.includes(aske
   const folder = join(process.env.HOME, ".agents", "skills", skill);
 
   mkdirSync(folder, { recursive: true });
+
+  if (skill === process.env.STAND_IN_HALF_INSTALLED) {
+    writeFileSync(join(folder, "notes.md"), "half");
+    continue;
+  }
+
   writeFileSync(join(folder, "SKILL.md"), "---\\nname: " + skill + "\\n---\\n");
 
   if (valuesOf("--agent").includes("claude-code")) {
+    const link = join(process.env.HOME, ".claude", "skills", skill);
+
     mkdirSync(join(process.env.HOME, ".claude", "skills"), { recursive: true });
-    symlinkSync(folder, join(process.env.HOME, ".claude", "skills", skill), "junction");
+    rmSync(link, { force: true });
+    symlinkSync(folder, link, "junction");
   }
 }
 `;

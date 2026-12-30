@@ -45,17 +45,48 @@ const appendCapped = (text, chunk) => {
 };
 
 /**
+ * Stops a program and every program it started, such as the installer that npx starts. Otherwise they keep running, and
+ * writing, after the run has moved on.
+ * @param {import("node:child_process").ChildProcess} child the program, started as the leader of its own process group
+ * @param {NodeJS.Platform} platform the operating system, which decides how the programs are found
+ */
+const killTree = (child, platform) => {
+  if (child.pid === undefined) {
+    return;
+  }
+
+  if (platform === "win32") {
+    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true })
+      .on("error", () => child.kill());
+
+    return;
+  }
+
+  try {
+    // A negative number means the whole process group.
+    process.kill(-child.pid, "SIGTERM");
+  } catch {
+    // The program ended by itself in the meantime.
+  }
+};
+
+/**
  * Runs a program and resolves with what happened. It never rejects: a missing program, a timeout and Ctrl+C are all
  * reported in the result, so callers decide what each one means for their step.
  * @param {string} command the program to run, e.g. "git"
  * @param {string[]} args the arguments to pass it
  * @param {{ cwd: string, timeoutMs: number, signal?: AbortSignal, env?: NodeJS.ProcessEnv, input?: string,
- *   shell?: boolean }} options the folder to run it in, how long it may take, the run's abort signal, its environment
- *   variables, text for its standard input (empty by default), and whether to run `command` as one line for the
- *   system's shell, as Claude Code runs a hook
+ *   shell?: boolean, killTreeOn?: NodeJS.Platform }} options the folder to run it in, how long it may take, the run's
+ *   abort signal, its environment variables, text for its standard input (empty by default), and whether to run
+ *   `command` as one line for the system's shell, as Claude Code runs a hook. Give the operating system as killTreeOn
+ *   when a stop must reach the programs this one starts too; without it, only the program itself is stopped
  * @returns {Promise<ProcessResult>} what happened, once the program has ended
  */
-export const runProcess = (command, args, { cwd, timeoutMs, signal, env = process.env, input, shell = false }) =>
+export const runProcess = (
+  command,
+  args,
+  { cwd, timeoutMs, signal, env = process.env, input, shell = false, killTreeOn },
+) =>
   new Promise((resolvePromise) => {
     const startedAt = Date.now();
     let stdout = "";
@@ -64,7 +95,16 @@ export const runProcess = (command, args, { cwd, timeoutMs, signal, env = proces
     let timedOut = false;
     let settled = false;
 
-    const child = spawn(command, args, { cwd, env, signal, shell, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const child = spawn(command, args, {
+      cwd,
+      env,
+      shell,
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+
+      // Its own process group, so killTree reaches the programs it starts. Windows finds them without one.
+      detached: killTreeOn !== undefined && killTreeOn !== "win32",
+    });
 
     // Input is closed straight after `input`, so a program that asks for more, such as a password, reads the end and
     // gives up instead of waiting. A program that exits before reading it all makes the write fail; its exit code
@@ -72,14 +112,22 @@ export const runProcess = (command, args, { cwd, timeoutMs, signal, env = proces
     child.stdin.on("error", () => {});
     child.stdin.end(input ?? "");
 
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill();
+    const stop = () => {
+      if (killTreeOn) {
+        killTree(child, killTreeOn);
+      } else {
+        child.kill();
+      }
 
-      // A program the child started can outlive it and keep its output open, so 'close' may come much later.
+      // A program that ignores the signal keeps its output open, so 'close' may come much later.
       child.stdout.destroy();
       child.stderr.destroy();
       finish({ code: null });
+    };
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      stop();
     }, timeoutMs);
 
     /**
@@ -95,6 +143,7 @@ export const runProcess = (command, args, { cwd, timeoutMs, signal, env = proces
 
       settled = true;
       clearTimeout(timer);
+      signal?.removeEventListener("abort", stop);
       resolvePromise({
         code,
         stdout,
@@ -121,11 +170,15 @@ export const runProcess = (command, args, { cwd, timeoutMs, signal, env = proces
     });
     child.on("error", (error) => {
       stderr ||= error.message;
-
-      // An abort also arrives here, but it isn't a start failure: the program ran and we killed it.
-      finish({ code: null, failedToStart: !signal?.aborted && !timedOut });
+      finish({ code: null, failedToStart: true });
     });
     child.on("close", (code) => finish({ code }));
+
+    if (signal?.aborted) {
+      stop();
+    } else {
+      signal?.addEventListener("abort", stop, { once: true });
+    }
   });
 
 /**

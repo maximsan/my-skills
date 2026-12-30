@@ -1,6 +1,7 @@
 // @ts-check
 // The steps only a Mac has, shared by `setup`, which does them, and `doctor`, which only checks them.
 
+import { removeOldRuleLines } from "../../task-flow/cli/commands/setup-steps.mjs";
 import { taskFlowLayout } from "../../task-flow/cli/lib/layout.mjs";
 import { agentPaths } from "../lib/agent-paths.mjs";
 import { instructionPlaceStep, instructionSteps } from "../lib/instructions.mjs";
@@ -50,8 +51,8 @@ export const macSkillSteps = (context, hasTaskFlow) => [
 ];
 
 /**
- * What `doctor` checks on a Mac. With the task flow on, the task flow's own checks cover the joined rules and Claude
- * Code's place for them.
+ * What `doctor` checks on a Mac. With the task flow on, the task flow's own checks cover the instruction file, Claude
+ * Code's place for it and the old rule lines.
  * @param {import("../lib/contract.mjs").Context} context everything the checks use
  * @param {boolean} hasTaskFlow whether the task flow is on
  * @returns {import("../lib/contract.mjs").Step[]} setup's own steps, of which doctor runs only the checks
@@ -63,7 +64,14 @@ export const macStepsToCheck = (context, hasTaskFlow) => {
   return [
     ...(hasTaskFlow
       ? [codexInstructions, openCodeInstructions].map((place) => instructionPlaceStep(context, place))
-      : instructionSteps(context, githubFlowRulesFile, [claudeInstructions, codexInstructions, openCodeInstructions])),
+      : [
+          ...instructionSteps(context, githubFlowRulesFile, [
+            claudeInstructions,
+            codexInstructions,
+            openCodeInstructions,
+          ]),
+          ...removeOldRuleLines(context, githubFlowRulesFile),
+        ]),
     updateClaudeSettings(context),
     ...macSkillSteps(context, hasTaskFlow),
   ];

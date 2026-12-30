@@ -1,5 +1,6 @@
 // @ts-check
-// The one instruction file every agent reads: the common rules joined with one workflow file, in generated/AGENTS.md.
+// The one instruction file: the common rules joined with one workflow file, in generated/AGENTS.md. On a Mac, Claude
+// Code, Codex and OpenCode read it. Elsewhere only Claude Code does.
 //
 // Each agent's own place for global instructions becomes a link to it. On Windows a file link needs administrator
 // rights or Developer Mode (https://code.claude.com/docs/en/memory#share-one-file-with-other-coding-tools), so
@@ -233,7 +234,7 @@ export const instructionSteps = (context, workflowFile, places) => {
 
   /** @type {Step} */
   const join = {
-    title: `Joined rules in ${homePath(layout.instructionsFile, homeDirectory)}`,
+    title: `Instruction file in ${homePath(layout.instructionsFile, homeDirectory)}`,
     check: () => checkJoinedRules(layout, files, workflowFile),
     apply: () => files.writeTextAtomic(layout.instructionsFile, joinRules(layout, files, workflowFile)),
   };

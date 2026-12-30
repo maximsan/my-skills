@@ -12,6 +12,12 @@ const MULTI_LINE_STRINGS = /"""[\s\S]*?"""|'''[\s\S]*?'''/g;
 /** A triple quote left over once the closed ones are gone, so the file ends inside a string. */
 const OPEN_MULTI_LINE_STRING = /"""|'''/;
 
+/** A string on one line, whose brackets and # mean nothing. */
+const STRINGS = /"(?:\\.|[^"\\])*"|'[^']*'/g;
+
+/** A comment, once the strings are gone. */
+const COMMENT = /#.*/;
+
 /** The skill entries written as one value above the first table: `skills = …` or `skills.config = …`. */
 const TOP_LEVEL_SKILLS_VALUE = /^\s*skills\s*(=|\.\s*config\s*=)/;
 
@@ -35,6 +41,28 @@ const KEY_VALUE = /^\s*(?<key>\w+)\s*=\s*(?:"(?<text>[^"]*)"|'(?<literal>[^']*)'
  * @typedef {{ kind: "off" } | { kind: "absent" } | { kind: "on" } | { kind: "unreadable", reason: string }} SkillState
  *   off: an entry turns it off. absent: no entry. on: an entry is there, and doesn't turn it off
  */
+
+/**
+ * The settings without the inner lines of lists that span several lines. Such a line can start with `[`, as the start
+ * of a table does.
+ * @param {string} text the settings, without multi-line strings
+ * @returns {string} every other line
+ */
+const withoutListLines = (text) => {
+  let depth = 0;
+
+  return text
+    .split("\n")
+    .filter((line) => {
+      const isOutside = depth === 0;
+      const code = line.replace(STRINGS, "").replace(COMMENT, "");
+
+      depth += code.split("[").length - code.split("]").length;
+
+      return isOutside;
+    })
+    .join("\n");
+};
 
 /**
  * Whether the skill entries are written as one value rather than as `[[skills.config]]` tables. Adding a table would
@@ -94,11 +122,13 @@ const readSkillEntries = (text) => {
  * @returns {SkillState} whether it's off, on, not mentioned, or can't be told
  */
 export const readCodexSkillState = (text, skillPaths) => {
-  const settings = (text ?? "").replace(MULTI_LINE_STRINGS, "\"\"");
+  const withoutLongStrings = (text ?? "").replace(MULTI_LINE_STRINGS, "\"\"");
 
-  if (OPEN_MULTI_LINE_STRING.test(settings)) {
+  if (OPEN_MULTI_LINE_STRING.test(withoutLongStrings)) {
     return { kind: "unreadable", reason: "it has a triple quote that is never closed" };
   }
+
+  const settings = withoutListLines(withoutLongStrings);
 
   if (hasSkillsAsValue(settings)) {
     return { kind: "unreadable", reason: "it lists skills in a form this tool doesn't read" };

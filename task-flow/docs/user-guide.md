@@ -50,7 +50,7 @@ What next?
 > Set up this computer     Do this first, and again after a rule changes. On a Mac, gives Claude
                            Code, Codex and OpenCode the rules and skills. Asks whether to turn on
                            the task flow, which adds its own rules, skills and bug-fix reminder.
-                           Doesn't touch any repo or your git settings.
+                           Doesn't touch your apps or your git settings.
   Check everything works
   Add an app
   Start a task
@@ -84,7 +84,7 @@ claude-rules setup
 ```
 
 First it asks **"Turn on the task flow?"**, on every run. The question has no default: type `y` or `n`. Run `setup`
-again after a rule changes: the rules the agents read are a joined copy, and `setup` builds it again.
+again after a rule changes: the agents read a copy of the rules, and `setup` builds it again.
 
 **On a Mac, whatever you answer,** it:
 
@@ -134,7 +134,7 @@ again after a rule changes: the rules the agents read are a joined copy, and `se
   still works there.
 
 **What it may change:** the files above, and `~/.agents/.skill-lock.json`, where the installer records what it installed.
-`setup` lists them all before the first question. It changes no repo and none of your git settings.
+`setup` lists them all before the first question. It changes no file that git tracks, and none of your git settings.
 
 **What it asks:**
 - **"Turn on the task flow?"**, every time. The other questions come only after a yes.
@@ -153,18 +153,20 @@ again after a rule changes: the rules the agents read are a joined copy, and `se
   The plan names it, and says what to compare it with. The other steps still run.
 - The installer deletes a folder that is in a package skill's place. So when you have a folder of your own there,
   `setup` doesn't install that skill. The plan names the folder.
+- A link of your own in a package skill's place is replaced. The plan says where it led, and that folder stays.
 - A package skill that is installed, but has no link for Claude Code, gets the link. It isn't installed again.
 - A settings file that is a link stays a link. The file it leads to gets the change.
 - A failed skill install doesn't stop the other steps. Its `Fix:` line gives the command to run yourself.
 - An older `setup` loaded the rules with two `@` lines in `projects/CLAUDE.md`. `setup` takes those two lines out, so the
   rules don't load twice, and keeps the rest of that file. On Windows, it takes the same lines out of
-  `~/.claude/CLAUDE.md`, where they are when you set up by hand. The lines stay while something blocks the joined rules.
+  `~/.claude/CLAUDE.md`, where they are when you set up by hand. The lines stay while something blocks the instruction file.
 - If `projects/.claude/skills` is a real folder with files in it, `setup` never deletes it, because it may hold your
   own skills. It adds its links beside them, and leaves alone any of yours with the same name as one of ours.
 - If `projects/.claude/skills` is one link to this repo's skills folder, as `setup` made it before the skills lived in
   two folders, `setup` replaces that link with one link per skill. Removing a link deletes nothing it points at.
 
-In `settings.json`, only the entries above are added or updated. Your other settings and hooks stay, and so do any
+In `settings.json`, only the entries above are added or updated. On a Mac, `frontend-design`'s line is also removed from
+`skillOverrides`, which had stopped Claude Code from loading that skill on its own. Your other settings and hooks stay, and so do any
 fields you add to the reminder's own entry. If the file isn't valid JSON in the shape Claude Code uses, `setup` leaves
 it exactly as it is and tells you. The same goes for Codex's `config.toml`: `setup` only ever adds lines at its end, and
 leaves a file it can't read safely.
@@ -186,7 +188,7 @@ Turn on the task flow? [y/n] y
 Your apps live in ~/projects? [Y/n]
 
 Plan
-  1  Joined rules in ~/projects/<this repo>/generated/AGENTS.md — join rules/common.md and
+  1  Instruction file in ~/projects/<this repo>/generated/AGENTS.md — join rules/common.md and
      task-flow/rules/task-flow.md into it
   2  Claude Code's rules in ~/.claude/CLAUDE.md — link it to ~/projects/<this repo>/generated/AGENTS.md
   3  Skill links in projects/.claude/skills/ — link create, debug, design-preferences, …
@@ -196,7 +198,7 @@ Plan
 
 Go ahead? [Y/n]
 
-  ✔ Joined rules in ~/projects/<this repo>/generated/AGENTS.md
+  ✔ Instruction file in ~/projects/<this repo>/generated/AGENTS.md
   ✔ Claude Code's rules in ~/.claude/CLAUDE.md — linked
   ✔ Skill links in projects/.claude/skills/ — linked (18 skills)
   ✔ Bug-fix reminder in ~/.claude/settings.json — created

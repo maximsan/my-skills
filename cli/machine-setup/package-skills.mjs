@@ -6,7 +6,7 @@
 /** The agents a package skill is installed for, by the names `npx skills` gives them. */
 const EVERY_AGENT = ["claude-code", "codex", "opencode"];
 
-/** Claude Code has its own copy of these skills, or doesn't need them. */
+/** Claude Code has its own `skill-creator`, and `find-skills` is only for the other two agents. */
 const WITHOUT_CLAUDE_CODE = ["codex", "opencode"];
 
 /**

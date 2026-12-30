@@ -2,7 +2,7 @@
 // The task flow's optional step in `setup`, asked every time: what turning it on finds, asks and does.
 //
 // It links the skills into the projects folder, and adds the bug-fix reminder hook to your personal Claude Code
-// settings. The task flow's rules reach Claude Code through the joined instruction file, which machine setup builds. No
+// settings. The task flow's rules reach Claude Code through the instruction file, which machine setup builds. No
 // repo is touched, and neither are your git settings. Keeping each app's notes out of git happens per app, in
 // `add-app`.
 
@@ -40,8 +40,8 @@ import { skillFolderPath } from "../lib/skill-links.mjs";
  */
 
 /**
- * Takes out the lines that load one rule file each, since the joined instruction file carries the same rules. They stay
- * while Claude Code can't be given the joined file, because they are then the only rules it has.
+ * Takes out the lines that load one rule file each, since the instruction file carries the same rules. They stay
+ * while Claude Code can't be given the instruction file, because they are then the only rules it has.
  * @param {Context} context the run's layout, files, operating system and home folder
  * @param {string} workflowFile the workflow file joined into the instruction file
  * @returns {Step[]} one step per file with such a line
@@ -59,7 +59,7 @@ export const removeOldRuleLines = (context, workflowFile) => {
       ].some(({ status }) => status === "blocked");
 
       return isNewFileBlocked
-        ? { status: "skipped", reason: "Claude Code can't be given the joined rules yet, so these lines stay" }
+        ? { status: "skipped", reason: "Claude Code can't be given the instruction file yet, so these lines stay" }
         : {
             status: "todo",
             reason: "remove the @ lines that load the rules one file at a time, so they don't load twice, after a "
@@ -209,12 +209,13 @@ export const taskFlowFindings = ({ layout: coreLayout, files, homeDirectory }) =
  * @returns {Promise<TaskFlowAnswers | { stop: import("../../../cli/lib/contract.mjs").Stop }>} the answers, or why
  *   setup stops
  */
-export const askTaskFlowQuestions = async ({ layout: coreLayout, files, ask, platform, homeDirectory }) => {
-  const layout = taskFlowLayout(coreLayout);
+export const askTaskFlowQuestions = async (context) => {
+  const { files, ask, homeDirectory } = context;
+  const layout = taskFlowLayout(context.layout);
   const projectsFolder = homePath(layout.projectsDirectory, homeDirectory);
 
   // Once the task flow is on, the projects folder was confirmed on an earlier run.
-  const isConfirmed = isTaskFlowOn(layout, files, platform);
+  const isConfirmed = isTaskFlowOn(context);
   const isRightFolder = isConfirmed || (await ask.confirm(`Your apps live in ${projectsFolder}?`, true));
 
   if (!isRightFolder) {
@@ -247,13 +248,6 @@ export const taskFlowSteps = (context, answers) => [
 ];
 
 /**
- * Whether the task flow is on on this computer, as setup's follow-up and next step need it.
- * @param {Context} context the run's layout, files and platform
- * @returns {boolean} true when the task flow's rules are loaded
- */
-export const isTaskFlowOnHere = ({ layout, files, platform }) => isTaskFlowOn(taskFlowLayout(layout), files, platform);
-
-/**
  * The question setup's follow-up asks: add an app now, while the task flow is on and an app isn't added yet.
  * @param {Context} context the run's layout, files and platform
  * @returns {string | null} the question, or null when there's nothing to offer
@@ -261,7 +255,7 @@ export const isTaskFlowOnHere = ({ layout, files, platform }) => isTaskFlowOn(ta
 export const addAppQuestion = (context) => {
   const isAppLeft = listAppFolders(taskFlowLayout(context.layout), context.files).some((app) => !app.hasOurNotes);
 
-  return isTaskFlowOnHere(context) && isAppLeft ? "Add an app now?" : null;
+  return isTaskFlowOn(context) && isAppLeft ? "Add an app now?" : null;
 };
 
 /** setup's "Next:" line once the task flow is on. */

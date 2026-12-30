@@ -326,8 +326,8 @@ example), it sits next to the file: `CLAUDE.md.bak`.
 
 **`AGENTS.md`** — A rules file several AI coding tools read. By default, Claude Code reads it only when there's no
 `CLAUDE.md` or `CLAUDE.local.md` in the folder or any folder above it. An app added with `add-app` has a
-`CLAUDE.local.md`, so Claude won't read that app's `AGENTS.md`. On a Mac, `setup` changes that setting, and Claude reads
-both. `add-app` says which applies, and leaves the file alone.
+`CLAUDE.local.md`, so Claude won't read that app's `AGENTS.md`. On a Mac, `setup` changes a Claude Code setting, so
+Claude reads both files. `add-app` says which applies, and leaves the file alone.
 
 **the task flow's workflow rules** — `task-flow/rules/task-flow.md`. They hold task folders and the task skills.
 `claude-rules setup` joins them into the instruction file when you turn the task flow on.

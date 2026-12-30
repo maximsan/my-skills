@@ -218,6 +218,25 @@ describeMac("setup on a Mac without the package skills", () => {
     assert.match(second.output, /^Done\.$/m);
   });
 
+  test("an install that stops before SKILL.md is written counts as failed", async () => {
+    sandbox.env.STAND_IN_HALF_INSTALLED = "improve";
+
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.FAILED);
+    assert.match(output, /improve not installed: npx ended with exit code 0/);
+  });
+
+  test("your own link in a package skill's place is replaced, the plan says where it led, and that stays", async () => {
+    writeInHome("mine/improve/notes.md", "mine");
+    linkInHome(".claude/skills/improve", inHome("mine/improve"));
+
+    const { output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.match(output, /replace the link ~\/\.claude\/skills\/improve, which leads to ~\/mine\/improve/);
+    assert.equal(readInHome("mine/improve/notes.md"), "mine");
+  });
+
   test("--dry-run shows the plan and writes nothing, even from a git worktree", async () => {
     writeFileSync(join(sandbox.repoRoot, ".git"), "gitdir: /repo/.git/worktrees/build-setup\n");
     writeInHome(".claude/CLAUDE.md", "mine\n");
@@ -276,7 +295,7 @@ describeMac("setup on a Mac that has the package skills", () => {
 
     const { output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
 
-    assert.match(output, /Joined rules in .* — build it again from rules\/common\.md and rules\/workflows/);
+    assert.match(output, /Instruction file in .* — build it again from rules\/common\.md and rules\/workflows/);
     assert.match(readInHome(".codex/AGENTS.md"), /# A new common rule/);
     assert.ok(!existsSync(inHome(".codex/AGENTS.md.bak")), "a link needs no backup");
   });
@@ -391,6 +410,7 @@ describeMac("setup on a Mac that has the package skills", () => {
   test.each([
     ["[skills]\nconfig = []\n", "in a form this tool doesn't read"],
     ["skills = { config = [] }\n\n[features]\na = true\n", "in a form this tool doesn't read"],
+    ["notify = [\n  [\"a\"],\n]\nskills.config = []\n", "in a form this tool doesn't read"],
     ["notes = \"\"\"\nnever closed\n", "a triple quote that is never closed"],
     [
       "[[skills.config]]\npath = \"~/.agents/skills/skill-creator/SKILL.md\"\nenabled = true\n",
@@ -432,6 +452,14 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.match(readInHome("dotfiles/config.toml"), /\[\[skills\.config\]\]/);
   });
 
+  test("a settings link whose file doesn't exist yet stays a link, and the file is made", async () => {
+    linkInHome(".claude/settings.json", inHome("dotfiles/settings.json"));
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.ok(lstatSync(inHome(".claude/settings.json")).isSymbolicLink());
+    assert.match(readInHome("dotfiles/settings.json"), /claude-md-and-agents-md/);
+  });
+
   test("a skills folder that is a link itself is named with the folder it leads to", async () => {
     mkdirSync(inHome("dotfiles/skills"), { recursive: true });
     linkInHome(".claude/skills", inHome("dotfiles/skills"));
@@ -459,12 +487,14 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.notEqual(healthy.exitCode, EXIT_CODES.FAILED, healthy.output);
 
     writeFileSync(sandbox.layout.commonRulesFile, "# A new common rule\n");
+    writeFileSync(sandbox.layout.projectsClaudeFile, `${toImportLine(sandbox.layout.commonRulesFile)}\n`);
     unlinkSync(inHome(".codex/AGENTS.md"));
 
     const { exitCode, output } = await checkMac();
 
     assert.equal(exitCode, EXIT_CODES.FAILED);
-    assert.match(output, /✖ Joined rules in .* — not set up: a rule changed since it was built/);
+    assert.match(output, /✖ Instruction file in .* — not set up: a rule changed since it was built/);
+    assert.match(output, /✖ Old rule lines in .* — not set up/);
     assert.match(output, /✖ Codex's rules in ~\/\.codex\/AGENTS\.md — not set up: the file doesn't exist yet/);
     assert.match(output, /Fix: Run claude-rules setup\./);
   });
@@ -504,7 +534,7 @@ describeMac("setup on a Mac that has the package skills", () => {
     const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
 
     assert.equal(exitCode, EXIT_CODES.FAILED);
-    assert.match(output, /Old rule lines in .* — skipped: Claude Code can't be given the joined rules yet/);
+    assert.match(output, /Old rule lines in .* — skipped: Claude Code can't be given the instruction file yet/);
     assert.equal(readFileSync(sandbox.layout.projectsClaudeFile, "utf8"), oldText);
   });
 

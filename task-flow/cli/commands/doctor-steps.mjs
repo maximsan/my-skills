@@ -125,11 +125,11 @@ const checkRulesAndImports = (context) => {
     return result;
   }
 
-  // Claude Code's global file is your own text on Windows only. Elsewhere it is a link to the joined rules.
+  // Claude Code's global file is your own text on Windows only. Elsewhere it is a link to the instruction file.
   const claudeFile = agentPaths(context.homeDirectory).claudeInstructions.path;
   const ownFiles = [
     { path: layout.projectsClaudeFile, shownPath: shortPath(layout, layout.projectsClaudeFile) },
-    ...(context.files.inspectPath(claudeFile).kind === "file"
+    ...(context.platform === "win32"
       ? [{ path: claudeFile, shownPath: homePath(claudeFile, context.homeDirectory) }]
       : []),
   ];

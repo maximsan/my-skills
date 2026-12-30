@@ -155,6 +155,7 @@ const runNpx = ({ env, homeDirectory, platform, signal }, args) => {
     signal,
     timeoutMs: INSTALL_TIMEOUT_MS,
     shell: isWindows,
+    killTreeOn: platform,
   });
 };
 
@@ -164,6 +165,8 @@ const runNpx = ({ env, homeDirectory, platform, signal }, args) => {
  * @property {string[]} toInstall skills that aren't in the shared skills folder
  * @property {string[]} toLink installed skills that Claude Code has no working link to yet
  * @property {string[]} inTheWay full paths of the folders and files that installing or linking would replace
+ * @property {string[]} missing every skill that isn't there for all its agents yet, whatever stands in its way
+ * @property {{ path: string, target: string }[]} toReplace links that installing or linking replaces
  */
 
 /**
@@ -179,7 +182,7 @@ const readPackageSkills = ({ files, homeDirectory }, { agents, skills }) => {
   const isForClaude = agents.includes("claude-code");
 
   /** @type {PackageSkillsFound} */
-  const found = { toInstall: [], toLink: [], inTheWay: [] };
+  const found = { toInstall: [], toLink: [], inTheWay: [], missing: [], toReplace: [] };
 
   /**
    * Whether replacing what's at a path would lose something. A link or an empty folder holds nothing of its own.
@@ -197,16 +200,32 @@ const readPackageSkills = ({ files, homeDirectory }, { agents, skills }) => {
     const claudePath = join(claudeSkills, name);
     const isInstalled = files.exists(join(sharedPath, "SKILL.md"));
     const isMissingForClaude = isForClaude && !files.exists(join(claudePath, "SKILL.md"));
-    const replaced = [
-      ...(isInstalled ? [] : [sharedPath]),
-      ...(isForClaude && (!isInstalled || isMissingForClaude) ? [claudePath] : []),
-    ].filter(holdsSomething);
 
-    if (replaced.length > 0) {
-      found.inTheWay.push(...replaced);
-    } else if (!isInstalled) {
+    if (isInstalled && !isMissingForClaude) {
+      continue;
+    }
+
+    found.missing.push(name);
+
+    const pathsToFill = [...(isInstalled ? [] : [sharedPath]), ...(isForClaude ? [claudePath] : [])];
+    const inTheWay = pathsToFill.filter(holdsSomething);
+
+    if (inTheWay.length > 0) {
+      found.inTheWay.push(...inTheWay);
+      continue;
+    }
+
+    for (const path of pathsToFill) {
+      const info = files.inspectPath(path);
+
+      if (info.kind === "link") {
+        found.toReplace.push({ path, target: info.target });
+      }
+    }
+
+    if (!isInstalled) {
       found.toInstall.push(name);
-    } else if (isMissingForClaude) {
+    } else {
       found.toLink.push(name);
     }
   }
@@ -245,13 +264,14 @@ const linkInstalledForClaude = ({ files, homeDirectory }, names) => {
  */
 const installGroup = (context, group) => {
   const { repo, agents, skills } = group;
+  const { homeDirectory } = context;
   const agentNames = agents.map((agent) => AGENT_NAMES.get(agent)).join(", ");
 
   return {
     title: `Skills from ${repo} for ${agentNames}`,
     canFailAlone: true,
     check: () => {
-      const { toInstall, toLink, inTheWay } = readPackageSkills(context, group);
+      const { toInstall, toLink, inTheWay, toReplace } = readPackageSkills(context, group);
 
       if (toInstall.length === 0 && toLink.length === 0) {
         return inTheWay.length > 0
@@ -262,6 +282,8 @@ const installGroup = (context, group) => {
       const work = [
         ...(toInstall.length > 0 ? [`install ${toInstall.join(", ")}`] : []),
         ...(toLink.length > 0 ? [`link ${toLink.join(", ")} for Claude Code`] : []),
+        ...toReplace.map(({ path, target }) =>
+          `replace the link ${homePath(path, homeDirectory)}, which leads to ${homePath(target, homeDirectory)}`),
       ];
 
       return { status: "todo", reason: work.join("; ") };
@@ -283,8 +305,8 @@ const installGroup = (context, group) => {
       }
 
       // The installer ends with exit code 0 even when the repo has no skill of that name, so the folders decide.
-      const after = readPackageSkills(context, group);
-      const notInstalled = toInstall.filter((name) => [...after.toInstall, ...after.toLink].includes(name));
+      const { missing } = readPackageSkills(context, group);
+      const notInstalled = toInstall.filter((name) => missing.includes(name));
 
       if (notInstalled.length === 0) {
         return;

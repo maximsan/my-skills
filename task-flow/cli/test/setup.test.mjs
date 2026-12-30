@@ -59,7 +59,7 @@ const putPackageSkills = () => {
 };
 
 /**
- * The joined instruction file's text.
+ * The instruction file's text.
  * @returns {string} the text
  */
 const joinedRules = () => readFileSync(sandbox.layout.instructionsFile, "utf8");
@@ -80,7 +80,7 @@ test("a fresh computer: every step done, and the global git config untouched", a
   assert.match(ui.text(), /All 5 done\./);
   assert.match(ui.text(), /Next: add your first app: claude-rules add-app$/m);
 
-  // A Windows checkout ends the rule files' lines with \r\n; the joined file always uses \n.
+  // A Windows checkout ends the rule files' lines with \r\n; the instruction file always uses \n.
   const commonRules = readFileSync(sandbox.layout.commonRulesFile, "utf8").replaceAll("\r\n", "\n").trim();
 
   assert.ok(joinedRules().includes(commonRules));
@@ -111,7 +111,7 @@ test("a second run finds everything already done, asks no confirmation, and does
   assert.match(output, /Nothing to do — everything is already in place\./);
   assert.equal(scriptedAsk.questions.length, 1, "the projects folder was confirmed on the first run");
   assert.match(scriptedAsk.questions.join(), /Turn on the task flow\?/, "the task flow is asked about every time");
-  assert.equal(output.match(/Joined rules in/g)?.length, 1, "the rows are shown in the plan only");
+  assert.equal(output.match(/Instruction file in/g)?.length, 1, "the rows are shown in the plan only");
   assert.doesNotMatch(output, /\n\n\nNothing to do/, "one blank line between the plan and the heading");
 });
 
@@ -169,7 +169,13 @@ test("on Windows, rule lines put in your own CLAUDE.md by hand make way for the 
 
   putPackageSkills();
 
-  const answers = [TURN_ON, RIGHT_FOLDER, GO_AHEAD];
+  const before = makeContext(sandbox, { platform: "win32" });
+
+  await runCommand(doctor, before.context);
+  assert.doesNotMatch(before.ui.text(), /The task flow is off/);
+
+  // The projects folder isn't asked about: these lines say the task flow is on already.
+  const answers = [TURN_ON, GO_AHEAD];
 
   await runCommand(setup, makeContext(sandbox, { answers, platform: "win32" }).context);
   assert.equal(
@@ -280,7 +286,7 @@ test("--dry-run shows the plan and writes nothing", async () => {
   const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER], options: { dryRun: true } });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK);
-  assert.match(ui.text(), /^ {2}1 {2}Joined rules in .* — join rules\/common\.md and task-flow\/rules\/task-flow\.md/m);
+  assert.match(ui.text(), /^ {2}1 {2}Instruction file in .* — join rules\/common\.md and task-flow\/rules\//m);
   assert.match(
     ui.text(),
     /^ {2}3 {2}Skill links in projects\/\.claude\/skills\/ — link create, debug, .*task-plan/m,

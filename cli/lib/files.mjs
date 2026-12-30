@@ -210,9 +210,13 @@ export const createFiles = ({ platform }) => {
    */
   const writeTextAtomic = (path, text) => {
     assertWritable("write", path);
-    mkdirSync(dirname(path), { recursive: true });
 
-    const realFile = realPath(path) ?? path;
+    // A link can lead to a file that doesn't exist yet, which has no real path.
+    const info = inspectPath(path);
+    const realFile = realPath(path) ?? (info.kind === "link" ? info.target : path);
+
+    mkdirSync(dirname(realFile), { recursive: true });
+
     const temporaryPath = `${realFile}${TEMPORARY_SUFFIX}`;
     const mode = existsSync(realFile) ? statSync(realFile).mode & PERMISSION_BITS : undefined;
 

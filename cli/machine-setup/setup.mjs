@@ -5,7 +5,7 @@
 // no --yes. Then it gives the agents this repo's rules and skills:
 // - on a Mac, always: Claude Code, Codex and OpenCode get the rules, this repo's skills and the package skills;
 // - elsewhere, only with the task flow on: Claude Code gets the rules and the two package skills the task flow loads.
-// It never uninstalls or deletes anything.
+// It never uninstalls a skill, and never deletes a file of yours or a folder with anything in it.
 
 import { agentPaths } from "../lib/agent-paths.mjs";
 import { COMMAND_NAME } from "../lib/constants.mjs";
@@ -134,7 +134,7 @@ export const setup = {
   summary:
     "Do this first, and again after a rule changes. On a Mac, gives Claude Code, Codex and OpenCode the rules and "
     + "skills. Asks whether to turn on the task flow, which adds its own rules, skills and bug-fix reminder. Doesn't "
-    + "touch any repo or your git settings.",
+    + "touch your apps or your git settings.",
   flags: ["dry-run"],
   mayChange,
 

@@ -20,7 +20,7 @@ same command again." The messages you're most likely to see:
 | `is committed to this repo, so it's the app's file` | A commit in the app took in `CLAUDE.local.md` | In the app, stop tracking it and keep the file: `git rm --cached CLAUDE.local.md`. Commit that, then run `add-app` again. The tool won't change it |
 | `is inside the repo at …, not its top folder` | You pointed `add-app` at a sub-folder | Run `add-app` on the top folder it names |
 | `This repo's path has a space in it` | Claude may not load the rules from a path with a space | If the rules don't load, move the projects folder to a path without spaces |
-| `… not installed: npx …` | `setup` couldn't install a skill the task flow loads. The other steps ran | Run the `npx skills add` command its `Fix:` line shows, to see why. With no network access, copy the skill's folder into `~/.agents/skills/` and `~/.claude/skills/` from a computer that has it. Then run `setup` again |
+| `… not installed: npx …` | `setup` couldn't install a package skill, which is a skill from someone else's repo. The other steps ran | Run the `npx skills add` command its `Fix:` line shows, to see why. With no network access, copy the skill's folder into `~/.agents/skills/` and `~/.claude/skills/` from a computer that has it. Then run `setup` again |
 | `This copy of the repo is a git worktree` | The rules and skills would stop loading once the worktree is deleted | Run `setup` from the main clone |
 | `This needs answers — run it in a terminal, or add --yes.` | It was run without a terminal to ask in, e.g. from a script | Run it in PowerShell. `add-app` and `new-task` also take `--yes`; `setup` doesn't, because its task flow question has no default |
 | `Something unexpected went wrong` | A bug in the tool | Run the same command with `--debug`, and share the output |
@@ -100,8 +100,18 @@ Linux the whole file is a link, so delete the link. If `setup` found a file ther
 `CLAUDE.md.bak` next to it, and you can restore that. A `projects/CLAUDE.md.bak` is the file an older `setup` had added
 its lines to.
 
-`setup` also installed two package skills, `tdd` and `writing-for-agents`, if you didn't have them. To remove them, run
-`npx skills remove -g tdd writing-for-agents`.
+On Windows and Linux, `setup` also installed two package skills, `tdd` and `writing-for-agents`, if you didn't have them.
+To remove them, run `npx skills remove -g tdd writing-for-agents`.
+
+On a Mac, `setup` put more in your home folder:
+
+- **Rules:** delete the links `~/.codex/AGENTS.md` and `~/.config/opencode/AGENTS.md`. A file that was there is beside
+  each one, as `AGENTS.md.bak`.
+- **Skill links:** delete the links in `~/.agents/skills/` and `~/.claude/skills/` that lead to this repo.
+- **Package skills:** run `npx skills remove -g` and pick them. The list is in
+  [`package-skills.mjs`](../../cli/machine-setup/package-skills.mjs).
+- **Claude Code's settings:** in `~/.claude/settings.json`, delete `cc-plugin-agents-md@builtin` from `pluginConfigs`.
+- **Codex's settings:** in `~/.codex/config.toml`, delete the `[[skills.config]]` entry for `skill-creator`.
 
 In `~/.claude/settings.json`, delete the bug-fix reminder's entry: the one whose `command` names
 `bug-fix-reminder.mjs`. Keep the rest of the file. To switch every hook off at once instead, set

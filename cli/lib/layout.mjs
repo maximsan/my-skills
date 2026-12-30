@@ -22,7 +22,7 @@ const HOME_PREFIX = "~/";
  *   folders
  * @property {string} commonRulesFile the rules for every machine
  * @property {string} githubFlowRulesFile the rules for working through GitHub, used while the task flow is off
- * @property {string} instructionsFile the one instruction file `setup` joins from the rules, which every agent reads.
+ * @property {string} instructionsFile the one instruction file `setup` joins from the rules, which the agents read.
  *   Git ignores it
  * @property {string} skillsSource this repo's skills folder, for the skills every machine can use
  * @property {string} packageFile this repo's package.json, for --version

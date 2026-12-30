@@ -5,8 +5,9 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { PassThrough } from "node:stream";
+import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, beforeEach, describe, test } from "vitest";
 import { createAsker } from "../lib/ask.mjs";
 import { NeedsTerminalError, StepFailure, StoppedError } from "../lib/errors.mjs";
@@ -278,14 +279,22 @@ describe("running programs", () => {
     assert.ok(result.durationMs < 2000, `took ${result.durationMs}ms`);
   });
 
-  test("a timeout ends the wait even while a program the child started keeps its output open", async () => {
-    const child = "setTimeout(() => {}, 4000)";
+  test("a timeout ends the wait, and stops the programs the child started too", async () => {
+    const marker = join(mkdtempSync(join(tmpdir(), "claude-rules-exec-")), "still-running");
+    const child = `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(marker)}, ""), 2000)`;
     const parent = `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(child)}], `
-      + "{ stdio: \"inherit\" }); setTimeout(() => {}, 4000)";
-    const result = await runProcess(process.execPath, ["-e", parent], { cwd: tmpdir(), timeoutMs: 1000 });
+      + "{ stdio: \"inherit\" }); setTimeout(() => {}, 10000)";
+    const result = await runProcess(process.execPath, ["-e", parent], {
+      cwd: tmpdir(),
+      timeoutMs: 1000,
+      killTreeOn: process.platform,
+    });
 
     assert.equal(result.timedOut, true);
-    assert.ok(result.durationMs < 3000, `it waited ${result.durationMs} ms`);
+    assert.ok(result.durationMs < 1900, `it waited ${result.durationMs} ms`);
+    await wait(2000);
+    assert.ok(!existsSync(marker), "the child's own child was stopped");
+    rmSync(dirname(marker), { recursive: true });
   });
 
   test("a program that isn't installed is reported, not thrown", async () => {

@@ -112,14 +112,14 @@ start to finish: [the worked example](EXAMPLE.md).
 
 ## Updating
 
-With a clone, run `git pull` in this repo's folder, then `claude-rules setup`. The rules Claude reads are a joined copy,
+With a clone, run `git pull` in this repo's folder, then `claude-rules setup`. Claude reads a copy of the rules,
 and `setup` builds it again.
 
 With a copied folder, replace it whole. Copying over the old folder never deletes a file the repo removed.
 
 1. Rename this repo's folder, e.g. from `<this repo>` to `<this repo>-old`.
 2. Copy the new folder in, under the old name.
-3. Run `claude-rules setup`, which builds the joined rules in the new folder.
+3. Run `claude-rules setup`, which builds the instruction file in the new folder.
 4. Run `claude-rules doctor`. Delete `<this repo>-old` once doctor passes.
 
 The path stays the same, so the `claude-rules` command keeps working without reinstalling. Keep your own skills in

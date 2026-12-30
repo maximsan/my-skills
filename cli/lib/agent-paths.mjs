@@ -1,6 +1,6 @@
 // @ts-check
-// Where each agent reads its instructions, skills and settings in the home folder, on macOS. Another system adds its
-// paths here, and the steps that use them stay the same.
+// Where each agent reads its instructions, skills and settings in the home folder. Claude Code's paths and the shared
+// skills folder are used on every system, and the others on a Mac only.
 //
 // Claude Code's settings file is in machine-setup/claude-settings.mjs, beside the code that edits it.
 

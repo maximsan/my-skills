@@ -115,7 +115,7 @@ broken.
 | `lib/runner.mjs` | The runner that takes every command through the six stages |
 | `lib/recap.mjs` | How the runner words its results: the plan labels, the recap and report rows, and the closing lines |
 | `lib/layout.mjs` | Where this repo's own files live, worked out from its location |
-| `lib/agent-paths.mjs` | Where each agent reads its instructions, skills and settings in the home folder. Another system adds its paths here |
+| `lib/agent-paths.mjs` | Where each agent reads its instructions, skills and settings in the home folder |
 | `lib/instructions.mjs` | The one instruction file: joining it from the rules, and pointing each agent at it. `setup` and `doctor` share its checks |
 | `lib/tools.mjs` | Whether Node, git and `gh` are ready, whether this copy is a git worktree, and which copy the `claude-rules` command runs |
 | `task-flow/cli/lib/layout.mjs` | Where the task flow's files live, worked out from the core's layout; how paths are shown |

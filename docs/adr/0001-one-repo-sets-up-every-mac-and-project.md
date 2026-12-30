@@ -26,8 +26,9 @@ alternative:
 - **One global instruction file,** linked into each agent's place for it. Cursor has no such place, so its copy is
   pasted by hand, and `doctor` reports when that copy is out of date. `setup` builds the global instruction file
   from two files: `rules/common.md`, and `rules/workflows/github-flow.md` or, when the task flow is on, the task
-  flow's own rules file. A rule both ways of working share is written once, in `common.md`. On Windows, Claude Code's
-  file imports the global one instead, because a file link there needs administrator rights or Developer Mode.
+  flow's own rules file. A rule both ways of working share is written once, in `common.md`. On Windows,
+  `~/.claude/CLAUDE.md` imports the global instruction file instead of being a link to it, because a file link there
+  needs administrator rights or Developer Mode.
 - **One list of [command policies](../GLOSSARY.md),** such as asking before `git push`. `setup` writes it into each
   agent's own format. Each agent saves its own "always allow" answers in a file it rewrites itself, so that file
   stays outside the repo.

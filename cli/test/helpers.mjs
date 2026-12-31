@@ -170,6 +170,11 @@ export const makeSandbox = ({ withCli = false, folderName = "claude-rules-test-"
     USERPROFILE: home,
     GIT_CONFIG_GLOBAL: globalGitConfig,
     GIT_CONFIG_NOSYSTEM: "1",
+
+    // After a commit, git cleans up in the background. Its lock file could then appear while a test compares folders.
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "maintenance.auto",
+    GIT_CONFIG_VALUE_0: "false",
     GIT_AUTHOR_NAME: "Test",
     GIT_AUTHOR_EMAIL: "test@example.com",
     GIT_COMMITTER_NAME: "Test",

@@ -56,7 +56,7 @@ contradicts your change is evidence, not text to update.
   pick silently and report such a choice afterwards. This holds mid-task as much as at the start.
 - Otherwise, take the usual option without asking.
 - First check what the code, the ticket and these rules already answer. Then ask only what is open.
-- Give the options, each explained, with one recommended. Use the agent's question tool, or a short numbered list.
+- Give the options, each explained, with one recommended. Use the agent's question tool, or else a short numbered list.
 - Name what each question is about in plain words. Give any code name in it one line saying what it is.
 - Before profiling, deleting tests or starting a broad audit, agree on the question, scope, time limit and when to stop.
 - Ask me when unsure about Belarusian wording.

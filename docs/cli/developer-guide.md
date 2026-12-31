@@ -106,7 +106,7 @@ broken.
 | `machine-setup/package-skills.mjs` | The list of package skills, each with its source repo and its agents |
 | `machine-setup/codex-step.mjs`, `machine-setup/codex-settings.mjs` | setup's step for Codex's settings, and the pure functions that read them and add its one entry |
 | `machine-setup/doctor.mjs` | Checks Node, git and the `claude-rules` command, then the task flow's checks while it's on. Changes nothing |
-| `machine-setup/claude-settings.mjs` | Parses your Claude settings file's text and builds its new text, with the settings that carry the rules on a Mac |
+| `machine-setup/claude-settings.mjs` | Parses your Claude settings file's text and builds its new text. Holds the two settings `setup` changes on a Mac |
 | `task-flow/cli/lib/reminder-settings.mjs` | The bug-fix reminder's hook entry in your Claude settings, for `setup` and `doctor` |
 | `machine-setup/part.mjs`, `task-flow/cli/part.mjs` | Each part's commands, and the task flow's status line for the menu |
 | `task-flow/cli/commands/setup-steps.mjs` | The task flow's setup: the skill links in the projects folder, the bug-fix reminder in your Claude settings, and taking out the rule lines an older setup wrote |

@@ -35,8 +35,8 @@ const WEBPACK_CONFIG_NAME = /^webpack\.config\./;
  */
 
 /**
- * Whether a folder in the projects folder may be an app. Dot-folders, this repo itself and the shared folders aren't.
- * @param {import("./layout.mjs").TaskFlowLayout} layout this repo's folder name
+ * Whether a folder in the projects folder may be an app. Dot-folders, the skills repo and the shared folders aren't.
+ * @param {import("./layout.mjs").TaskFlowLayout} layout the skills repo's folder name
  * @param {string} name the folder's name
  * @returns {boolean} true when the name can be an app's
  */

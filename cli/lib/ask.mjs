@@ -45,7 +45,7 @@ const KEY_SEPARATOR = ", ";
  */
 
 /**
- * The question-asker every command uses. Most tests swap it for the scripted one in makeContext().
+ * The question-asker every command uses. Most tests use the scripted asker from makeContext() instead.
  * @param {AskerOptions} options the input and output streams, the stop signal, and how to answer
  * @returns {Asker} the questions a command can ask, and a way to release the keyboard
  */
@@ -391,7 +391,8 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
   };
 
   /**
-   * A free-text answer, asked again until `validate` accepts it. It has no default, so --yes can't answer it.
+   * A free-text answer, asked again until `validate` accepts it. The question has no default, so --yes makes it
+   * throw a UsageError.
    * @param {string} question the question shown to the user
    * @param {(answer: string) => string | null} validate gives an error message, or null when the answer is fine
    * @returns {Promise<string>} the accepted answer

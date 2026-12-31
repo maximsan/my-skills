@@ -135,7 +135,7 @@ export const newTask = {
   askQuestions: async ({ args, ask, options }) => {
     const [, argument] = args;
 
-    // A ticket has no default for --yes to take, so this stops with the command to run.
+    // The ticket question has no default, so --yes can't answer it. The fix shows the command that names the ticket.
     if (!argument && options.yes) {
       return {
         stop: {

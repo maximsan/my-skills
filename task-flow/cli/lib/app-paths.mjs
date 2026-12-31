@@ -9,7 +9,7 @@
 export const NOTES_FILE = "CLAUDE.local.md";
 
 /** The folder for lasting notes about the app, which skills read and `task-learn` writes. */
-export const DOCS_FOLDER = "docs/ai";
+const DOCS_FOLDER = "docs/ai";
 
 /**
  * The folders this tool creates in each app. Task folders aren't among them: they live in the projects folder, in

@@ -9,7 +9,7 @@ import { spawn } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
-/** More output than any git command here produces. Past this, output is dropped and marked as truncated. */
+/** More output than any git command here produces. Past this, output is dropped. */
 const MAX_OUTPUT_CHARACTERS = 1_000_000;
 
 /**
@@ -20,7 +20,6 @@ const MAX_OUTPUT_CHARACTERS = 1_000_000;
  * @property {boolean} timedOut the timeout fired and the program was killed
  * @property {boolean} aborted the run's signal fired (Ctrl+C) and the program was killed
  * @property {boolean} failedToStart the program couldn't be started, usually because it isn't installed
- * @property {boolean} truncated output passed the cap and was cut
  * @property {number} durationMs how long the program ran, in milliseconds
  */
 
@@ -28,21 +27,10 @@ const MAX_OUTPUT_CHARACTERS = 1_000_000;
  * Adds a chunk of a program's output to what was collected so far, keeping the total under the cap.
  * @param {string} text the output collected so far
  * @param {Buffer} chunk the next piece of output
- * @returns {{ text: string, truncated: boolean }} the combined output, and whether some of it was cut
+ * @returns {string} the combined output, cut at the cap
  */
-const appendCapped = (text, chunk) => {
-  if (text.length >= MAX_OUTPUT_CHARACTERS) {
-    return { text, truncated: true };
-  }
-
-  const combined = text + chunk.toString("utf8");
-
-  if (combined.length <= MAX_OUTPUT_CHARACTERS) {
-    return { text: combined, truncated: false };
-  }
-
-  return { text: combined.slice(0, MAX_OUTPUT_CHARACTERS), truncated: true };
-};
+const appendCapped = (text, chunk) =>
+  (text.length >= MAX_OUTPUT_CHARACTERS ? text : (text + chunk.toString("utf8")).slice(0, MAX_OUTPUT_CHARACTERS));
 
 /**
  * Stops a program and every program it started, such as the installer that npx starts. Otherwise they keep running, and
@@ -91,7 +79,6 @@ export const runProcess = (
     const startedAt = Date.now();
     let stdout = "";
     let stderr = "";
-    let truncated = false;
     let timedOut = false;
     let settled = false;
 
@@ -151,22 +138,15 @@ export const runProcess = (
         timedOut,
         aborted: Boolean(signal?.aborted),
         failedToStart,
-        truncated,
         durationMs: Date.now() - startedAt,
       });
     };
 
     child.stdout.on("data", (chunk) => {
-      const next = appendCapped(stdout, chunk);
-
-      stdout = next.text;
-      truncated ||= next.truncated;
+      stdout = appendCapped(stdout, chunk);
     });
     child.stderr.on("data", (chunk) => {
-      const next = appendCapped(stderr, chunk);
-
-      stderr = next.text;
-      truncated ||= next.truncated;
+      stderr = appendCapped(stderr, chunk);
     });
     child.on("error", (error) => {
       stderr ||= error.message;

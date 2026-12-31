@@ -65,6 +65,8 @@ and tells the user so.
   its CI workflow, its package scripts or check script). Run them now, before
   starting the reviewers, and give each reviewer the output: a rule a tool
   checks is never left to a reader. Run them again in step 5.
+  For a docs-only change, run only the light check: formatting, or the checks
+  that run on push.
 - **No checks:** changed code in a language the repo doesn't lint is a
   finding. Run the fallback for that language and give reviewers its output
   too:

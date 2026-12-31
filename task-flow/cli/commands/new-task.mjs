@@ -22,7 +22,7 @@ const TICKET_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const TICKET_PLACEHOLDER = "<Ticket>";
 
 /**
- * @typedef {{ appName: string, appDirectory: string }} NewTaskFacts
+ * @typedef {{ appName: string }} NewTaskFacts
  * @typedef {{ ticket: string }} NewTaskAnswers
  */
 
@@ -128,14 +128,14 @@ export const newTask = {
 
     return {
       findings: [{ tone: "ok", text: `App: ${chosen.app.name}` }],
-      facts: { appName: chosen.app.name, appDirectory: chosen.app.directory },
+      facts: { appName: chosen.app.name },
     };
   },
 
   askQuestions: async ({ args, ask, options }) => {
     const [, argument] = args;
 
-    // --yes answers a free-text question with an empty default, which would put task.md in the app's folder.
+    // A ticket has no default for --yes to take, so this stops with the command to run.
     if (!argument && options.yes) {
       return {
         stop: {
@@ -154,7 +154,7 @@ export const newTask = {
         : { ticket: argument };
     }
 
-    return { ticket: await ask.text("Ticket ID, e.g. ORD-123", { validate: (answer) => ticketProblem(answer) }) };
+    return { ticket: await ask.text("Ticket ID, e.g. ORD-123", ticketProblem) };
   },
 
   steps: ({ layout: coreLayout, files }, survey, { ticket }) => {

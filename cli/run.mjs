@@ -64,8 +64,7 @@ const runWithFollowUp = async (command, context) => {
       && isFinished
       && exitCode === EXIT_CODES.OK
       && context.isInteractive
-      && !context.options.yes
-      && !context.options.dryRun;
+      && !context.options.yes;
 
   if (!canOffer) {
     return exitCode;

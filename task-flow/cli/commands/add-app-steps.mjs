@@ -29,6 +29,7 @@ import { missingExcludeLines, withExcludeLines } from "../lib/exclude-lines.mjs"
 import { notIgnoredPaths } from "../../../cli/lib/git.mjs";
 import { displayPath, relativeInside, toImportLine } from "../../../cli/lib/layout.mjs";
 import {
+  describeStrayLinks,
   isSkillLinkPath,
   ownedSkillPaths,
   readSkillLinks,
@@ -48,7 +49,7 @@ import { taskFlowLayout } from "../lib/layout.mjs";
  * @typedef {object} RepositoryFacts
  * @property {boolean} isRepository whether the app folder is a git repository
  * @property {string[]} committedFolders the entries of APP_FOLDERS the repo already tracks files in. They belong to
- *   the app, so they're left alone: no ignore line, no Exemplars.
+ *   the app, so they're left alone: no ignore line.
  * @property {import("../lib/skill-links.mjs").SkillLinks} skillLinks what the app's .claude/skills holds
  * @property {string[]} committedSkillPaths the link paths of ours that git tracks, or tracks files inside, e.g.
  *   ".claude/skills/debug"; for our one folder link, ".claude/skills" itself
@@ -312,17 +313,7 @@ export const linkSkills = ({ layout: coreLayout, files, platform }, directory, r
       }
 
       if (skillLinks.stray.length > 0) {
-        const stray = skillLinks.stray.map(({ name, target }) => `${name} → ${displayPath(target)}`).join(", ");
-        const remove = skillLinks.stray
-          .map(({ name }) => removeLinkCommand(join(folderPath, name), platform))
-          .join("; ");
-
-        return {
-          status: "blocked",
-          reason: `${plural(skillLinks.stray.length, "link")} not to this repo's skills: ${stray}`,
-          fix: `If they're left from a moved repo folder, or a removed skill, remove them, then run add-app `
-            + `again: ${remove}`,
-        };
+        return describeStrayLinks(skillLinks.stray, folderPath, platform, "add-app again");
       }
 
       return { status: "done", reason: `${countSkillFolders(layout, files, skillLinks.linked)} linked${appOwn}` };

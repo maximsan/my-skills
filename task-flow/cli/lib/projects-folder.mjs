@@ -11,7 +11,7 @@ import { displayPath, homePath, toImportLine } from "../../../cli/lib/layout.mjs
 import { hasLine, isSameLine, plural } from "../../../cli/lib/text.mjs";
 import { listAppFolders } from "./apps.mjs";
 import { taskFlowLayout } from "./layout.mjs";
-import { listSkillFolders, readSkillLinks, removeLinkCommand, skillFolderPath } from "./skill-links.mjs";
+import { describeStrayLinks, readSkillLinks, skillFolderPath } from "./skill-links.mjs";
 
 /**
  * The part of a run's context that reading this computer's state needs.
@@ -170,17 +170,7 @@ export const describeProjectsSkillLinks = (links, layout, files, { mayReplaceOth
   }
 
   if (links.stray.length > 0) {
-    const stray = links.stray.map(({ name, target }) => `${name} → ${displayPath(target)}`).join(", ");
-    const remove = links.stray
-      .map(({ name }) => removeLinkCommand(join(layout.skillsLink, name), platform))
-      .join("; ");
-
-    return {
-      status: "blocked",
-      reason: `${plural(links.stray.length, "link")} not to this repo's skills: ${stray}`,
-      fix: `If they're left from a moved repo folder, or a removed skill, remove them, then run ${COMMAND_NAME} setup: `
-        + remove,
-    };
+    return describeStrayLinks(links.stray, layout.skillsLink, platform, `${COMMAND_NAME} setup`);
   }
 
   return { status: "done", reason: `${plural(countSkills(layout, files, links.linked), "skill")} linked${own}` };
@@ -191,10 +181,10 @@ export const describeProjectsSkillLinks = (links, layout, files, { mayReplaceOth
  * without being counted.
  * @param {import("./layout.mjs").TaskFlowLayout} layout where this repo's skill folders are
  * @param {import("../../../cli/lib/files.mjs").Files} files reads the skill folders
- * @param {string[]} [names] the linked folders' names; every folder in this repo's skill folders when left out
+ * @param {string[]} names the linked folders' names
  * @returns {number} the number of skills
  */
-export const countSkills = (layout, files, names = listSkillFolders(layout, files)) =>
+export const countSkills = (layout, files, names) =>
   names.filter((name) => files.exists(join(skillFolderPath(layout, files, name), "SKILL.md"))).length;
 
 /**

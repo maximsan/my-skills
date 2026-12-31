@@ -48,7 +48,7 @@ export const checkTools = ({ nodeVersion, git, layout }) => ({
 });
 
 /**
- * @typedef {{ kind: "missing" } | { kind: "ours", path: string } | { kind: "elsewhere", path: string }} CommandState
+ * @typedef {{ kind: "missing" } | { kind: "ours" } | { kind: "elsewhere", path: string }} CommandState
  */
 
 /**
@@ -73,5 +73,5 @@ export const readCommandState = (layout, files, { env, platform }) => {
   const isInsideRepo = (/** @type {string | null} */ candidate) =>
     candidate !== null && relativeInside(repoRoot, candidate) !== null;
 
-  return candidates.some(isInsideRepo) ? { kind: "ours", path } : { kind: "elsewhere", path };
+  return candidates.some(isInsideRepo) ? { kind: "ours" } : { kind: "elsewhere", path };
 };

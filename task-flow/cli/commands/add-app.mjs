@@ -134,7 +134,7 @@ export const addApp = {
 
     return [
       `Still empty in ${NOTES_FILE}. Claude fills these in on its first task in ${app.name}, then asks you to check:`,
-      ...sections.map((section) => `  - ${describeLeftover([section])}`),
+      ...sections.map((leftover) => `  - ${describeLeftover(leftover)}`),
     ];
   },
 

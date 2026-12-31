@@ -33,12 +33,15 @@ export const reminderHook = (scriptPath) => ({
   timeout: TIMEOUT_SECONDS,
 });
 
+/** The settings text that stands in for a settings file that isn't there. */
+const NO_SETTINGS = "{}";
+
 /**
  * What the settings file holds about the reminder.
- * @typedef {{ kind: "missing" } | { kind: "unreadable", reason: string } | { kind: "absent" }
+ * @typedef {{ kind: "unreadable", reason: string } | { kind: "absent" }
  *   | { kind: "outdated" } | { kind: "duplicated" } | { kind: "present" }} ReminderState
- *   missing: no settings file. unreadable: not JSON, or not shaped as Claude Code's settings. absent: no reminder
- *   entry. outdated: the entry differs from what setup writes today in setup's own fields, e.g. after the repo moved.
+ *   unreadable: not JSON, or not shaped as Claude Code's settings. absent: no reminder entry, or no settings file.
+ *   outdated: the entry differs from what setup writes today in setup's own fields, e.g. after the repo moved.
  *   duplicated: more than one entry, so Claude would get the reminder more than once.
  */
 
@@ -133,11 +136,7 @@ const isUpToDate = (entry, scriptPath) =>
  * @returns {ReminderState} the state, for describeReminder and for setup's apply
  */
 export const readReminderState = (text, scriptPath) => {
-  if (text === null) {
-    return { kind: "missing" };
-  }
-
-  const parsed = parseReminderSettings(text);
+  const parsed = parseReminderSettings(text ?? NO_SETTINGS);
 
   if ("reason" in parsed) {
     return { kind: "unreadable", reason: parsed.reason };
@@ -166,7 +165,7 @@ export const readReminderState = (text, scriptPath) => {
  * @returns {string} the new text
  */
 export const withReminderHook = (text, scriptPath) => {
-  const parsed = parseReminderSettings(text ?? "{}");
+  const parsed = parseReminderSettings(text ?? NO_SETTINGS);
 
   if ("reason" in parsed) {
     throw new Error(`Can't add the reminder: the settings file ${parsed.reason}.`);

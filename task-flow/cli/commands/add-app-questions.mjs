@@ -2,7 +2,7 @@
 // The questions `add-app` asks, and what it says while looking around. Kept apart from its steps so each file reads
 // as one stage: this one is stages 2 and 3 (looking around, questions), `add-app-steps.mjs` is what gets done.
 
-import { isAbsolute, join, resolve, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { missingImportLines } from "../lib/app-notes.mjs";
 import { NOTES_FILE } from "../lib/app-paths.mjs";
 import { appDirectoryFromWorkingDirectory, isOurNotes, listAppFolders } from "../lib/apps.mjs";
@@ -35,8 +35,7 @@ const resolvedPath = (files, path) => files.realPath(path) ?? path;
 const appFromArgument = ({ layout: coreLayout, files, cwd }, argument) => {
   const layout = taskFlowLayout(coreLayout);
 
-  const looksLikePath
-    = isAbsolute(argument) || argument.startsWith(".") || argument.includes(sep) || argument.includes("/");
+  const looksLikePath = argument.startsWith(".") || argument.includes(sep) || argument.includes("/");
   const directory = looksLikePath ? resolve(cwd, argument) : join(layout.projectsDirectory, argument);
 
   if (files.isDirectory(directory)) {

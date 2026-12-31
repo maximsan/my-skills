@@ -7,9 +7,9 @@
 // else stays as it is, and a file that isn't valid JSON is left alone.
 
 import { join } from "node:path";
+import { LINE_FEED } from "../lib/text.mjs";
 
 const INDENT = 2;
-const LINE_FEED = /\n/g;
 
 /** The byte-order mark Windows PowerShell 5.1 puts at the start of a UTF-8 file. JSON.parse refuses it. */
 const BOM = "\uFEFF";

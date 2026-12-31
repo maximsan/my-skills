@@ -45,7 +45,7 @@ const KEY_SEPARATOR = ", ";
  */
 
 /**
- * The question-asker every command uses. Tests swap it for makeScriptedAsker().
+ * The question-asker every command uses. Most tests swap it for the scripted one in makeContext().
  * @param {AskerOptions} options the input and output streams, the stop signal, and how to answer
  * @returns {Asker} the questions a command can ask, and a way to release the keyboard
  */
@@ -391,22 +391,18 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
   };
 
   /**
-   * A free-text answer, asked again until `validate` accepts it.
+   * A free-text answer, asked again until `validate` accepts it. It has no default, so --yes can't answer it.
    * @param {string} question the question shown to the user
-   * @param {TextOptions} [options] the answer Enter gives, and the check each answer must pass
+   * @param {(answer: string) => string | null} validate gives an error message, or null when the answer is fine
    * @returns {Promise<string>} the accepted answer
    */
-  const text = async (question, { defaultValue = "", validate = () => null } = {}) => {
+  const text = async (question, validate) => {
     if (assumeDefaults) {
-      say(`${question} ${defaultValue || "(skipped)"} (--yes)`);
-
-      return defaultValue;
+      throw new UsageError(`"${question}" has no default answer, so --yes can't answer it.`);
     }
 
-    const hint = defaultValue ? ` [${defaultValue}]` : "";
-
     for (;;) {
-      const answer = (await ask(`${question}${hint}: `)) || defaultValue;
+      const answer = await ask(`${question}: `);
       const problem = validate(answer);
 
       if (!problem) {
@@ -439,11 +435,7 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
  *   list
  * @property {(title: string, items: PickItem[], marked: number[]) => Promise<number[]>} pickMany any number of items
  *   from a list
- * @property {(question: string, options?: TextOptions) => Promise<string>} text a free-text answer
+ * @property {(question: string, validate: (answer: string) => string | null) => Promise<string>} text a free-text
+ *   answer; validate gives an error message, or null when the answer is fine
  * @property {() => void} close releases the keyboard input
- */
-
-/**
- * @typedef {{ defaultValue?: string, validate?: (answer: string) => string | null }} TextOptions validate returns an
- *   error message, or null when the answer is fine
  */

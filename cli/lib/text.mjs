@@ -48,6 +48,12 @@ export const isSameLine = (first, second, platform) =>
 /** A line break, with or without the carriage return Windows adds. */
 export const LINE_BREAK = /\r?\n/;
 
+/** Every line break Windows writes, for turning a file's text into \n line breaks. */
+export const CRLF = /\r\n/g;
+
+/** Every \n, for turning a text back into Windows line breaks. */
+export const LINE_FEED = /\n/g;
+
 /**
  * Whether the text has this line, ignoring spaces around it.
  * @param {string | null} text the file's text, or null when there is no file

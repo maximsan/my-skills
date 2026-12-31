@@ -70,7 +70,7 @@ describe("asking questions", () => {
 
   test("Esc stops a typed question, as it stops a pick list", async () => {
     const { asker, input } = makeAsker();
-    const pending = asker.text("File to copy");
+    const pending = asker.text("File to copy", () => null);
 
     input.emit("keypress", undefined, { name: "escape" });
     await assert.rejects(pending, StoppedError);
@@ -420,7 +420,7 @@ describe("writing files", () => {
 });
 
 describe("printing", () => {
-  test("the plan styles each label by its status, including 'worth a look'", () => {
+  test("the plan styles each label by its status", () => {
     let printed = "";
     const output = Object.assign(new PassThrough(), { isTTY: true, hasColors: () => true });
 
@@ -429,10 +429,10 @@ describe("printing", () => {
     const ui = createUi({ output, env: {}, platform: "linux", isDebug: false });
 
     ui.plan([
-      { status: "warn", title: "a", label: "worth a look" },
+      { status: "done", title: "a", label: "already done" },
       { status: "blocked", title: "b", label: "can't do" },
     ]);
-    assert.ok(printed.includes("\x1b[33mworth a look\x1b[0m"), JSON.stringify(printed));
+    assert.ok(printed.includes("\x1b[2malready done\x1b[0m"), JSON.stringify(printed));
     assert.ok(printed.includes("\x1b[31mcan't do\x1b[0m"), JSON.stringify(printed));
   });
 

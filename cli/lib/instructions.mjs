@@ -9,14 +9,11 @@
 import { relative } from "node:path";
 import { COMMAND_NAME } from "./constants.mjs";
 import { displayPath, homePath, toImportLine } from "./layout.mjs";
-import { hasLine } from "./text.mjs";
+import { CRLF, hasLine } from "./text.mjs";
 
 /** @typedef {import("./contract.mjs").Context} Context */
 /** @typedef {import("./contract.mjs").CheckResult} CheckResult */
 /** @typedef {import("./contract.mjs").Step} Step */
-
-/** Windows line endings, which a rule file has in a Windows clone. */
-const WINDOWS_LINE_BREAKS = /\r\n/g;
 
 /**
  * The rule files joined into the instruction file.
@@ -94,7 +91,7 @@ const missingSource = (layout, files, workflowFile) => {
  */
 const joinRules = (layout, files, workflowFile) => {
   const texts = sourceFiles(layout, workflowFile).map((file) =>
-    (files.readText(file) ?? "").replace(WINDOWS_LINE_BREAKS, "\n").trim());
+    (files.readText(file) ?? "").replace(CRLF, "\n").trim());
 
   return `${[headerLine(layout, workflowFile), ...texts].join("\n\n")}\n`;
 };

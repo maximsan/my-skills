@@ -1,7 +1,7 @@
 // @ts-check
-// Your personal Claude Code settings, ~/.claude/settings.json: reading and writing the file, and the settings that
-// carry the rules on a Mac. Those are reading AGENTS.md beside CLAUDE.md, and frontend-design loading on its own.
-// The bug-fix reminder's entry is in task-flow/cli/lib/reminder-settings.mjs. All functions here are pure.
+// Your personal Claude Code settings, ~/.claude/settings.json: parsing the file's text and building its new text, with
+// the settings that carry the rules on a Mac. Those are reading AGENTS.md beside CLAUDE.md, and frontend-design loading
+// on its own. The bug-fix reminder's entry is in task-flow/cli/lib/reminder-settings.mjs. All functions here are pure.
 //
 // The file is yours: Claude Code and you both write to it. So only setup's own entries are ever changed, everything
 // else stays as it is, and a file that isn't valid JSON is left alone.

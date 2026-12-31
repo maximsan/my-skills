@@ -52,8 +52,9 @@ contradicts your change is evidence, not text to update.
 
 ## Ask before choosing
 
-- When a request is unclear or a step could go more than one way, stop and ask before doing it. Never pick silently
-  and report the choice afterwards. This holds mid-task as much as at the start.
+- When a request is unclear, or a choice changes the result or is hard to undo, stop and ask before doing it. Never
+  pick silently and report such a choice afterwards. This holds mid-task as much as at the start.
+- Otherwise, take the usual option without asking.
 - First check what the code, the ticket and these rules already answer. Then ask only what is open.
 - Give the options, each explained, with one recommended. Use the agent's question tool, or a short numbered list.
 - Name what each question is about in plain words. Give any code name in it one line saying what it is.
@@ -195,4 +196,4 @@ These apply to every file, ticket, PR, commit and answer.
 
 ## Subagents
 
-Run at most three subagents at once.
+Run at most three subagents at once, even when a skill asks for more.

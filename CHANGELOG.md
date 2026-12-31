@@ -2,6 +2,28 @@
 
 Decisions and why. Git shows *what* changed; this records *why*, for the reasoning that isn't obvious from a diff.
 
+## 2.0.2
+
+### Patch Changes
+
+- 2026-12-30: The common rules say when to ask before a choice and when to just proceed.
+
+  - Old: the agent had to ask whenever a step could go more than one way. Read literally, that covered routine steps
+    too.
+  - New: the agent asks when a request is unclear, or when a choice changes the result or is hard to undo. Otherwise,
+    it takes the usual option without asking.
+- 2026-12-31: The common rules say that a docs-only change gets a light check, not the full checks.
+
+  - Old: the rule's examples of static text were page text and one link. It didn't say whether docs count.
+  - New: the rule names docs. It also names the checks that run on push as an example of a light check.
+
+  The `review-and-fix` skill follows the rule too. Before, it ran the repo's check script for every change, docs
+  included.
+- 2026-12-30: The limit of three subagents at once also holds when a skill asks for more.
+
+  The rule didn't say whether the rule or the skill wins when a skill asks for more. `implement-spec`, a skill from
+  Matt Pocock's plugin, asks for "maximum concurrency" and names no limit.
+
 ## 2.0.1
 
 ### Patch Changes

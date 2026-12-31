@@ -27,7 +27,7 @@ export class StoppedError extends Error {
 /** A question needs an answer, but there is no terminal to ask in (piped input, CI). */
 export class NeedsTerminalError extends Error {
   constructor() {
-    super("This needs answers — run it in a terminal, or add --yes.");
+    super("This needs answers. Run it in a terminal, or add --yes if the command takes it.");
     this.name = "NeedsTerminalError";
   }
 }

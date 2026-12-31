@@ -27,15 +27,18 @@ afterEach(() => sandbox.cleanUp());
  *   when the output first contains `when`: do `then`, then type `answer` and Enter
  */
 
+/** How long a run may take before its test fails. */
+const TIMEOUT_MS = 15_000;
+
 /**
  * Runs the sandbox's main.mjs and collects what happened. Fails the test instead of hanging if it doesn't exit.
  * @param {string[]} args the command-line arguments
- * @param {{ env?: NodeJS.ProcessEnv, reactions?: Reaction[], timeoutMs?: number, nodeOptions?: string[] }}
- *   [options] extra environment, what to type when, how long to wait, and flags for node
+ * @param {{ env?: NodeJS.ProcessEnv, reactions?: Reaction[], nodeOptions?: string[] }}
+ *   [options] extra environment, what to type when, and flags for node
  * @returns {Promise<{ code: number | null, output: string, lastOutputAt: number, exitedAt: number,
  *   reactedAt: number[] }>} the exit code, everything printed, and when things happened
  */
-const runCli = (args, { env = {}, reactions = [], timeoutMs = 15_000, nodeOptions = [] } = {}) =>
+const runCli = (args, { env = {}, reactions = [], nodeOptions = [] } = {}) =>
   new Promise((resolvePromise, reject) => {
     const main = join(sandbox.repoRoot, "cli", "main.mjs");
     const child = spawn(process.execPath, [...nodeOptions, main, ...args], {
@@ -51,8 +54,8 @@ const runCli = (args, { env = {}, reactions = [], timeoutMs = 15_000, nodeOption
     const reactedAt = [];
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
-      reject(new Error(`claude-rules ${args.join(" ")} didn't exit within ${timeoutMs}ms. Output so far:\n${output}`));
-    }, timeoutMs);
+      reject(new Error(`claude-rules ${args.join(" ")} didn't exit within ${TIMEOUT_MS}ms. Output so far:\n${output}`));
+    }, TIMEOUT_MS);
     let searchFrom = 0;
 
     const collect = (/** @type {Buffer} */ chunk) => {
@@ -190,7 +193,7 @@ test("with no terminal, a command that has to ask exits 2 at once", async () => 
   const { code, output } = await runCli(["setup", "--dry-run"]);
 
   assert.equal(code, 2);
-  assert.match(output, /This needs answers — run it in a terminal, or add --yes\./);
+  assert.match(output, /This needs answers\. Run it in a terminal, or add --yes if the command takes it\./);
 });
 
 test.skipIf(NO_CTRL_C)("Ctrl+C at a question exits 130 within 2 seconds, saying nothing changed", async () => {

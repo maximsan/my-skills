@@ -22,7 +22,7 @@ same command again." The messages you're most likely to see:
 | `This repo's path has a space in it` | Claude may not load the rules from a path with a space | If the rules don't load, move the projects folder to a path without spaces |
 | `… not installed: npx …` | `setup` couldn't install a package skill, which is a skill from someone else's repo. The other steps ran | Run the `npx skills add` command its `Fix:` line shows, to see why. With no network access, copy the skill's folder into `~/.agents/skills/` and `~/.claude/skills/` from a computer that has it. Then run `setup` again |
 | `This copy of the repo is a git worktree` | The rules and skills would stop loading once the worktree is deleted | Run `setup` from the main clone |
-| `This needs answers — run it in a terminal, or add --yes.` | It was run without a terminal to ask in, e.g. from a script | Run it in PowerShell. `add-app` and `new-task` also take `--yes`; `setup` doesn't, because its task flow question has no default |
+| `This needs answers. Run it in a terminal, or add --yes if the command takes it.` | It was run without a terminal to ask in, e.g. from a script | Run it in PowerShell. `add-app` and `new-task` also take `--yes`; `setup` doesn't, because its task flow question has no default |
 | `Something unexpected went wrong` | A bug in the tool | Run the same command with `--debug`, and share the output |
 
 ## The rules don't load

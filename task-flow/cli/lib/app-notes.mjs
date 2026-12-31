@@ -4,7 +4,7 @@
 // CLAUDE.local.md is Claude Code's file for personal, per-project notes: it loads right after the project's own
 // CLAUDE.md, which we never touch. It starts with NOTES_MARKER so this tool can recognise the files it wrote.
 
-import { isSameLine } from "../../../cli/lib/text.mjs";
+import { isSameLine, LINE_BREAK } from "../../../cli/lib/text.mjs";
 
 /** First line of every notes file this tool writes. Current Claude Code strips HTML comments, so it costs nothing. */
 export const NOTES_MARKER = "<!-- claude-rules: app-notes -->";
@@ -44,7 +44,6 @@ const IMPORT_LINE = /^@(?<target>\S.*)$/;
 /** The characters that mean something special inside a regular expression. */
 const REGEXP_SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\]/g;
 
-const LINE_BREAK = /\r?\n/;
 const CRLF = /\r\n/g;
 const LINE_FEED = /\n/g;
 const LEADING_LF = /^\n/;

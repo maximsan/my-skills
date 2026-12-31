@@ -6,9 +6,7 @@
 // file never needs a code change, and adding detection for it is one entry below.
 
 import { basename, join } from "node:path";
-
-/** A line break, on Windows (\r\n) or elsewhere (\n). */
-const LINE_BREAK = /\r?\n/;
+import { LINE_BREAK } from "../../../cli/lib/text.mjs";
 
 /** What a top-level Markdown heading starts with. */
 const HEADING_PREFIX = "# ";

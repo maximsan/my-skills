@@ -214,7 +214,7 @@ const prepare = (cwd, request) => {
  * @param {(command: string, cwd: string) => number} runTest runs the test command and gives its exit code
  * @returns {Outcome} the result
  */
-export const takeOutTheFix = (cwd, request, runTest) => {
+const takeOutTheFix = (cwd, request, runTest) => {
   /** @type {{ top: string, files: { gitPath: string, fullPath: string }[] }} */
   let prepared;
 

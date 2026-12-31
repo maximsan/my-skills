@@ -46,7 +46,7 @@ export const isSameLine = (first, second, platform) =>
   platform === "win32" ? first.toLowerCase() === second.toLowerCase() : first === second;
 
 /** A line break, with or without the carriage return Windows adds. */
-const LINE_BREAK = /\r?\n/;
+export const LINE_BREAK = /\r?\n/;
 
 /**
  * Whether the text has this line, ignoring spaces around it.

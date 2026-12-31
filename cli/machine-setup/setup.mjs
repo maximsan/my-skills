@@ -12,7 +12,7 @@ import { COMMAND_NAME } from "../lib/constants.mjs";
 import { instructionSteps } from "../lib/instructions.mjs";
 import { homePath, installCommand, spaceInPathWarning } from "../lib/layout.mjs";
 import { changeSettingsFile } from "../lib/settings-file.mjs";
-import { checkTools, readCommandState } from "../lib/tools.mjs";
+import { checkTools, NODE_VERSION_PREFIX, readCommandState } from "../lib/tools.mjs";
 import {
   addAppQuestion,
   askTaskFlowQuestions,
@@ -29,9 +29,6 @@ import { ownerSkillSteps } from "./owner-skill-steps.mjs";
 import { packageSkillSteps } from "./package-skill-steps.mjs";
 import { PACKAGE_SKILLS, TASK_FLOW_PACKAGE_SKILLS } from "./package-skills.mjs";
 import { assertGitHubSignIn, assertMacGitVersion, assertNotWorktree } from "./setup-stops.mjs";
-
-/** The "v" at the start of Node's version, e.g. "v20.11.0", which the findings line leaves out. */
-const NODE_VERSION_PREFIX = /^v/;
 
 /** The question setup asks on every run. It has no default answer. */
 const TASK_FLOW_QUESTION = "Turn on the task flow?";

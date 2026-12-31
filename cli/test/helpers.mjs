@@ -324,7 +324,7 @@ afterEach(() => {
  * @param {ScriptedAnswer[]} answers the answers to give, in order
  * @returns {ScriptedAsker} the asker, with the questions it was asked and the answers left over
  */
-export const makeScriptedAsker = (answers) => {
+const makeScriptedAsker = (answers) => {
   /**
    * Finds the item a scripted answer names.
    * @param {import("../lib/picker.mjs").PickItem[]} items the list's items
@@ -434,7 +434,7 @@ export const makeContext = (
     ask,
     ui,
     signal: controller.signal,
-    options: { yes: false, dryRun: false, debug: false, ...options },
+    options: { yes: false, dryRun: false, ...options },
     args,
     cwd,
     env: sandbox.env,

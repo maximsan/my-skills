@@ -7,13 +7,13 @@
 // failure. All functions here are pure.
 
 import { join } from "node:path";
+import { TRAILING_SLASHES } from "../../../cli/lib/layout.mjs";
 import { plural } from "../../../cli/lib/text.mjs";
 
 /** The two flags Claude Code keeps per folder: the answer, and whether the question was shown at all. */
 const APPROVED_FLAG = "hasClaudeMdExternalIncludesApproved";
 const SHOWN_FLAG = "hasClaudeMdExternalIncludesWarningShown";
 
-const TRAILING_SLASHES = /[\\/]+$/;
 const BACKSLASHES = /\\/g;
 
 /**

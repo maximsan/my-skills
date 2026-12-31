@@ -27,15 +27,13 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { TRAILING_SLASHES } from "./layout.mjs";
 
 /** Suffix of the temporary file an atomic write goes through. Fixed, so a leftover one is recognisable. */
 export const TEMPORARY_SUFFIX = ".claude-rules-tmp";
 
 /** The `\\?\` prefix Windows puts on junction targets. */
 const WINDOWS_PREFIX = /^\\\\\?\\/;
-
-/** Slashes at the end of a path, which would stop two paths from comparing equal. */
-const TRAILING_SLASHES = /[\\/]+$/;
 
 /** The colons and dot in an ISO time, which can't go in a Windows file name. */
 const ISO_TIME_SEPARATORS = /[:.]/g;

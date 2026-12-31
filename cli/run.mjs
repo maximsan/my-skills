@@ -200,7 +200,7 @@ const buildContext = (parsed, signal, ask, isInteractive) => ({
   ask,
   ui,
   signal,
-  options: { yes: parsed.options.yes, dryRun: parsed.options.dryRun, debug: parsed.options.debug },
+  options: { yes: parsed.options.yes, dryRun: parsed.options.dryRun },
   args: parsed.args,
   cwd: process.cwd(),
   env: process.env,

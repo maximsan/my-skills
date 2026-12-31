@@ -8,7 +8,7 @@
 import { basename, isAbsolute, join, relative, sep } from "node:path";
 
 /** Slashes at the end of a path, which would stop it from comparing equal to the same path without them. */
-const TRAILING_SLASHES = /[\\/]+$/;
+export const TRAILING_SLASHES = /[\\/]+$/;
 
 /** How a shell writes "the home folder" at the start of a path. */
 const HOME_PREFIX = "~/";

@@ -54,7 +54,7 @@
  * @property {import("./ask.mjs").Asker} ask asks the person questions
  * @property {import("./ui.mjs").Ui} ui prints to the terminal
  * @property {AbortSignal} signal fires when the person presses Ctrl+C
- * @property {{ yes: boolean, dryRun: boolean, debug: boolean }} options the flags given on the command line
+ * @property {{ yes: boolean, dryRun: boolean }} options the flags given on the command line
  * @property {string[]} args positional arguments after the command name
  * @property {string} cwd the folder the command was started in
  * @property {NodeJS.ProcessEnv} env the environment variables, e.g. PATH

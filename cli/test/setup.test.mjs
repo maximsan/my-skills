@@ -16,8 +16,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, beforeEach, describe, test } from "vitest";
 import { EXIT_CODES } from "../lib/errors.mjs";
+import { TEMPORARY_SUFFIX } from "../lib/files.mjs";
 import { toImportLine } from "../lib/layout.mjs";
 import { runCommand } from "../lib/runner.mjs";
 import { PACKAGE_SKILLS } from "../machine-setup/package-skills.mjs";
@@ -26,6 +28,9 @@ import { makeContext, makeSandbox, snapshotFolder, standInCalls } from "./helper
 
 /** The first Git whose hooks can be set in the global git config, which a Mac's setup asks for. */
 const NEW_ENOUGH_GIT = "2.54.0";
+
+/** How often a test looks for a file that a program it started writes. */
+const POLL_MS = 20;
 
 const TASK_FLOW_OFF = { "Turn on the task flow?": false };
 const TASK_FLOW_ON = { "Turn on the task flow?": true };
@@ -214,6 +219,34 @@ describeMac("setup on a Mac without the package skills", () => {
     assert.match(output, /improve not installed: npx ended with exit code 0/);
   });
 
+  test("Ctrl+C during an install stops there, and the next run names what the installer left", async () => {
+    Object.assign(sandbox.env, { STAND_IN_HALF_INSTALLED: "improve", STAND_IN_HANGS: "1" });
+
+    const { context, ui, controller } = makeContext(sandbox, {
+      answers: [TASK_FLOW_OFF, GO_AHEAD],
+      platform: "darwin",
+      gitVersion: NEW_ENOUGH_GIT,
+    });
+    const running = runCommand(setup, context);
+
+    while (!existsSync(inHome(".agents/skills/improve/notes.md"))) {
+      await wait(POLL_MS);
+    }
+
+    controller.abort();
+
+    assert.equal(await running, EXIT_CODES.STOPPED, ui.text());
+    assert.match(ui.text(), /Skills from shadcn\/improve .* — stopped: the installer may have left part of a skill/);
+    assert.match(ui.text(), /Skills from mattpocock\/skills .* — not run/);
+
+    delete sandbox.env.STAND_IN_HALF_INSTALLED;
+
+    const { output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.match(output, /Fix: If ~\/\.agents\/skills\/improve is left from an install that stopped, .* delete it/);
+    assert.ok(existsSync(inHome(".agents/skills/tdd/SKILL.md")), "the other skills are installed");
+  });
+
   test("your own link in a package skill's place is replaced, the plan says where it led, and that stays", async () => {
     writeInHome("mine/improve/notes.md", "mine");
     linkInHome(".claude/skills/improve", inHome("mine/improve"));
@@ -384,6 +417,19 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.equal(readInHome(".codex/config.toml.bak"), own);
     assert.equal(statSync(inHome(".codex/config.toml")).mode & 0o777, 0o600);
     assert.equal(statSync(inHome(".codex/config.toml.bak")).mode & 0o777, 0o600);
+  });
+
+  test("temporary files left by a killed run neither stop setup nor open up private settings", async () => {
+    writeInHome(".codex/config.toml", "model = \"o3\"\n");
+    chmodSync(inHome(".codex/config.toml"), 0o600);
+    writeInHome(`.codex/config.toml${TEMPORARY_SUFFIX}`, "left over");
+    linkInHome(`.codex/AGENTS.md${TEMPORARY_SUFFIX}`, sandbox.layout.instructionsFile);
+
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.OK, output);
+    assert.equal(statSync(inHome(".codex/config.toml")).mode & 0o777, 0o600);
+    assert.equal(readlinkSync(inHome(".codex/AGENTS.md")), sandbox.layout.instructionsFile);
   });
 
   test("an entry you wrote yourself, with ~ in its path, counts as done", async () => {

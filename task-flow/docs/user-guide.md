@@ -443,9 +443,11 @@ A misspelled flag, or a word the command doesn't take, is an error. The tool nev
 
 ## Stopping, and running again
 
-- **Press Ctrl+C at any time.** The tool finishes the file it's writing, so nothing is left half written. Then it
-  prints what was done and what wasn't.
+- **Press Ctrl+C at any time.** The tool finishes the file it's writing, so no file of its own is left half
+  written. Then it prints what was done and what wasn't.
   - Before anything changed, it says "Stopped by you. Nothing was changed."
+  - When `setup` was installing a package skill, the installer can leave part of that skill. The next `setup` names the
+    folder and says what to do.
   - After some changes, it says "Stopped by you. Changes already made are kept; run the command again to continue."
 - **A second Ctrl+C** leaves at once.
 - **Running a command again is always safe.** Every step checks what's already done first. A second run of `setup` or
@@ -466,5 +468,5 @@ Every ✖ line has a `Fix:` line under it that says what to do. What each messag
 - It never deletes a folder that has anything in it.
 - It never changes a file the app's repo tracks: the app's `CLAUDE.md`, `.gitignore`, or anything else git tracks.
 - It never changes your git settings. Where one would help, it shows you the command, and you decide.
-- It never leaves a file half written.
+- It never leaves a file it writes half written.
 - It never replaces an earlier backup.

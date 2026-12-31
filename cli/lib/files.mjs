@@ -19,6 +19,7 @@ import {
   realpathSync,
   renameSync,
   rmdirSync,
+  rmSync,
   statSync,
   symlinkSync,
   unlinkSync,
@@ -243,6 +244,8 @@ export const createFiles = ({ platform }) => {
     const mode = existsSync(realFile) ? statSync(realFile).mode & PERMISSION_BITS : undefined;
 
     try {
+      // A file left by a run that was killed would pass its own permissions on.
+      rmSync(temporaryPath, { force: true });
       writeFileSync(temporaryPath, text, { encoding: "utf8", mode });
       renameSync(temporaryPath, realFile);
     } catch (error) {
@@ -324,11 +327,8 @@ export const createFiles = ({ platform }) => {
 
     const temporaryPath = `${linkPath}${TEMPORARY_SUFFIX}`;
 
-    // Left by a run that was killed between the two calls below.
-    if (inspectPath(temporaryPath).kind === "link") {
-      unlinkSync(temporaryPath);
-    }
-
+    // Left by a run that was killed.
+    rmSync(temporaryPath, { force: true });
     symlinkSync(target, temporaryPath, "file");
     renameSync(temporaryPath, linkPath);
   };

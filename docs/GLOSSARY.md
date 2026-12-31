@@ -234,8 +234,10 @@ need you, then a count like "All 2 done" or "1 done, 1 failed", then one `Next:`
 **Next:** — The single most useful thing to do after this command. After a failure it's replaced by "Fix the ✖ lines
 above, then run the same command again."
 
-**"Nothing is half-written"** — Every file is written to a temporary file first, then swapped in, so it's always the old
-version or the new one. That's why it's safe to stop with Ctrl+C, and to run the same command again.
+**"No file this tool wrote is half-written"** — The tool writes every file to a temporary file first, then swaps it in. So
+the file is always the old version or the new one, and it's safe to stop with Ctrl+C and run the same command again. A
+package skill is written by its own installer, which can leave part of a skill when it's stopped. The next `setup` then
+names that folder.
 
 ---
 

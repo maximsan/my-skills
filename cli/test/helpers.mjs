@@ -52,7 +52,8 @@ export const REAL_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "
  * - `gh` ends with the exit code in STAND_IN_GH_CODE, or 0.
  * - `npx skills add` puts each asked-for skill where the real one does: a folder in ~/.agents/skills, and for Claude
  *   Code a link in ~/.claude/skills. It leaves out the skills named in STAND_IN_MISSING_SKILLS, and still ends with 0,
- *   as the real one does. For a skill named in STAND_IN_HALF_INSTALLED it writes everything but SKILL.md.
+ *   as the real one does. For a skill named in STAND_IN_HALF_INSTALLED it writes everything but SKILL.md. With
+ *   STAND_IN_HANGS set, it then never ends by itself.
  */
 const STAND_IN_PROGRAM = `
 import { appendFileSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -81,6 +82,12 @@ for (const skill of valuesOf("--skill").filter((asked) => !missing.includes(aske
 
   if (skill === process.env.STAND_IN_HALF_INSTALLED) {
     writeFileSync(join(folder, "notes.md"), "half");
+
+    if (process.env.STAND_IN_HANGS) {
+      setInterval(() => {}, 1000);
+      break;
+    }
+
     continue;
   }
 

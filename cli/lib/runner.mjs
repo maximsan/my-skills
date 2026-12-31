@@ -96,7 +96,7 @@ const applyOne = async (step, context) => {
     return { row: { tone: "ok", title, label: "done", detail }, ending: "done" };
   } catch (error) {
     if (error instanceof StoppedError) {
-      return { row: { tone: "skip", title, label: "stopped" }, ending: "stopped" };
+      return { row: { tone: "skip", title, label: "stopped", detail: error.detail }, ending: "stopped" };
     }
 
     if (error instanceof StepFailure) {
@@ -261,7 +261,7 @@ const planConfirmApply = async (steps, checks, context) => {
 
   if (wasStopped) {
     ui.heading("Stopped by you.");
-    ui.line("Nothing is half-written. Run the same command again to continue — it skips what's done.");
+    ui.line("No file this tool wrote is half-written. Run the same command again to continue — it skips what's done.");
 
     return { exitCode: EXIT_CODES.STOPPED, isFinished: false };
   }

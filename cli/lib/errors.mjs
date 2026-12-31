@@ -13,9 +13,14 @@ export const EXIT_CODES = { OK: 0, FAILED: 1, USAGE: 2, STOPPED: 130 };
 
 /** The user pressed Ctrl+C, or closed the input (Ctrl+D). Nothing after this point runs. */
 export class StoppedError extends Error {
-  constructor() {
+  /**
+   * Makes the error, with anything the stopped step leaves behind.
+   * @param {string} [detail] what to know about the step that was stopped, for its result row
+   */
+  constructor(detail) {
     super("Stopped by you.");
     this.name = "StoppedError";
+    this.detail = detail;
   }
 }
 

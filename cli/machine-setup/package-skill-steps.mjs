@@ -186,7 +186,7 @@ const installGroup = (context, group) => {
       const result = await runNpx(context, ["--yes", ...args]);
 
       if (result.aborted) {
-        throw new StoppedError();
+        throw new StoppedError("the installer may have left part of a skill behind");
       }
 
       // The installer ends with exit code 0 even when the repo has no skill of that name, so the folders decide.
@@ -227,7 +227,8 @@ const packageSkillInTheWay = ({ homeDirectory }, path) => {
     check: () => ({
       status: "blocked",
       reason: "installing the skill of that name would delete what's there, so it wasn't installed",
-      fix: `Move ${shownPath} somewhere else, or delete it if you don't need it. Then run setup again.`,
+      fix: `If ${shownPath} is left from an install that stopped, or you don't need it, delete it. Otherwise move it `
+        + "somewhere else. Then run setup again.",
     }),
   };
 };

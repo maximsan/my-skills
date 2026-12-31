@@ -7,9 +7,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { test } from "vitest";
+import { LINE_BREAK } from "../lib/text.mjs";
 import { REAL_REPO_ROOT } from "./helpers.mjs";
 
-const LINE_BREAK = /\r?\n/;
 const FENCE = /^\s*(```|~~~)/;
 const HEADING = /^#{1,6}\s+(.+?)\s*#*\s*$/;
 const INLINE_CODE = /`[^`]*`/g;

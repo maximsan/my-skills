@@ -210,7 +210,7 @@ test("on Windows, your own CLAUDE.md gets one import line, keeps its text, and i
   // npx is a .cmd file on Windows, so only Windows itself can start it in this mode.
   putPackageSkills();
 
-  assert.equal(await run([TURN_ON, RIGHT_FOLDER, GO_AHEAD]), EXIT_CODES.OK);
+  assert.equal(await run(TURN_ON_TASK_FLOW), EXIT_CODES.OK);
   assert.equal(
     readFileSync(claudeInstructions(), "utf8"),
     `${toImportLine(sandbox.layout.instructionsFile)}\nMy own rules.\n`,
@@ -439,6 +439,7 @@ test("a settings file saved with Windows line endings keeps them", async () => {
 
   const text = readFileSync(settingsFile(), "utf8");
 
+  assert.ok(text.includes(scriptPath()), "setup rewrote the file");
   assert.ok(text.includes("\r\n"));
   assert.doesNotMatch(text, /[^\r]\n/, "every line break is CRLF");
 });

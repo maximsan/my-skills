@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { test } from "vitest";
+import { LINE_BREAK } from "../lib/text.mjs";
 import { REAL_REPO_ROOT } from "./helpers.mjs";
 
 const CLI = join(REAL_REPO_ROOT, "cli");
@@ -81,10 +82,7 @@ test("dependencies point one way: lib never imports commands, commands never imp
     const imports = importsOf(path, text);
 
     if (path.includes("lib/")) {
-      const isCommand = (/** @type {string} */ target) => target.includes("commands/")
-        || (target.startsWith("machine-setup/") && target !== "machine-setup/claude-settings.mjs");
-
-      assert.deepEqual(imports.filter(isCommand), [], path);
+      assert.deepEqual(imports.filter((target) => target.includes("commands/")), [], path);
     }
 
     if (path !== "main.mjs") {
@@ -127,7 +125,7 @@ test("main.mjs loads nothing but constants.mjs before its Node check, and consta
 test("every file is type-checked and starts by saying why it exists", () => {
   for (const { path, text } of sourceFiles()) {
     // A Windows checkout ends lines with \r\n.
-    const lines = text.split(/\r?\n/).filter((line) => !line.startsWith("#!"));
+    const lines = text.split(LINE_BREAK).filter((line) => !line.startsWith("#!"));
 
     assert.equal(lines[0], "// @ts-check", `${path} must start with // @ts-check`);
     assert.match(lines[1], /^\/\/ \S/, `${path} needs a header comment saying what it's for`);

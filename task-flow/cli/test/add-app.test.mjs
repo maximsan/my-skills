@@ -241,7 +241,7 @@ test("a committed docs/ai is the app's: left byte-for-byte alone, and not ignore
     files: { "docs/ai/NOTES.md": committedNotes },
     commit: ["package.json", "docs/ai/NOTES.md"],
   });
-  const { exitCode, output } = await addAppNamed("web-shop", [USE_DETECTED, GO_AHEAD]);
+  const { exitCode, output } = await addAppNamed("web-shop", ACCEPT);
 
   assert.equal(exitCode, EXIT_CODES.OK, output);
   assert.equal(readFileSync(join(directory, "docs", "ai", "NOTES.md"), "utf8"), committedNotes);

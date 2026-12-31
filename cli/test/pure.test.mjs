@@ -55,6 +55,11 @@ describe("git's answers", () => {
 });
 
 describe("the command line", () => {
+  test("doctor takes no --yes, and setup takes no app", () => {
+    assert.throws(() => parseArguments(["doctor", "--yes"], COMMANDS), /doesn't apply to doctor/);
+    assert.throws(() => parseArguments(["setup", "web-shop"], COMMANDS), /setup takes no arguments/);
+  });
+
   test("--yes with no command is an error, since the menu can't answer for you", () => {
     assert.throws(() => parseArguments(["--yes"], COMMANDS), /needs a command/);
   });

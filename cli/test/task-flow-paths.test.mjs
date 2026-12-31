@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
+import { LINE_BREAK } from "../lib/text.mjs";
 import { REAL_REPO_ROOT } from "./helpers.mjs";
 
 /**
@@ -56,14 +57,14 @@ const filesOutsideTaskFlow = () =>
   execFileSync("git", ["ls-files"], { cwd: REAL_REPO_ROOT, encoding: "utf8" })
     .split("\n")
     .filter((path) => path && !path.startsWith("task-flow/") && !path.startsWith("legacy/"))
-    .filter((path) => /\.(md|mjs|json|yml|template)$/.test(path) && path !== "pnpm-lock.yaml");
+    .filter((path) => /\.(md|mjs|json|yml|template)$/.test(path));
 
 test("no file outside task-flow/ names a workflow path, apart from the allowed ones", () => {
   const offenders = filesOutsideTaskFlow()
     .filter((path) => !ALLOWED.has(path) && !/^\.changeset\/.*\.md$/.test(path))
     .flatMap((path) =>
       readFileSync(join(REAL_REPO_ROOT, path), "utf8")
-        .split(/\r?\n/)
+        .split(LINE_BREAK)
         .map((line, index) => ({ line, number: index + 1 }))
         .filter(({ line }) => WORKFLOW_PATH.test(line))
         .map(({ line, number }) => `${path}:${number}: ${line.trim()}`));
@@ -78,7 +79,7 @@ test("outside its task flow section, the glossary names no workflow path, no old
 
   const offenders = glossary
     .replace(TASK_FLOW_SECTION, "")
-    .split(/\r?\n/)
+    .split(LINE_BREAK)
     .filter((line) => WORKFLOW_PATH.test(line) || OLD_NAME_OR_WINDOWS_PATH.test(line));
 
   assert.deepEqual(offenders, []);

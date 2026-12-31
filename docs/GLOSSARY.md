@@ -127,7 +127,8 @@ home folder, where programs read it. The folder also holds the Brewfile: the pro
 
 **temporary file, `.claude-rules-tmp`** — When the tool writes a file, it writes the new text to a temporary file first,
 then swaps it in by renaming it. The real file is always either the old version or the new one, never half written. If
-anything fails, the temporary file is deleted.
+anything fails, the temporary file is deleted. If the run is killed, the file stays until the
+next write to the same place.
 
 ---
 
@@ -234,10 +235,10 @@ need you, then a count like "All 2 done" or "1 done, 1 failed", then one `Next:`
 **Next:** — The single most useful thing to do after this command. After a failure it's replaced by "Fix the ✖ lines
 above, then run the same command again."
 
-**"No file this tool wrote is half-written"** — The tool writes every file to a temporary file first, then swaps it in. So
-the file is always the old version or the new one, and it's safe to stop with Ctrl+C and run the same command again. A
-package skill is written by its own installer, which can leave part of a skill when it's stopped. The next `setup` then
-names that folder.
+**"No file this tool wrote is half-written"** — The tool writes every file to a temporary file first, then swaps it in.
+So the file is always the old version or the new one, and it's safe to stop with Ctrl+C and run the same command again.
+A package skill is written by its own installer, which can leave part of a skill when it's stopped. See the
+[user guide](../task-flow/docs/user-guide.md#stopping-and-running-again).
 
 ---
 

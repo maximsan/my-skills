@@ -1,5 +1,7 @@
 // @ts-check
-// Changing a settings file that is yours: the one way every step does it.
+// The one way every step changes a settings file of yours.
+//
+// Only for files outside every repo. Inside an app, the backup beside the file would show up in `git status`.
 
 import { homePath } from "./layout.mjs";
 
@@ -8,7 +10,7 @@ import { homePath } from "./layout.mjs";
  * @param {Pick<import("./contract.mjs").Context, "files" | "homeDirectory">} context the run's files and home folder
  * @param {string} path the settings file
  * @param {(text: string | null) => string} change makes the new text from the old, which is null when there is no file.
- *   It keeps every setting it doesn't own
+ *   The new text must keep every setting that isn't setup's
  * @returns {string} what happened, for the recap
  */
 export const changeSettingsFile = ({ files, homeDirectory }, path, change) => {

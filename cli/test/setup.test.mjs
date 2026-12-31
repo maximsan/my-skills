@@ -32,6 +32,9 @@ const NEW_ENOUGH_GIT = "2.54.0";
 /** How often a test looks for a file that a program it started writes. */
 const POLL_MS = 20;
 
+/** The longest a test waits for an installer to start writing. */
+const INSTALL_START_MS = 10_000;
+
 const TASK_FLOW_OFF = { "Turn on the task flow?": false };
 const TASK_FLOW_ON = { "Turn on the task flow?": true };
 const RIGHT_FOLDER = { "Your apps live in": true };
@@ -229,10 +232,13 @@ describeMac("setup on a Mac without the package skills", () => {
     });
     const running = runCommand(setup, context);
 
-    while (!existsSync(inHome(".agents/skills/improve/notes.md"))) {
+    const deadline = Date.now() + INSTALL_START_MS;
+
+    while (!existsSync(inHome(".agents/skills/improve/notes.md")) && Date.now() < deadline) {
       await wait(POLL_MS);
     }
 
+    // Stops the installer even when it never wrote the file, so it can't outlive the test.
     controller.abort();
 
     assert.equal(await running, EXIT_CODES.STOPPED, ui.text());

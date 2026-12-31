@@ -6,9 +6,10 @@
 // "nothing changes before you confirm" is enforced by the code rather than promised in a comment.
 //
 // All operations are synchronous on purpose. Each one is small, and a synchronous write can't be interrupted
-// halfway by Ctrl+C, which is part of what "nothing is half-written" rests on.
+// halfway by Ctrl+C, which is part of why no file this tool writes is half-written.
 
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   lstatSync,
@@ -247,6 +248,12 @@ export const createFiles = ({ platform }) => {
       // A file left by a run that was killed would pass its own permissions on.
       rmSync(temporaryPath, { force: true });
       writeFileSync(temporaryPath, text, { encoding: "utf8", mode });
+
+      // The system's umask can take permissions away from a new file, whatever mode it is written with.
+      if (mode !== undefined) {
+        chmodSync(temporaryPath, mode);
+      }
+
       renameSync(temporaryPath, realFile);
     } catch (error) {
       // Inside an app, a leftover temp file would show up in `git status`.
@@ -327,7 +334,7 @@ export const createFiles = ({ platform }) => {
 
     const temporaryPath = `${linkPath}${TEMPORARY_SUFFIX}`;
 
-    // Left by a run that was killed.
+    // A run that was killed can leave this link behind, and symlinkSync fails when something is there.
     rmSync(temporaryPath, { force: true });
     symlinkSync(target, temporaryPath, "file");
     renameSync(temporaryPath, linkPath);

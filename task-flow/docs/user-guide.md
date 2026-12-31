@@ -446,9 +446,11 @@ A misspelled flag, or a word the command doesn't take, is an error. The tool nev
 - **Press Ctrl+C at any time.** The tool finishes the file it's writing, so no file of its own is left half
   written. Then it prints what was done and what wasn't.
   - Before anything changed, it says "Stopped by you. Nothing was changed."
-  - When `setup` was installing a package skill, the installer can leave part of that skill. The next `setup` names the
-    folder and says what to do.
-  - After some changes, it says "Stopped by you. Changes already made are kept; run the command again to continue."
+  - After some changes, it says "Stopped by you. No file this tool wrote is half-written. Run the same command again to
+    continue — it skips what's done."
+  - A stopped skill install can leave part of a skill. If its folder has files but no `SKILL.md`, the next `setup` names
+    the folder and says what to do. If `SKILL.md` is there, `setup` counts the skill as installed. To be sure the skill
+    is complete, delete its folder and run `setup` again.
 - **A second Ctrl+C** leaves at once.
 - **Running a command again is always safe.** Every step checks what's already done first. A second run of `setup` or
   `add-app` changes nothing, and says "Nothing to do — everything is already in place."

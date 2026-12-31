@@ -281,6 +281,7 @@ that can happen, or one way a file could be damaged. Please don't remove one as 
 | A settings file that is a link is written where it leads | `lib/files.mjs` | The link becoming a plain file, and the copy in a dotfiles folder going stale |
 | A folder the skill installer would replace blocks that skill | `machine-setup/package-skill-steps.mjs` | `npx skills add` deleting your own skill, which it does without a backup |
 | A rewritten file keeps its permissions | `lib/files.mjs` | A settings file only you could read becoming readable by everyone on the computer |
+| A leftover temporary file is deleted before each write | `lib/files.mjs` | A private settings file taking the leftover's permissions, and becoming readable by everyone |
 | A file link is made beside the old file, then renamed over it | `lib/files.mjs` | An agent left with no instructions if the run is killed in between |
 | setup stops in a git worktree, except with `--dry-run` | `machine-setup/setup-stops.mjs` | Every agent losing its rules and skills when the worktree is deleted |
 | Writes are locked during `check()` | `lib/files.mjs` | A check changing something before you said "Go ahead" |

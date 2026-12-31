@@ -171,7 +171,7 @@ test("a project .gitignore that un-ignores the notes makes the check fail, with 
   assert.match(output, /CLAUDE\.local\.md is un-ignored by \.gitignore:1 \("!CLAUDE\.local\.md"\)/);
   assert.match(output, /Fix: Remove that line; this tool never changes an ignore line it didn't add\./);
   assert.match(output, /4 done, 1 failed\./);
-  assert.doesNotMatch(output, /Next:|Still to fill in/, "a failed run has no recap extras");
+  assert.doesNotMatch(output, /Next:|Still empty in/, "a failed run has no recap extras");
 });
 
 test("a worktree writes to the exclude file it shares with the main clone", async () => {
@@ -234,7 +234,7 @@ test("committed notes belong to the app, so nothing is changed", async () => {
   assert.deepEqual(snapshotFolder(directory), before);
 });
 
-test("a committed docs/ai is the app's: left byte-for-byte alone, no Exemplars asked, and not ignored", async () => {
+test("a committed docs/ai is the app's: left byte-for-byte alone, and not ignored", async () => {
   const committedNotes = "# App notes\n\nCommitted in the app.\n";
   const directory = makeApp(sandbox, "web-shop", {
     ...REACT_APP,
@@ -550,13 +550,13 @@ test("a .claude that is a link or a file stops the skill links, without crashing
   symlinkSync(shared, join(linked, ".claude"), "junction");
   makeApp(sandbox, "with-file", { ...REACT_APP, files: { ".claude": "not a folder\n" } });
 
-  for (const [name, path] of [["linked", "linked"], ["with-file", "with-file"]]) {
+  for (const name of ["linked", "with-file"]) {
     const { exitCode, output } = await addAppNamed(name, ACCEPT);
 
     assert.equal(exitCode, EXIT_CODES.FAILED, output);
     assert.match(output, /a file or a link is in the way at \.claude\b/);
 
-    const claudeFolder = displayPath(join(sandbox.projectsDirectory, path, ".claude"));
+    const claudeFolder = displayPath(join(sandbox.projectsDirectory, name, ".claude"));
 
     assert.ok(output.includes(`Make ${claudeFolder} a plain folder`), output);
     assert.doesNotMatch(output, /Something unexpected went wrong/);

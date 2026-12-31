@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
+import { TURN_ON_TASK_FLOW } from "./answers.mjs";
 import { doctor } from "../../../cli/machine-setup/doctor.mjs";
 import { setup } from "../../../cli/machine-setup/setup.mjs";
 import { NOTES_MARKER } from "../lib/app-notes.mjs";
@@ -73,7 +74,7 @@ const joinedRules = () => readFileSync(sandbox.layout.instructionsFile, "utf8");
 const linksTo = (link, folder) => realpathSync(link) === realpathSync(folder);
 
 test("a fresh computer: every step done, and the global git config untouched", async () => {
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
   const exitCode = await runCommand(setup, context);
 
   assert.equal(exitCode, EXIT_CODES.OK, ui.text());
@@ -100,7 +101,7 @@ test("a fresh computer: every step done, and the global git config untouched", a
 });
 
 test("a second run finds everything already done, asks no confirmation, and doesn't repeat the rows", async () => {
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   const { context, ui, scriptedAsk } = makeContext(sandbox, { answers: [TURN_ON] });
 
@@ -123,7 +124,7 @@ test("setup offers to add an app only while one is left to add", async () => {
 
   assert.equal(setup.followUp?.question(context, answeredYes), null, "not while the task flow is off");
 
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
   assert.equal(setup.followUp?.question(context, answeredYes), "Add an app now?");
 
   /** @type {{ taskFlow: false }} */
@@ -192,7 +193,7 @@ test("answering no leaves the lines an older setup wrote, since nothing else loa
 });
 
 test("only Claude Code gets the rules, and only the two package skills the task flow loads are installed", async () => {
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   assert.deepEqual(readdirSync(sandbox.home).sort(), [".agents", ".claude"], "nothing for Codex or OpenCode");
   assert.deepEqual(readdirSync(join(sandbox.home, ".agents", "skills")), ["tdd", "writing-for-agents"]);
@@ -233,7 +234,7 @@ test("a real skills folder with files in it is never deleted: the links go in be
   mkdirSync(sandbox.layout.skillsLink, { recursive: true });
   writeFileSync(join(sandbox.layout.skillsLink, "my-skill.md"), "mine");
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.equal(readFileSync(join(sandbox.layout.skillsLink, "my-skill.md"), "utf8"), "mine");
@@ -244,7 +245,7 @@ test("the one link setup made before, for the whole skills folder, becomes one l
   mkdirSync(join(sandbox.projectsDirectory, ".claude"));
   symlinkSync(sandbox.layout.skillsSource, sandbox.layout.skillsLink, "junction");
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.match(ui.text(), /replace the one link with one link per skill/);
@@ -337,13 +338,22 @@ const scriptPath = () => sandbox.layout.bugFixReminderScript.split(sep).join("/"
 const ourEntry = () => ({ type: "command", command: `node "${scriptPath()}"`, timeout: 5 });
 
 /**
+ * Puts a settings file of yours in place before setup runs.
+ * @param {string} text the file's text
+ */
+const writeSettings = (text) => {
+  mkdirSync(dirname(settingsFile()), { recursive: true });
+  writeFileSync(settingsFile(), text);
+};
+
+/**
  * The parsed settings file.
  * @returns {{ model?: string, hooks: { UserPromptSubmit: object[] } }} the settings
  */
 const readSettings = () => JSON.parse(readFileSync(settingsFile(), "utf8"));
 
 test("with no settings file, the reminder hook is the whole new file", async () => {
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   assert.deepEqual(readSettings(), { hooks: { UserPromptSubmit: [{ hooks: [ourEntry()] }] } });
 });
@@ -351,9 +361,8 @@ test("with no settings file, the reminder hook is the whole new file", async () 
 test("your own settings and hooks are kept, the old file is backed up, and a second run changes nothing", async () => {
   const own = { model: "opus", hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "my-hook" }] }] } };
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify(own));
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  writeSettings(JSON.stringify(own));
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   const settings = readSettings();
 
@@ -370,10 +379,9 @@ test("your own settings and hooks are kept, the old file is backed up, and a sec
 test("an entry in the old form, with the script in args, becomes one command line", async () => {
   const old = { type: "command", command: "node", args: [sandbox.layout.bugFixReminderScript], timeout: 5 };
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [old] }] } }));
+  writeSettings(JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [old] }] } }));
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.deepEqual(readSettings(), { hooks: { UserPromptSubmit: [{ hooks: [ourEntry()] }] } });
@@ -384,10 +392,9 @@ test("a bare node left by Claude Code 2.1.39 beside a hand-fixed entry becomes t
   const bare = { type: "command", command: "node", timeout: 5 };
   const groups = [{ hooks: [bare] }, { hooks: [ourEntry()] }];
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify({ model: "opus", hooks: { UserPromptSubmit: groups } }));
+  writeSettings(JSON.stringify({ model: "opus", hooks: { UserPromptSubmit: groups } }));
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.match(ui.text(), /keep one reminder entry and remove the copies/);
@@ -397,9 +404,8 @@ test("a bare node left by Claude Code 2.1.39 beside a hand-fixed entry becomes t
 test("node with arguments of your own is your hook, and is kept", async () => {
   const own = { type: "command", command: "node", args: ["/home/me/my-hook.mjs"] };
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [own] }] } }));
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  writeSettings(JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [own] }] } }));
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   assert.deepEqual(readSettings().hooks.UserPromptSubmit, [{ hooks: [own] }, { hooks: [ourEntry()] }]);
 });
@@ -407,10 +413,9 @@ test("node with arguments of your own is your hook, and is kept", async () => {
 test("an entry pointing at an old copy of the script is replaced in place, never doubled", async () => {
   const old = { type: "command", command: "node", args: ["/old/place/this-repo/cli/hooks/bug-fix-reminder.mjs"] };
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [old] }] } }));
+  writeSettings(JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [old] }] } }));
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.match(ui.text(), /update the reminder's entry to this copy of the script/);
@@ -418,10 +423,9 @@ test("an entry pointing at an old copy of the script is replaced in place, never
 });
 
 test("a settings file that isn't valid JSON is left byte-for-byte alone, with the fix", async () => {
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), "{ \"model\": ");
+  writeSettings("{ \"model\": ");
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.notEqual(await runCommand(setup, context), EXIT_CODES.OK);
   assert.match(ui.text(), /it isn't valid JSON, so it was left as it is/);
@@ -430,9 +434,8 @@ test("a settings file that isn't valid JSON is left byte-for-byte alone, with th
 });
 
 test("a settings file saved with Windows line endings keeps them", async () => {
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), "{\r\n  \"model\": \"opus\"\r\n}\r\n");
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  writeSettings("{\r\n  \"model\": \"opus\"\r\n}\r\n");
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   const text = readFileSync(settingsFile(), "utf8");
 
@@ -443,10 +446,9 @@ test("a settings file saved with Windows line endings keeps them", async () => {
 test("a hook entry that isn't an object leaves the file alone, rather than crashing setup", async () => {
   const text = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [null] }] } });
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), text);
+  writeSettings(text);
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.FAILED, ui.text());
   assert.match(ui.text(), /its "hooks\.UserPromptSubmit" isn't a list of hook groups, so it was left as it is/);
@@ -456,10 +458,9 @@ test("a hook entry that isn't an object leaves the file alone, rather than crash
 test("a settings file that starts with a byte-order mark is read, and keeps the mark", async () => {
   const bom = "\uFEFF";
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), `${bom}{ "model": "opus" }\r\n`);
+  writeSettings(`${bom}{ "model": "opus" }\r\n`);
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
 
@@ -473,10 +474,9 @@ test("a field you added to the reminder's entry is kept, and the entry counts as
   const withMessage = { ...ourEntry(), statusMessage: "checking for bugs" };
   const text = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [withMessage] }] } });
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), text);
+  writeSettings(text);
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.equal(readFileSync(settingsFile(), "utf8"), text, "left byte-for-byte as it was");
@@ -494,10 +494,9 @@ test("copies of the reminder's entry become one; an emptied group goes, an empty
   const own = { type: "command", command: "my-hook" };
   const groups = [{ hooks: [old, own] }, { hooks: [copy] }, { hooks: [] }];
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify({ hooks: { UserPromptSubmit: groups } }));
+  writeSettings(JSON.stringify({ hooks: { UserPromptSubmit: groups } }));
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.match(ui.text(), /keep one reminder entry and remove the copies/);

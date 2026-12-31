@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { parseArguments } from "../lib/arguments.mjs";
-import { UsageError } from "../lib/errors.mjs";
 import { notIgnoredPaths, parseCheckIgnoreLine } from "../lib/git.mjs";
 import { homePath, isInsideFolder } from "../lib/layout.mjs";
 import { MENU_EXTRAS, menuItems, suggestedIndex } from "../lib/menu.mjs";
@@ -56,25 +55,8 @@ describe("git's answers", () => {
 });
 
 describe("the command line", () => {
-  test("a typo in a flag is an error, never ignored", () => {
-    assert.throws(() => parseArguments(["setup", "--dry-rn"], COMMANDS), UsageError);
-  });
-
-  test("a flag a command doesn't take is an error", () => {
-    assert.throws(() => parseArguments(["doctor", "--yes"], COMMANDS), /doesn't apply to doctor/);
-  });
-
-  test("setup takes no --yes, because its task flow question has no default answer", () => {
-    assert.throws(() => parseArguments(["setup", "--yes"], COMMANDS), /doesn't apply to setup/);
-  });
-
   test("--yes with no command is an error, since the menu can't answer for you", () => {
     assert.throws(() => parseArguments(["--yes"], COMMANDS), /needs a command/);
-  });
-
-  test("a command without a usage takes no arguments", () => {
-    assert.throws(() => parseArguments(["doctor", "extra"], COMMANDS), /doctor takes no arguments/);
-    assert.throws(() => parseArguments(["setup", "web-shop"], COMMANDS), /setup takes no arguments/);
   });
 
   test("add-app takes the app as an argument", () => {

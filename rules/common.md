@@ -26,6 +26,7 @@ These rules apply everywhere. A machine's workflow rules win where they differ.
 - Reuse a fact checked earlier in this session. Check it again if what it describes may have changed, such as CI state,
   a branch after a push, or an issue body. Also check again when a new question needs other evidence. If you doubt a
   checked fact, ask me once.
+- When I ask "are you sure?", check the source again before answering, even if you checked it earlier.
 - No invented facts, results or scenarios presented as real. Invented data is fine where a task needs it, such as mock
   data or test fixtures. A conditional is fine only as a checkable property of real code.
 
@@ -45,18 +46,16 @@ contradicts your change is evidence, not text to update.
 - For any validator, extractor or test gate, ask what real mistake it would refuse. If it only catches a typo in an id,
   say so plainly: "checks that references resolve, not that they are true". Make the validator's first version also
   check what the data means.
-- A scripted replace that matches nothing returns the text unchanged and reports success. Assert the match count
-  before writing, or use an edit tool that fails when nothing matches. A formatter can reflow text between edits, so
-  match one short unique line. Find text that other work may move, such as a heading, with code that fails when the
-  text is missing.
+- A scripted replace that matches nothing returns the text unchanged and reports success. Assert the match count before
+  writing, or use an edit tool that fails on no match. A formatter can reflow text between edits, so match one short
+  unique line. Find text that other work may move, such as a heading, with code that fails if it is gone.
 
 ## Ask before choosing
 
 - When a request is unclear or a step could go more than one way, stop and ask before doing it. Never pick silently
   and report the choice afterwards. This holds mid-task as much as at the start.
 - First check what the code, the ticket and these rules already answer. Then ask only what is open.
-- Give the options, each explained, with one recommended. Use the agent's question tool, or else a short numbered
-  list.
+- Give the options, each explained, with one recommended. Use the agent's question tool, or a short numbered list.
 - Name what each question is about in plain words. Give any code name in it one line saying what it is.
 - Before profiling, deleting tests or starting a broad audit, agree on the question, scope, time limit and when to stop.
 - Ask me when unsure about Belarusian wording.
@@ -85,7 +84,8 @@ contradicts your change is evidence, not text to update.
   and citations, "what this makes easy", withdrawn options, and anything the code shows once the decision is known.
 - Docs, READMEs and comments describe how things work now. They keep useful sources and links, except in decision
   records. Change history goes in the changelog. Leave out the story of the session.
-- Instruction files don't repeat each other or the config.
+- Instruction files don't repeat each other or the config. A file loaded in every session gets a new rule only when no
+  config, decision record or linked doc can hold it.
 - Write counts and version numbers only when the reader needs them. Always check them against the source first. If you
   want to change any of them, explain the reason to me.
 
@@ -109,8 +109,7 @@ without guessing or opening another file.
   copy-paste, tangled code or quick hacks.
 - Prefer early returns and flat steps over nested conditions. Give an expression that needs a comment a named value.
 - Comment only a trap, why a value is what it is, or a third-party integration, never self-evident code. Use the
-  language's doc-comment form, such as TSDoc in TypeScript, `///` in Dart or docstrings in Python. A project file may
-  tighten this.
+  language's doc-comment form, such as TSDoc, `///` in Dart or Python docstrings. A project file may tighten this.
 - Name last: write the code, reread it, then pick the name that tells the caller most. That is what it returns, does or
   answers: `blockReason()`, `recordReview()`, `opensPullRequest()`. Not a vague `refusalFor()`.
 - One word per idea in a file. Never "refuse" in one place and "block" in another for the same act.
@@ -169,8 +168,13 @@ These apply to every file, ticket, PR, commit and answer.
 - **State the fact, not who said it.** Memory notes, tickets, changelogs, PR bodies and commits state the fact or rule
   without who said it and when. A date the reader needs, such as a deadline, stays.
 - **Say what to do, not who decides.** Write "ask before deleting a label", not "deleting a label is the owner's call".
-- **Update every copy of a fact.** When a fact changes, search every place that may state it: repo files, the
-  changelog, PR bodies, ticket bodies and memory notes. Update or delete each copy in the same change.
+- **Update every copy of a fact.** When a fact changes, search every place that may state it: repo files, the changelog,
+  PR bodies, ticket bodies and memory notes. Update or delete each copy in the same change.
+- **Keep what readers still need.** When you shorten a doc or ticket, keep its decisions and their reasons, reversed
+  decisions included. Keep a README's commands and examples. Never delete a page or ticket that others link to: shorten
+  it.
+- **Cut only stale or repeated text, even in a harsh review.** Before a cut, name who reads the text, and the file and
+  line that says the same. Any other cut needs a stated reason.
 - **Judge a text you write, move or edit, not only its wording.** First decide what it is: a decision, how things
   work today, work for later, or a known problem. Put it where the person who acts on it reads it. Work for later goes
   in that work's ticket or decision record. A problem users can hit gets an open ticket.

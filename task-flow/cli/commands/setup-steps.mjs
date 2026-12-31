@@ -13,12 +13,7 @@ import { checkInstructionPlace, checkJoinedRules } from "../../../cli/lib/instru
 import { displayPath, homePath } from "../../../cli/lib/layout.mjs";
 import { changeSettingsFile } from "../../../cli/lib/settings-file.mjs";
 import { plural } from "../../../cli/lib/text.mjs";
-import {
-  claudeSettingsFile,
-  describeReminder,
-  readReminderState,
-  withReminderHook,
-} from "../../../cli/machine-setup/claude-settings.mjs";
+import { claudeSettingsFile } from "../../../cli/machine-setup/claude-settings.mjs";
 import { listAppFolders } from "../lib/apps.mjs";
 import { shortPath, taskFlowLayout } from "../lib/layout.mjs";
 import {
@@ -29,6 +24,7 @@ import {
   readProjectsSkillLinks,
   withoutOldRuleLines,
 } from "../lib/projects-folder.mjs";
+import { describeReminder, readReminderState, withReminderHook } from "../lib/reminder-settings.mjs";
 import { skillFolderPath } from "../lib/skill-links.mjs";
 
 /** @typedef {import("../../../cli/lib/contract.mjs").Context} Context */

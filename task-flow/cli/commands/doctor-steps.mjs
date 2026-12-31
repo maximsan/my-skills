@@ -10,12 +10,7 @@ import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { runProcess } from "../../../cli/lib/exec.mjs";
 import { agentPaths } from "../../../cli/lib/agent-paths.mjs";
 import { homePath, spaceInPathWarning } from "../../../cli/lib/layout.mjs";
-import {
-  claudeSettingsFile,
-  describeReminder,
-  readReminderState,
-  reminderHook,
-} from "../../../cli/machine-setup/claude-settings.mjs";
+import { claudeSettingsFile } from "../../../cli/machine-setup/claude-settings.mjs";
 import { listAppFolders } from "../lib/apps.mjs";
 import { isReminderAnswer, sampleHookInput } from "../lib/bug-fix-reminder.mjs";
 import {
@@ -30,6 +25,7 @@ import {
   describeProjectsSkillLinks,
   readProjectsSkillLinks,
 } from "../lib/projects-folder.mjs";
+import { describeReminder, readReminderState, reminderHook } from "../lib/reminder-settings.mjs";
 import { appStep, findImportProblems, runAddApp } from "./doctor-app-check.mjs";
 
 /** @typedef {import("../../../cli/lib/contract.mjs").Context} Context */

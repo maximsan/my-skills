@@ -54,7 +54,7 @@ contradicts your change is evidence, not text to update.
 
 - When a request is unclear, or a choice changes the result or is hard to undo, stop and ask before doing it. Never
   pick silently and report such a choice afterwards. This holds mid-task as much as at the start.
-- When a step is routine, easy to undo and gives the same result either way, take the usual option without asking.
+- Otherwise, take the usual option without asking.
 - First check what the code, the ticket and these rules already answer. Then ask only what is open.
 - Give the options, each explained, with one recommended. Use the agent's question tool, or else a short numbered
   list.

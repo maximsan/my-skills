@@ -6,11 +6,12 @@
 // repo is touched, and neither are your git settings. Keeping each app's notes out of git happens per app, in
 // `add-app`.
 
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { agentPaths } from "../../../cli/lib/agent-paths.mjs";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { checkInstructionPlace, checkJoinedRules } from "../../../cli/lib/instructions.mjs";
 import { displayPath, homePath } from "../../../cli/lib/layout.mjs";
+import { changeSettingsFile } from "../../../cli/lib/settings-file.mjs";
 import { plural } from "../../../cli/lib/text.mjs";
 import {
   claudeSettingsFile,
@@ -121,8 +122,9 @@ const linkProjectsSkills = ({ layout: coreLayout, files, platform }, mayReplaceO
  * @param {Context} context the run's layout, files and home folder
  * @returns {Step} the step that adds the hook
  */
-const addBugFixReminder = ({ layout: coreLayout, files, homeDirectory }) => {
-  const { bugFixReminderScript } = taskFlowLayout(coreLayout);
+const addBugFixReminder = (context) => {
+  const { files, homeDirectory } = context;
+  const { bugFixReminderScript } = taskFlowLayout(context.layout);
   const settingsFile = claudeSettingsFile(homeDirectory);
 
   return {
@@ -132,23 +134,8 @@ const addBugFixReminder = ({ layout: coreLayout, files, homeDirectory }) => {
         readReminderState(files.readText(settingsFile), bugFixReminderScript),
         homePath(settingsFile, homeDirectory),
       ),
-    apply: () => {
-      const text = files.readText(settingsFile);
-
-      if (text === null) {
-        files.createDirectory(dirname(settingsFile));
-        files.writeTextAtomic(settingsFile, withReminderHook(null, bugFixReminderScript));
-
-        return "created";
-      }
-
-      // The settings file is in your home folder, outside every repo, so the backup can sit beside it.
-      const backupPath = files.backUp(settingsFile);
-
-      files.writeTextAtomic(settingsFile, withReminderHook(text, bugFixReminderScript));
-
-      return `the other settings are kept; the old file is at ${displayPath(backupPath)}`;
-    },
+    apply: () =>
+      changeSettingsFile(context, settingsFile, (text) => withReminderHook(text, bugFixReminderScript)),
   };
 };
 

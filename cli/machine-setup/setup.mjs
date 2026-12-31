@@ -11,13 +11,8 @@ import { agentPaths } from "../lib/agent-paths.mjs";
 import { COMMAND_NAME } from "../lib/constants.mjs";
 import { instructionSteps } from "../lib/instructions.mjs";
 import { homePath, installCommand, spaceInPathWarning } from "../lib/layout.mjs";
-import {
-  assertGitHubSignIn,
-  assertMacGitVersion,
-  assertNotWorktree,
-  checkTools,
-  readCommandState,
-} from "../lib/tools.mjs";
+import { changeSettingsFile } from "../lib/settings-file.mjs";
+import { checkTools, readCommandState } from "../lib/tools.mjs";
 import {
   addAppQuestion,
   askTaskFlowQuestions,
@@ -30,8 +25,10 @@ import {
 import { taskFlowLayout } from "../../task-flow/cli/lib/layout.mjs";
 import { checkRulesSettings, claudeSettingsFile, withRulesSettings } from "./claude-settings.mjs";
 import { turnOffCodexSkill } from "./codex-step.mjs";
+import { ownerSkillSteps } from "./owner-skill-steps.mjs";
+import { packageSkillSteps } from "./package-skill-steps.mjs";
 import { PACKAGE_SKILLS, TASK_FLOW_PACKAGE_SKILLS } from "./package-skills.mjs";
-import { ownerSkillSteps, packageSkillSteps } from "./skill-steps.mjs";
+import { assertGitHubSignIn, assertMacGitVersion, assertNotWorktree } from "./setup-stops.mjs";
 
 /** The "v" at the start of Node's version, e.g. "v20.11.0", which the findings line leaves out. */
 const NODE_VERSION_PREFIX = /^v/;
@@ -90,23 +87,15 @@ const mayChange = (context) => {
  * @param {import("../lib/contract.mjs").Context} context the run's files and home folder
  * @returns {import("../lib/contract.mjs").Step} the step
  */
-const updateClaudeSettings = ({ files, homeDirectory }) => {
+const updateClaudeSettings = (context) => {
+  const { files, homeDirectory } = context;
   const settingsFile = claudeSettingsFile(homeDirectory);
   const shownPath = homePath(settingsFile, homeDirectory);
 
   return {
     title: `Claude Code's settings in ${shownPath}`,
     check: () => checkRulesSettings(files.readText(settingsFile), shownPath),
-    apply: () => {
-      const text = files.readText(settingsFile);
-      const backupPath = text === null ? null : files.backUp(settingsFile);
-
-      files.writeTextAtomic(settingsFile, withRulesSettings(text));
-
-      return backupPath
-        ? `the other settings are kept; the old file is at ${homePath(backupPath, homeDirectory)}`
-        : "created";
-    },
+    apply: () => changeSettingsFile(context, settingsFile, withRulesSettings),
   };
 };
 

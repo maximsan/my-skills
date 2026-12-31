@@ -27,7 +27,8 @@ claude-rules
 That opens a menu. Press Enter to take **Set up this computer**. Answer `y` to "Turn on the task flow?", and say yes
 when it offers to add an app.
 
-You need Node 26 or newer, and git. A Mac needs git 2.54 or newer, and `gh` signed in. For the task flow, this repo has to sit in the same folder as your apps.
+You need Node 26 or newer, and git. A Mac needs git 2.54 or newer, and `gh` signed in. For the task flow, this repo has
+to sit in the same folder as your apps.
 
 ## Documentation
 

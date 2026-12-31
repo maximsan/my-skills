@@ -99,7 +99,9 @@ broken.
 | `run.mjs` | The menu loop, the follow-up offer (setup → add-app), and the safety net for errors and Ctrl+C |
 | `commands/index.mjs` | The parts, and the one ordered list of commands built from them. The menu, the command-line reader and `--help` all read it |
 | `machine-setup/setup.mjs` | Once per computer: checks the tools, asks whether to turn on the task flow, then lists the steps for a Mac or for another system |
-| `machine-setup/skill-steps.mjs` | setup's steps for skills: link this repo's into the home folder, and install the missing package skills |
+| `machine-setup/setup-stops.mjs` | What stops setup before any question: on a Mac, an old git or a `gh` that isn't ready; on any computer, a copy of this repo that is a git worktree |
+| `machine-setup/owner-skill-steps.mjs` | setup's steps that link this repo's skills into the home folder |
+| `machine-setup/package-skill-steps.mjs` | setup's steps that install the missing package skills |
 | `machine-setup/package-skills.mjs` | The list of package skills, each with its source repo and its agents |
 | `machine-setup/codex-step.mjs`, `machine-setup/codex-settings.mjs` | setup's step for Codex's settings, and the pure functions that read them and add its one entry |
 | `machine-setup/doctor.mjs` | Checks Node, git and the `claude-rules` command, then the task flow's checks while it's on. Changes nothing |
@@ -116,7 +118,8 @@ broken.
 | `lib/layout.mjs` | Where this repo's own files live, worked out from its location |
 | `lib/agent-paths.mjs` | Where each agent reads its instructions, skills and settings in the home folder |
 | `lib/instructions.mjs` | The one instruction file: joining it from the rules, and pointing each agent at it. `setup` and `doctor` share its checks |
-| `lib/tools.mjs` | Whether Node, git and `gh` are ready, whether this copy is a git worktree, and which copy the `claude-rules` command runs |
+| `lib/settings-file.mjs` | The one way a step changes a settings file of yours: a backup beside it, then the new text |
+| `lib/tools.mjs` | Whether Node and git are there, and which copy the `claude-rules` command runs |
 | `task-flow/cli/lib/layout.mjs` | Where the task flow's files live, worked out from the core's layout; how paths are shown |
 | `task-flow/cli/lib/projects-folder.mjs` | The once-per-computer state of the projects folder, read and described the same way for `setup` and `doctor`; whether the task flow is on, and the menu's status line |
 | `task-flow/cli/lib/app-paths.mjs` | The one list of what `add-app` creates in an app. Its ignore lines, its summary and doctor's checks come from it |
@@ -276,10 +279,10 @@ that can happen, or one way a file could be damaged. Please don't remove one as 
 | Writes go through a temporary file and a rename | `lib/files.mjs` | A half-written file after Ctrl+C or a crash |
 | The temporary file is deleted if a write fails | `lib/files.mjs` | A stray `.claude-rules-tmp` file showing up in `git status` |
 | A settings file that is a link is written where it leads | `lib/files.mjs` | The link becoming a plain file, and the copy in a dotfiles folder going stale |
-| A folder the skill installer would replace blocks that skill | `machine-setup/skill-steps.mjs` | `npx skills add` deleting your own skill, which it does without a backup |
+| A folder the skill installer would replace blocks that skill | `machine-setup/package-skill-steps.mjs` | `npx skills add` deleting your own skill, which it does without a backup |
 | A rewritten file keeps its permissions | `lib/files.mjs` | A settings file only you could read becoming readable by everyone on the computer |
 | A file link is made beside the old file, then renamed over it | `lib/files.mjs` | An agent left with no instructions if the run is killed in between |
-| setup stops in a git worktree, except with `--dry-run` | `lib/tools.mjs` | Every agent losing its rules and skills when the worktree is deleted |
+| setup stops in a git worktree, except with `--dry-run` | `machine-setup/setup-stops.mjs` | Every agent losing its rules and skills when the worktree is deleted |
 | Writes are locked during `check()` | `lib/files.mjs` | A check changing something before you said "Go ahead" |
 | Backups inside an app go in `.git/claude-rules-backups/` | `commands/add-app-steps.mjs` | A copy of your notes showing up in `git status`, and being committed by `git add .` |
 | The progress timer never keeps the process alive, and is always stopped | `lib/ui.mjs` | A progress line's timer keeping a finished process running |

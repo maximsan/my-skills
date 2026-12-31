@@ -4,6 +4,7 @@
 import { join } from "node:path";
 import { agentPaths } from "../lib/agent-paths.mjs";
 import { homePath } from "../lib/layout.mjs";
+import { changeSettingsFile } from "../lib/settings-file.mjs";
 import { readCodexSkillState, skillOffEntry, withSkillOff } from "./codex-settings.mjs";
 
 /**
@@ -13,7 +14,8 @@ import { readCodexSkillState, skillOffEntry, withSkillOff } from "./codex-settin
  * @param {string} name the skill's name
  * @returns {import("../lib/contract.mjs").Step} the step
  */
-export const turnOffCodexSkill = ({ files, homeDirectory }, name) => {
+export const turnOffCodexSkill = (context, name) => {
+  const { files, homeDirectory } = context;
   const { codexConfig, sharedSkills } = agentPaths(homeDirectory);
   const skillPath = join(sharedSkills, name, "SKILL.md");
   const shownSkillPath = homePath(skillPath, homeDirectory);
@@ -44,15 +46,6 @@ export const turnOffCodexSkill = ({ files, homeDirectory }, name) => {
           return { status: "todo", reason: `turn off ${shownSkillPath}, because Codex has its own ${name}` };
       }
     },
-    apply: () => {
-      const text = files.readText(codexConfig);
-      const backupPath = text === null ? null : files.backUp(codexConfig);
-
-      files.writeTextAtomic(codexConfig, withSkillOff(text, skillPath));
-
-      return backupPath
-        ? `the other lines are kept; the old file is at ${homePath(backupPath, homeDirectory)}`
-        : "created";
-    },
+    apply: () => changeSettingsFile(context, codexConfig, (text) => withSkillOff(text, skillPath)),
   };
 };

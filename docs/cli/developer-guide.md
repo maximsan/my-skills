@@ -235,8 +235,8 @@ change nothing, and a stopped run carry on where it left off.
    - For an app step, add it to `appSafetySteps`, which doctor runs for every app. Then read its result in
      `collectAppResults`, in [doctor-app-check.mjs](../../task-flow/cli/commands/doctor-app-check.mjs).
    - For a task flow step on the computer, describe its state in
-     [projects-folder.mjs](../../task-flow/cli/lib/projects-folder.mjs), the way `checkSharedRules` does, and call
-     that from `setup-steps.mjs` and `doctor-steps.mjs`.
+     [projects-folder.mjs](../../task-flow/cli/lib/projects-folder.mjs), the way `describeProjectsSkillLinks` does, and
+     call that from `setup-steps.mjs` and `doctor-steps.mjs`.
 5. Add a test in the command's test file, with an expected plan and recap. Copy the first test in
    `task-flow/cli/test/add-app.test.mjs`.
 

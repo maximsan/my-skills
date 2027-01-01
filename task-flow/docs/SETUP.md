@@ -56,9 +56,9 @@ afterwards, open a new terminal. Or run it from this repo's folder as `node cli/
 claude-rules
 ```
 
-A menu opens on **Set up this computer**. Press Enter. Answer `y` to "Turn on the task flow?", then press Enter at
-"Go ahead?". When it offers to add an
-app, say yes, and pick one. Then keep saying yes to "Add another app?" for the rest. Adding an app changes nothing in
+A menu opens on **Set up this computer**. Press Enter. Answer `y` to "Turn on the task flow?". Press Enter at "Your apps
+live in …?" if it names the right folder. Then press Enter at "Go ahead?". When it offers to add an app, say yes, and
+pick one. Then keep saying yes to "Add another app?" for the rest. Adding an app changes nothing in
 its repo, so adding all of them is safe.
 
 What each command asks, and what its output means, is in the [user guide](user-guide.md).
@@ -124,11 +124,13 @@ With a copied folder, replace it whole. Copying over the old folder never delete
 
 1. Rename this repo's folder, e.g. from `<this repo>` to `<this repo>-old`.
 2. Copy the new folder in, under the old name.
-3. Run `claude-rules setup`, and answer `y` to "Turn on the task flow?". It builds the instruction file in the new
+3. Bring your own rule changes over from `<this repo>-old`. They are nowhere else:
+   - Changes you made to files in `rules/` or `task-flow/rules/`: make them again in the new folder's files.
+   - Text you added to `generated/AGENTS.md`, also in a `.bak` file beside it: move what you want to keep into the new
+     folder's `rules/common.md`.
+4. Run `claude-rules setup`, and answer `y` to "Turn on the task flow?". It builds the instruction file in the new
    folder.
-4. Run `claude-rules doctor`.
-5. Look in `<this repo>-old/generated/`. Text you added to `AGENTS.md` there, or in a `.bak` file beside it, is nowhere
-   else. Move what you want to keep into `rules/`.
+5. Run `claude-rules doctor`.
 6. Delete `<this repo>-old` once doctor passes.
 
 The path stays the same, so the `claude-rules` command keeps working without reinstalling. Keep your own skills in

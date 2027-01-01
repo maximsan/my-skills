@@ -153,7 +153,8 @@ answer `y` again. What a no does is under "If you answer no" below.
   copied: the plan says where it led, and what it led to stays.
 - On Mac and Linux, `~/.claude/CLAUDE.md` is afterwards a link to `generated/AGENTS.md`. The text you had there no longer
   loads; it is in the backup. **Don't write new rules into the linked file.** The next `setup` builds it again, and keeps
-  your text only in `generated/AGENTS.md.bak`, which no agent reads. Change the files in `rules/` instead.
+  your text only in a backup beside it, which no agent reads. The first backup is `generated/AGENTS.md.bak`. Later ones
+  have the date and time in their names. Change the files in `rules/` instead.
 - A real folder in `~/.agents/skills/` or `~/.claude/skills/` with the name of one of this repo's skills is left alone.
   The plan names it, and says what to compare it with. The other steps still run.
 - The installer deletes a folder that is in a package skill's place. So when you have a folder of your own there,
@@ -364,7 +365,7 @@ Results
     apps; a test message got the reminder
   ✔ App web-shop — kept out of git: CLAUDE.local.md, docs/ai/, the skill links in .claude/skills/ (rule in
     .git/info/exclude); Claude fills in the rest of CLAUDE.local.md on its first task here
-  ✔ Rules allowed in Claude Code — allowed in 1 folder; not asked in 2 folders
+  ✔ Rules allowed in Claude Code — allowed in 1 folder; not asked in 1 folder
 ```
 
 **"Rules allowed in Claude Code"** reads your answer to Claude's import question, from Claude Code's own

@@ -287,7 +287,7 @@ that can happen, or one way a file could be damaged. Please don't remove one as 
 | A file link is made beside the old file, then renamed over it | `lib/files.mjs` | An agent left with no instructions if the run is killed in between |
 | setup stops in a git worktree, except with `--dry-run` | `machine-setup/setup-stops.mjs` | Every agent losing its rules and skills when the worktree is deleted |
 | Writes are locked during `check()` | `lib/files.mjs` | A check changing something before you said "Go ahead" |
-| Backups inside an app go in `.git/claude-rules-backups/` | `commands/add-app-steps.mjs` | A copy of your notes showing up in `git status`, and being committed by `git add .` |
+| Backups inside an app go in `.git/claude-rules-backups/` | `task-flow/cli/commands/add-app-steps.mjs` | A copy of your notes showing up in `git status`, and being committed by `git add .` |
 | The progress timer never keeps the process alive, and is always stopped | `lib/ui.mjs` | A progress line's timer keeping a finished process running |
 | The progress line is cut to the terminal's width | `lib/ui.mjs` | A long step title wrapping, so each redraw adds a line instead of replacing one |
 | A second Ctrl+C leaves at once | `run.mjs` | Being unable to leave if the first stop is slow to finish |

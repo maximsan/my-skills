@@ -75,9 +75,9 @@ with one grep, and proves the logging is all gone afterwards with another.
 **model file** — the existing file a new one is copied from. Named before any code gets written, so "match the local
 style" becomes something you can check rather than something Claude can claim.
 
-**skill** — instructions for one kind of task, saved as a folder in this repo: in `skills/`, or in
-the task flow's folder for the task skills. You can type `/debug` to use
-it, or Claude can pick it itself based on its description.
+**skill** — instructions for one kind of task, saved as a folder in the skills repo: in `skills/`, or in the
+task flow's folder for the task skills. You can type `/debug` to use it, or Claude can pick it itself based on its
+description.
 
 **trigger phrase** — a quoted phrase in a skill's description that tells Claude when to load the skill, e.g.
 "debug this" in `debug`. One phrase per case the skill covers.
@@ -143,8 +143,8 @@ Windows too.
 point outside that app's folder. The imports of an app's stack rules do, since they point into the skills repo. Choose
 **Yes**. If you choose No, Claude doesn't read the stack rules in that app, and only `claude-rules doctor` tells you.
 
-**hook** — A command Claude Code runs on its own at a set moment, such as after every file edit. It costs no context
-unless a check fails.
+**hook** — A command Claude Code runs on its own at a set moment, such as after every file edit. It adds to
+Claude's context only when it prints something for Claude to read.
 
 **`.claude.json`** — Claude Code's own settings file, at `~/.claude.json`. Among other things, it remembers
 your answer to the import approval question for each folder.
@@ -235,8 +235,9 @@ need you, then a count like "All 2 done" or "1 done, 1 failed", then one `Next:`
 **Next:** — The single most useful thing to do after this command. After a failure it's replaced by "Fix the ✖ lines
 above, then run the same command again."
 
-**"No file this tool wrote is half-written"** — The tool writes every file to a temporary file first, then swaps it in.
-So the file is always the old version or the new one, and it's safe to stop with Ctrl+C and run the same command again.
+**"No file this tool wrote is half-written"** — What the tool says when you stop it. It's safe to stop with Ctrl+C and
+run the same command again, because of how the tool writes files: see **temporary file**, under
+[The skills repo's files](#the-skills-repos-files).
 A package skill is written by its own installer, which can leave part of a skill when it's stopped. See the
 [user guide](../task-flow/docs/user-guide.md#stopping-and-running-again).
 
@@ -269,8 +270,8 @@ experimental work goes. It's outside every repo, so abandoned experiments can't 
 
 ### Its files and folders
 
-**projects folder** — The folder that holds all your apps, e.g. `C:/Users/me/projects`. This repo must sit inside it, e.g.
-as `projects/<this repo>`. The tool always treats the folder this repo is in as the projects folder.
+**projects folder** — The folder that holds all your apps, e.g. `C:/Users/me/projects`. The skills repo must sit inside
+it. The tool always treats the folder the skills repo is in as the projects folder.
 
 **app** — One of your work projects inside the projects folder, e.g. `projects/web-shop`. Each app is its own git
 repository.
@@ -280,9 +281,9 @@ below it. An older `setup` loaded the rules from it, with two `@` lines. `setup`
 Claude reads the rules from `~/.claude/CLAUDE.md`, the file for every repo on the computer. Anything else in it is yours.
 
 **skill links** — `<app>/.claude/skills/<name>`, one for each skill in each app, e.g. `.claude/skills/debug`. Each
-is a junction (see [Windows](#windows)) to that skill's folder in this repo, in `task-flow/skills/` or `skills/`, so
-every app uses the same single copy. `task-flow/skills/shared` gets a link too, because the task skills read their
-shared files through `../shared/`. Each link is listed in the app's `.git/info/exclude`, so git never commits it. A
+leads to that skill's folder in the skills repo, in `task-flow/skills/` or `skills/`, so every app uses the same single
+copy. On Windows, each link is a junction (see [Windows](#windows)). `task-flow/skills/shared` gets a link too, because
+the task skills read their shared files through `../shared/`. Each link is listed in the app's `.git/info/exclude`, so git never commits it. A
 skill the app has of its own, with the same name, is left alone. They're for Claude started inside the app. For
 Claude started in the projects folder, `setup` makes the same links, one per skill, in `projects/.claude/skills/`.
 

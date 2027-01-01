@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { setTimeout as wait } from "node:timers/promises";
-import { afterEach, beforeEach, describe, test } from "vitest";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { createAsker } from "../lib/ask.mjs";
 import { NeedsTerminalError, StepFailure, StoppedError } from "../lib/errors.mjs";
 import { runProcess } from "../lib/exec.mjs";
@@ -134,6 +134,28 @@ describe("asking questions", () => {
     setTimeout(() => input.write("n\n"), 20);
     assert.equal(await pending, false);
     assert.deepEqual(said, ["Please answer y or n."]);
+    asker.close();
+  });
+
+  test("Enter takes the default, yes or no", async () => {
+    for (const isYes of [true, false]) {
+      const { asker, input } = makeAsker();
+      const pending = asker.confirm("Replace it?", isYes);
+
+      input.write("\n");
+      assert.equal(await pending, isYes);
+      asker.close();
+    }
+  });
+
+  test("a typed answer the check refuses is asked again", async () => {
+    const { asker, input, said } = makeAsker();
+    const pending = asker.text("Ticket ID", (answer) => (answer === "ORD-1" ? null : "Use the ticket's ID."));
+
+    input.write("a b\n");
+    setTimeout(() => input.write("ORD-1\n"), 20);
+    assert.equal(await pending, "ORD-1");
+    assert.deepEqual(said, ["Use the ticket's ID."]);
     asker.close();
   });
 });
@@ -467,6 +489,26 @@ describe("writing files", () => {
 
     assert.equal(found.kind, "link");
     assert.ok(found.kind === "link" && files.isSamePath(found.target, target));
+  });
+
+  test("two backups at the same moment keep both", () => {
+    const files = createFiles({ platform: process.platform });
+    const path = join(directory, "a.md");
+
+    vi.useFakeTimers({ now: 0 });
+
+    try {
+      const texts = ["one", "two", "three"];
+      const backups = texts.map((text) => {
+        writeFileSync(path, text);
+
+        return files.backUp(path);
+      });
+
+      assert.deepEqual(backups.map((backup) => readFileSync(backup, "utf8")), texts);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

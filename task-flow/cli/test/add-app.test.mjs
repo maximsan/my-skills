@@ -294,6 +294,7 @@ test("before setup has run, add-app says the shared rules won't load; after it, 
 
   const after = await addAppNamed("web-shop", [USE_DETECTED], { options: { dryRun: true } });
 
+  assert.equal(after.exitCode, EXIT_CODES.OK, after.output);
   assert.doesNotMatch(after.output, /This computer isn't set up yet/);
 });
 
@@ -587,4 +588,31 @@ test("links left from a moved repo folder, or a removed skill, stop add-app, wit
   for (const name of ["debug", "gone"]) {
     assert.ok(output.includes(removeLinkCommand(join(directory, ".claude", "skills", name), process.platform)), output);
   }
+});
+
+test("a folder that doesn't exist is refused, and never created", async () => {
+  const { exitCode, output } = await addAppNamed("web-shpo", []);
+
+  assert.equal(exitCode, EXIT_CODES.USAGE, output);
+  assert.match(output, /There's no folder at .*web-shpo/);
+  assert.equal(existsSync(join(sandbox.projectsDirectory, "web-shpo")), false);
+});
+
+test("with no name, the app picked from the list is the one that changes", async () => {
+  makeApp(sandbox, "admin");
+  makeApp(sandbox, "web-shop");
+
+  const { context, ui } = makeContext(sandbox, { answers: [{ "Which app?": "web-shop" }, NO_STACKS, GO_AHEAD] });
+
+  assert.equal(await runCommand(addApp, context), EXIT_CODES.OK, ui.text());
+  assert.ok(existsSync(join(sandbox.projectsDirectory, "web-shop", "CLAUDE.local.md")));
+  assert.equal(existsSync(join(sandbox.projectsDirectory, "admin", "CLAUDE.local.md")), false);
+});
+
+test("outside git, existing notes are backed up beside the file", async () => {
+  const directory = makeApp(sandbox, "sketches", { isRepository: false, files: { "CLAUDE.local.md": "Mine.\n" } });
+  const { exitCode, output } = await addAppNamed("sketches", [{ "Stack rules": ["React"] }, GO_AHEAD]);
+
+  assert.equal(exitCode, EXIT_CODES.OK, output);
+  assert.equal(readFileSync(join(directory, "CLAUDE.local.md.bak"), "utf8"), "Mine.\n");
 });

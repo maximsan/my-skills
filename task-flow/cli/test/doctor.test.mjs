@@ -2,7 +2,7 @@
 // `doctor` against a throwaway projects folder: it reports, and never changes anything.
 
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { addApp } from "../commands/add-app.mjs";
@@ -273,5 +273,80 @@ test("a link elsewhere at the projects-level skills folder is pointed out, for s
 
   const { output } = await runDoctor();
 
-  assert.match(output, /Skill links in .* — .*other-skills/);
+  assert.match(output, /Skill links in .* — problem: it's a link to .*other-skills/);
+});
+
+test("an app's rule line that points at nothing fails doctor", async () => {
+  const directory = await setUpEverything();
+
+  appendFileSync(join(directory, "CLAUDE.local.md"), "\n@gone.md\n");
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /App web-shop — problem: these @ lines point at nothing: gone\.md/);
+});
+
+test("notes the app's .gitignore un-ignores fail doctor", async () => {
+  const directory = await setUpEverything();
+
+  writeFileSync(join(directory, ".gitignore"), "!CLAUDE.local.md\n");
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /App web-shop — problem: CLAUDE\.local\.md is un-ignored by \.gitignore:1/);
+});
+
+test("a reminder that runs but prints nothing is a problem", async () => {
+  await setUpEverything();
+  writeFileSync(sandbox.layout.bugFixReminderScript, "");
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /running it, it ran but didn't print the reminder/);
+});
+
+test("an app git can't read is one problem row, and the other checks still show", async () => {
+  const directory = await setUpEverything();
+
+  writeFileSync(join(directory, ".git", "config"), "[core\n");
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /✖ App web-shop — problem: git can't read the repository/);
+  assert.match(output, /Rules allowed in Claude Code/);
+});
+
+test("a No for the projects folder fails doctor", async () => {
+  await setUpEverything();
+  writeFileSync(join(sandbox.home, ".claude.json"), JSON.stringify({ projects: { [sandbox.projectsDirectory]: {
+    hasClaudeMdExternalIncludesApproved: false,
+    hasClaudeMdExternalIncludesWarningShown: true,
+  } } }));
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /you chose No in projects/);
+});
+
+test("doctor lists Node, Git and the command", async () => {
+  const { output } = await runDoctor();
+
+  assert.match(output, /✔ Node \d+ or newer — v/);
+  assert.match(output, /✔ git — \d/);
+  assert.match(output, /! The claude-rules command — worth a look: not installed/);
+});
+
+test("a skill link left from a moved repo fails doctor", async () => {
+  await setUpEverything();
+  symlinkSync(join(sandbox.layout.skillsSource, "gone"), join(sandbox.layout.skillsLink, "gone"), "junction");
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /Skill links in .* — problem: 1 link not to this repo's skills: gone/);
 });

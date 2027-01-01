@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { COMMANDS } from "../commands/index.mjs";
@@ -322,4 +322,56 @@ test("after its last line, a normal run exits within a second", async () => {
 
   assert.match(output, /Results/);
   assert.ok(exitedAt - lastOutputAt < 1000, `lingered ${exitedAt - lastOutputAt}ms after the recap`);
+});
+
+test("accepting the next app asks which one, instead of adding the same app again", async () => {
+  makeApp(sandbox, "admin");
+  makeApp(sandbox, "web-shop");
+
+  const { code, output } = await runCli(["add-app", "web-shop"], { env: AS_TERMINAL, reactions: [
+    { when: "Stack rules:", answer: "" },
+    { when: "Go ahead?", answer: "y" },
+    { when: "Add another app? 1 left.", answer: "" },
+    { when: "Which app?", answer: "" },
+    { when: "Stack rules:", answer: "" },
+    { when: "Go ahead?", answer: "y" },
+  ] });
+
+  assert.equal(code, 0, output);
+  assert.ok(existsSync(join(sandbox.projectsDirectory, "admin", "CLAUDE.local.md")), output);
+});
+
+test("the menu runs the command picked from it", async () => {
+  const { output } = await runCli([], { env: AS_TERMINAL, reactions: [
+    { when: "What next?", answer: String(COMMANDS.findIndex(({ name }) => name === "doctor") + 1) },
+  ] });
+
+  assert.match(output, /Check everything works\n {2}Changes nothing\./);
+});
+
+test("add-app --yes runs with no terminal", async () => {
+  makeApp(sandbox, "web-shop");
+
+  const { code, output } = await runCli(["add-app", "web-shop", "--yes"]);
+
+  assert.equal(code, 0, output);
+  assert.ok(existsSync(join(sandbox.projectsDirectory, "web-shop", "CLAUDE.local.md")), output);
+});
+
+test("a crash exits 1", async () => {
+  writeFileSync(join(sandbox.repoRoot, "package.json"), "{");
+
+  const { code, output } = await runCli(["--version"]);
+
+  assert.equal(code, 1, output);
+  assert.match(output, /Something unexpected went wrong/);
+});
+
+// Windows ends a program at once instead of sending it a signal.
+test.skipIf(process.platform === "win32")("a stop signal from the system at a question exits 130", async () => {
+  const { code, output } = await runCli(["setup", "--dry-run"], { env: AS_TERMINAL, reactions: [
+    { when: "Turn on the task flow?", then: (child) => child.kill("SIGTERM") },
+  ] });
+
+  assert.equal(code, 130, output);
 });

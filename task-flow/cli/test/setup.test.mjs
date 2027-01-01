@@ -192,8 +192,10 @@ test("on Windows, rule lines put in your own CLAUDE.md by hand make way for the 
 
 test("answering no leaves the lines an older setup wrote, since nothing else loads those rules", async () => {
   writeFileSync(sandbox.layout.projectsClaudeFile, `${oldRuleLines()}\n`);
-  await runCommand(setup, makeContext(sandbox, { answers: [{ "Turn on the task flow?": false }] }).context);
 
+  const { context, ui } = makeContext(sandbox, { answers: [{ "Turn on the task flow?": false }] });
+
+  assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.equal(readFileSync(sandbox.layout.projectsClaudeFile, "utf8"), `${oldRuleLines()}\n`);
 });
 

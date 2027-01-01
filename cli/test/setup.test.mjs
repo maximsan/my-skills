@@ -530,6 +530,17 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.equal(readInHome(".codex/config.toml"), text);
   });
 
+  test("Codex settings with a closed triple quote and a bracket in a comment are read", async () => {
+    const own = "notes = \"\"\"\n[[skills.config]]\n\"\"\"\nmodel = \"o3[\" # see [1\n";
+
+    writeInHome(".codex/config.toml", own);
+
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.OK, output);
+    assert.ok(readInHome(".codex/config.toml").startsWith(own));
+  });
+
   test("a setting named skills in another table is no reason to stop", async () => {
     writeInHome(".codex/config.toml", "[features]\nskills = true\n");
 

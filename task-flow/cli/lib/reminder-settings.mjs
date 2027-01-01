@@ -170,7 +170,7 @@ export const withReminderHook = (text, scriptPath) => {
   const parsed = parseReminderSettings(text);
 
   if ("reason" in parsed) {
-    throw new Error(`Can't add the reminder: the settings file ${parsed.reason}.`);
+    throw new Error(`Can't change the settings: ${parsed.reason}.`);
   }
 
   const { settings } = parsed;

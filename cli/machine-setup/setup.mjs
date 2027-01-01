@@ -45,7 +45,7 @@ const TASK_FLOW_OFF = {
   check: () =>
     /** @type {import("../lib/contract.mjs").CheckResult} */ ({
       status: "skipped",
-      reason: "you answered no, so nothing of it is added; anything from an earlier yes stays",
+      reason: "you answered no, so nothing of it is added; skill links and the reminder from an earlier yes stay",
     }),
 };
 

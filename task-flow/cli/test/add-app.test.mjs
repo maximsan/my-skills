@@ -17,7 +17,7 @@ import { dirname, join, relative } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { addApp } from "../commands/add-app.mjs";
 import { setup } from "../../../cli/machine-setup/setup.mjs";
-import { TURN_ON_TASK_FLOW } from "./answers.mjs";
+import { GO_AHEAD, TURN_ON_TASK_FLOW } from "./answers.mjs";
 import { NOTES_MARKER } from "../lib/app-notes.mjs";
 import { EXIT_CODES } from "../../../cli/lib/errors.mjs";
 import { EXCLUDE_COMMENT } from "../lib/exclude-lines.mjs";
@@ -47,7 +47,6 @@ const REACT_APP = {
 
 const USE_DETECTED = { "Stack rules": true };
 const NO_STACKS = { "Stack rules": [] };
-const GO_AHEAD = { "Go ahead?": true };
 
 // The usual answers: use the detected rules, go ahead.
 const ACCEPT = [USE_DETECTED, GO_AHEAD];
@@ -184,6 +183,7 @@ test("a worktree writes to the exclude file it shares with the main clone", asyn
 
   assert.equal(exitCode, EXIT_CODES.OK, output);
   assert.ok(readFileSync(join(main, ".git", "info", "exclude"), "utf8").includes(EXCLUDE_COMMENT));
+  assert.doesNotMatch(output, /approve imports/, "its notes import nothing, so Claude doesn't ask");
 });
 
 test("a folder that isn't a git repo skips the git steps, with the reason", async () => {

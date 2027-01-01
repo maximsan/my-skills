@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
-import { TURN_ON_TASK_FLOW } from "./answers.mjs";
+import { GO_AHEAD, RIGHT_FOLDER, TURN_ON, TURN_ON_TASK_FLOW } from "./answers.mjs";
 import { doctor } from "../../../cli/machine-setup/doctor.mjs";
 import { setup } from "../../../cli/machine-setup/setup.mjs";
 import { NOTES_MARKER } from "../lib/app-notes.mjs";
@@ -31,10 +31,6 @@ beforeEach(() => {
   makeApp(sandbox, "web-shop");
 });
 afterEach(() => sandbox.cleanUp());
-
-const TURN_ON = { "Turn on the task flow?": true };
-const RIGHT_FOLDER = { "Your apps live in": true };
-const GO_AHEAD = { "Go ahead?": true };
 
 /**
  * The two lines an older setup wrote in projects/CLAUDE.md.
@@ -278,6 +274,31 @@ test("a link elsewhere is never replaced without a yes", async () => {
   assert.equal(await runCommand(setup, context), EXIT_CODES.FAILED);
   assert.match(ui.text(), /not to this repo's skills/);
   assert.ok(linksTo(sandbox.layout.skillsLink, elsewhere));
+});
+
+test("after a yes, a link elsewhere becomes one link per skill, and the folder it led to stays", async () => {
+  const elsewhere = join(sandbox.root, "someone-elses-skills");
+
+  mkdirSync(elsewhere);
+  writeFileSync(join(elsewhere, "notes.md"), "theirs");
+  mkdirSync(join(sandbox.projectsDirectory, ".claude"));
+  symlinkSync(elsewhere, sandbox.layout.skillsLink, "junction");
+
+  const replace = { "Replace it with a link to this repo's skills?": true };
+  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, replace, GO_AHEAD] });
+
+  assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
+  assert.ok(linksTo(join(sandbox.layout.skillsLink, "debug"), join(sandbox.layout.skillsSource, "debug")));
+  assert.deepEqual(readdirSync(elsewhere), ["notes.md"]);
+});
+
+test("a git worktree stops setup before any question", async () => {
+  writeFileSync(join(sandbox.repoRoot, ".git"), "gitdir: /repo/.git/worktrees/build-setup\n");
+
+  const { context, ui } = makeContext(sandbox);
+
+  assert.equal(await runCommand(setup, context), EXIT_CODES.FAILED);
+  assert.match(ui.text(), /This copy of the repo is a git worktree/);
 });
 
 test("answering no to the task flow links and writes nothing, and asks nothing else", async () => {

@@ -56,8 +56,9 @@ const SINGLE_HOMES = [
   { rule: "child processes only in lib/exec.mjs", pattern: /node:child_process/, onlyIn: ["lib/exec.mjs"] },
   {
     rule: "file writes only in lib/files.mjs",
-    pattern:
-      /\b(writeFileSync|appendFileSync|renameSync|mkdirSync|symlinkSync|rmdirSync|unlinkSync|copyFileSync|rmSync)\b/,
+    pattern: new RegExp(
+      "\\b(writeFile|appendFile|rename|mkdir|symlink|link|rmdir|unlink|copyFile|cp|rm|chmod|truncate)Sync\\b",
+    ),
     onlyIn: ["lib/files.mjs"],
   },
   {

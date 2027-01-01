@@ -269,14 +269,67 @@ describe("pick lists in a terminal", () => {
 });
 
 describe("running programs", () => {
+  /** How long a test waits for a killed program to be gone. */
+  const KILL_MS = 2000;
+
+  /**
+   * Starts a program that hangs, and waits until it is gone after it was stopped.
+   * @param {(started: Promise<void>) => { timeoutMs: number, signal?: AbortSignal }} stopWith how it is stopped, given
+   *   the moment the program has started
+   * @returns {Promise<{ result: import("../lib/exec.mjs").ProcessResult, isGone: boolean }>} what was reported, and
+   *   whether the program ended
+   */
+  const runHanging = async (stopWith) => {
+    const directory = mkdtempSync(join(tmpdir(), "claude-rules-exec-"));
+    const pidFile = join(directory, "pid");
+    const program = `require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); `
+      + "setTimeout(() => {}, 10000)";
+    const readPid = () => (existsSync(pidFile) ? Number(readFileSync(pidFile, "utf8")) : 0);
+
+    const isRunning = () => {
+      try {
+        return process.kill(readPid(), 0);
+      } catch {
+        return false;
+      }
+    };
+
+    const until = async (/** @type {() => boolean} */ isReached) => {
+      const deadline = Date.now() + KILL_MS;
+
+      while (!isReached() && Date.now() < deadline) {
+        await wait(20);
+      }
+    };
+
+    const started = until(() => readPid() > 0);
+    const result = await runProcess(process.execPath, ["-e", program], { cwd: tmpdir(), ...stopWith(started) });
+
+    assert.ok(readPid() > 0, "the program started before it was stopped");
+    await until(() => !isRunning());
+
+    const isGone = !isRunning();
+
+    rmSync(directory, { recursive: true });
+
+    return { result, isGone };
+  };
+
   test("a child that hangs is killed at its timeout and reported", async () => {
-    const result = await runProcess(process.execPath, ["-e", "setTimeout(() => {}, 10000)"], {
-      cwd: tmpdir(),
-      timeoutMs: 200,
-    });
+    const { result, isGone } = await runHanging(() => ({ timeoutMs: 1000 }));
 
     assert.equal(result.timedOut, true);
-    assert.ok(result.durationMs < 2000, `took ${result.durationMs}ms`);
+    assert.ok(result.durationMs < 3000, `took ${result.durationMs}ms`);
+    assert.ok(isGone, "the program ended");
+  });
+
+  test("a program that reads its input gets the end of it, so it never waits for a password", async () => {
+    const result = await runProcess(process.execPath, ["-e", "process.stdin.resume()"], {
+      cwd: tmpdir(),
+      timeoutMs: 5000,
+    });
+
+    assert.equal(result.code, 0);
   });
 
   test("a timeout ends the wait, and stops the programs the child started too", async () => {
@@ -305,17 +358,15 @@ describe("running programs", () => {
 
   test("Ctrl+C kills a running child", async () => {
     const controller = new AbortController();
+    const { result, isGone } = await runHanging((started) => {
+      started.then(() => controller.abort());
 
-    setTimeout(() => controller.abort(), 50);
-
-    const result = await runProcess(process.execPath, ["-e", "setTimeout(() => {}, 10000)"], {
-      cwd: tmpdir(),
-      timeoutMs: 5000,
-      signal: controller.signal,
+      return { timeoutMs: 5000, signal: controller.signal };
     });
 
     assert.equal(result.aborted, true);
     assert.equal(result.failedToStart, false);
+    assert.ok(isGone, "the program ended");
   });
 });
 

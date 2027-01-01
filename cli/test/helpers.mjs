@@ -391,8 +391,9 @@ const makeScriptedAsker = (answers) => {
  * records nothing.
  * @param {Sandbox} sandbox the sandbox to run in
  * @param {{ answers?: ScriptedAnswer[], options?: Partial<{ yes: boolean, dryRun: boolean }>, args?: string[],
- *           cwd?: string, platform?: NodeJS.Platform, gitVersion?: string }} [overrides] the answers, flags,
- *   arguments, folder, operating system and Git version to use instead of the defaults. On a Mac the default system is
+ *           cwd?: string, platform?: NodeJS.Platform, gitVersion?: string | null }} [overrides] the answers,
+ *   flags, arguments, folder, operating system and Git version to use instead of the defaults. A Git version of null
+ *   means Git isn't installed. On a Mac the default system is
  *   Linux, so a test means the same on every computer; a test of the Mac's own steps asks for "darwin"
  * @returns {{ context: import("../lib/contract.mjs").Context, ui: RecordingUi, scriptedAsk: ScriptedAsker,
  *   controller: AbortController }} the context, its recording terminal, the scripted asker, and the run's abort
@@ -430,7 +431,7 @@ export const makeContext = (
   const context = {
     layout: sandbox.layout,
     files: createFiles({ platform }),
-    git: gitVersion ? { ...git, version: async () => gitVersion } : git,
+    git: gitVersion === undefined ? git : { ...git, version: async () => gitVersion },
     ask,
     ui,
     signal: controller.signal,

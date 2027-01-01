@@ -168,7 +168,7 @@ test("setup --yes exits 2, because nothing may answer the task flow question for
   assert.match(output, /doesn't apply to setup/);
 });
 
-test("the task flow question has no default: Enter asks again, and no changes nothing", async () => {
+test("the task flow question has no default: Enter asks again, and no leaves the task flow off", async () => {
   const { code, output } = await runCli(["setup", "--dry-run"], {
     env: AS_TERMINAL,
     reactions: [

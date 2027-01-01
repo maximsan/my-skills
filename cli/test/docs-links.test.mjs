@@ -122,5 +122,6 @@ test("every relative link in the Markdown reaches its file, and its heading", ()
     });
   });
 
+  assert.ok(markdownFiles.includes("README.md"), "the Markdown files were found");
   assert.deepEqual(broken, []);
 });

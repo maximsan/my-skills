@@ -245,7 +245,9 @@ test("doctor never writes anything", async () => {
 
   const before = snapshotFolder(sandbox.root);
 
-  await runDoctor();
+  const { output } = await runDoctor();
+
+  assert.match(output, /App web-shop/, "every check ran");
   assert.deepEqual(snapshotFolder(sandbox.root), before);
 });
 

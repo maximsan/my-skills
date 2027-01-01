@@ -4,7 +4,6 @@
 
 import assert from "node:assert/strict";
 import {
-  appendFileSync,
   chmodSync,
   existsSync,
   lstatSync,
@@ -341,9 +340,17 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.ok(!existsSync(`${sandbox.layout.instructionsFile}.bak`), "nobody edited the file, so it needs no backup");
   });
 
-  test("text added through an agent's link is kept in a backup when the rules are built again", async () => {
+  /** @type {{ place: string, edit: (text: string) => string }[]} */
+  const EDITS = [
+    { place: "above the first line", edit: (text) => `My own new rule.\n${text}` },
+    { place: "on the first line", edit: (text) => text.replace(" -->", " --> My own new rule.") },
+    { place: "right under the first line", edit: (text) => text.replace("\n", "\nMy own new rule.\n") },
+    { place: "at the end", edit: (text) => `${text}My own new rule.\n` },
+  ];
+
+  test.each(EDITS)("text added $place through an agent's link is kept in a backup", async ({ edit }) => {
     await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
-    appendFileSync(inHome(".claude/CLAUDE.md"), "My own new rule.\n");
+    writeInHome(".claude/CLAUDE.md", edit(readInHome(".claude/CLAUDE.md")));
 
     const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
 
@@ -351,7 +358,7 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.match(output, /Instruction file in .* — build it again from .*, after a backup of the edited file/);
     assert.match(output, /the edited file is at .*AGENTS\.md\.bak/);
     assert.doesNotMatch(readInHome(".claude/CLAUDE.md"), /My own new rule\./);
-    assert.match(readFileSync(`${sandbox.layout.instructionsFile}.bak`, "utf8"), /My own new rule\.\n$/);
+    assert.match(readFileSync(`${sandbox.layout.instructionsFile}.bak`, "utf8"), /My own new rule\./);
   });
 
   test("a step that fails stops the later ones, and the next run finishes the job", async () => {

@@ -2,7 +2,7 @@
 // `doctor` against a throwaway projects folder: it reports, and never changes anything.
 
 import assert from "node:assert/strict";
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { addApp } from "../commands/add-app.mjs";
@@ -187,7 +187,7 @@ test("a No to Claude's import question fails doctor, names the app, and drops th
   const { exitCode, output } = await runDoctor();
 
   assert.equal(exitCode, EXIT_CODES.FAILED);
-  assert.match(output, /✖ Rules allowed in Claude Code — problem: you chose No in web-shop, so the rules don't load/);
+  assert.match(output, /✖ Rules allowed in Claude Code — problem: you chose No in web-shop, so the files its @/);
   assert.match(output, /Fix: Close Claude\. In .*\.claude\.json, under "projects"/);
   assert.doesNotMatch(output, /Not checked:/, "the file answered, so the reminder isn't needed");
 });
@@ -229,6 +229,18 @@ test("a rule changed in the repo since setup is not set up, with setup as the fi
   const { output } = await runDoctor();
 
   assert.match(output, /✖ Shared rules in .* — not set up: a rule changed since it was built/);
+});
+
+test("rules someone edited are reported, even when the text went above the first line", async () => {
+  await setUpEverything();
+
+  const rules = readFileSync(sandbox.layout.instructionsFile, "utf8");
+
+  writeFileSync(sandbox.layout.instructionsFile, `My own new rule.\n${rules}`);
+
+  const { output } = await runDoctor();
+
+  assert.match(output, /✖ Shared rules in .* — not set up: someone edited it since it was built/);
 });
 
 test("a line of your own in projects/CLAUDE.md that points at nothing is a problem", async () => {

@@ -51,44 +51,53 @@ const FINGERPRINT_LENGTH = 12;
  */
 const fingerprint = (text) => createHash("sha256").update(text).digest("hex").slice(0, FINGERPRINT_LENGTH);
 
-/** What separates the instruction file's first line from the rules. */
-const AFTER_HEADER = "\n\n";
+/** The fingerprint in the instruction file's header. */
+const SIGNATURE = /Fingerprint: \w+/;
+
+/** What stands in the signature's place while the fingerprint is worked out. */
+const NO_SIGNATURE = "Fingerprint: none";
 
 /**
- * The first line of the instruction file. It names the files to change instead, and records which workflow is in use
- * and the fingerprint of the rules below it.
- * @param {import("./layout.mjs").Layout} layout where the rule files are
- * @param {string} workflowFile the workflow file joined into it
- * @param {string} rules the text below the line
- * @returns {string} an HTML comment
+ * Puts the fingerprint of the whole text in its header.
+ * @param {string} text the instruction file's text, with NO_SIGNATURE in its header
+ * @returns {string} the text, signed
  */
-const headerLine = (layout, workflowFile, rules) =>
-  `<!-- Built by ${COMMAND_NAME} setup from ${describeSources(layout, workflowFile)}. Change those files, then run `
-  + `setup again. Fingerprint: ${fingerprint(rules)} -->`;
+const sign = (text) => text.replace(NO_SIGNATURE, `Fingerprint: ${fingerprint(text)}`);
 
 /**
  * Whether anyone changed the instruction file after setup built it. Each agent's own file for global instructions is a
  * link to it, so text added there lands here.
  * @param {string} text the instruction file's text
- * @returns {boolean} true when the rules below the first line don't match its fingerprint
+ * @returns {boolean} true when any part of the text was changed, the header included
  */
-const isEdited = (text) => {
-  const [firstLine] = text.split(AFTER_HEADER, 1);
+const isEdited = (text) => sign(text.replace(SIGNATURE, NO_SIGNATURE)) !== text || !SIGNATURE.test(text);
 
-  return !firstLine.includes(fingerprint(text.slice(firstLine.length + AFTER_HEADER.length)));
-};
+/** How the instruction file's header starts. */
+const HEADER_START = `<!-- Built by ${COMMAND_NAME} setup from `;
 
 /**
- * Whether the instruction file on this computer was joined with this workflow file, as its first line records.
+ * The instruction file's header. It names the files to change instead, and records which workflow is in use.
+ * @param {import("./layout.mjs").Layout} layout where the rule files are
+ * @param {string} workflowFile the workflow file joined into it
+ * @returns {string} an HTML comment, not signed yet
+ */
+const headerLine = (layout, workflowFile) =>
+  `${HEADER_START}${describeSources(layout, workflowFile)}. Change those files, then run setup again. `
+  + `${NO_SIGNATURE} -->`;
+
+/**
+ * Whether the instruction file on this computer was joined with this workflow file, as its header records. Text someone
+ * added above the header doesn't hide it.
  * @param {import("./layout.mjs").Layout} layout where the instruction file is
  * @param {import("./files.mjs").Files} files reads the disk
  * @param {string} workflowFile the workflow file to look for
  * @returns {boolean} true when it was
  */
 export const isJoinedWith = (layout, files, workflowFile) => {
-  const [firstLine] = (files.readText(layout.instructionsFile) ?? "").split("\n");
+  const lines = (files.readText(layout.instructionsFile) ?? "").split("\n");
+  const header = lines.find((line) => line.includes(HEADER_START));
 
-  return firstLine.includes(shownSource(layout, workflowFile));
+  return header?.includes(shownSource(layout, workflowFile)) ?? false;
 };
 
 /**
@@ -121,9 +130,7 @@ const joinRules = (layout, files, workflowFile) => {
   const texts = sourceFiles(layout, workflowFile).map((file) =>
     (files.readText(file) ?? "").replace(CRLF, "\n").trim());
 
-  const rules = `${texts.join("\n\n")}\n`;
-
-  return `${headerLine(layout, workflowFile, rules)}${AFTER_HEADER}${rules}`;
+  return sign(`${[headerLine(layout, workflowFile), ...texts].join("\n\n")}\n`);
 };
 
 /**

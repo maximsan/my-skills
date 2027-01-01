@@ -4,7 +4,8 @@
 // It checks the tools, then asks every time whether to turn on the task flow. It never assumes the answer, so it has
 // no --yes. Then it gives the agents this repo's rules and skills:
 // - on a Mac, always: Claude Code, Codex and OpenCode get the rules, this repo's skills and the package skills;
-// - elsewhere, only with the task flow on: Claude Code gets the rules and the two package skills the task flow loads.
+// - elsewhere, only with the task flow on: Claude Code gets the rules, and the two package skills the task flow loads
+//   are installed.
 // It never uninstalls a skill, and never deletes a file of yours or a folder with anything in it.
 
 import { agentPaths } from "../lib/agent-paths.mjs";
@@ -19,8 +20,8 @@ import {
   removeOldRuleLines,
   taskFlowFindings,
   taskFlowMayChange,
+  taskFlowNextStep,
   taskFlowSteps,
-  TASK_FLOW_NEXT_STEP,
 } from "../../task-flow/cli/commands/setup-steps.mjs";
 import { taskFlowLayout } from "../../task-flow/cli/lib/layout.mjs";
 import { checkRulesSettings, claudeSettingsFile, withRulesSettings } from "./claude-settings.mjs";
@@ -44,7 +45,7 @@ const TASK_FLOW_OFF = {
   check: () =>
     /** @type {import("../lib/contract.mjs").CheckResult} */ ({
       status: "skipped",
-      reason: "you answered no, so nothing of it is linked or written",
+      reason: "you answered no, so nothing of it is added; anything from an earlier yes stays",
     }),
 };
 
@@ -213,7 +214,7 @@ export const setup = {
 
   nextStep: (context, _survey, answers) => {
     if (answers.taskFlow) {
-      return TASK_FLOW_NEXT_STEP;
+      return taskFlowNextStep(context);
     }
 
     return isMac(context)

@@ -241,5 +241,12 @@ export const addAppQuestion = (context) => {
   return isTaskFlowOn(context) && isAppLeft ? "Add an app now?" : null;
 };
 
-/** setup's "Next:" line once the task flow is on. */
-export const TASK_FLOW_NEXT_STEP = `add your first app: ${COMMAND_NAME} add-app`;
+/**
+ * setup's "Next:" line once the task flow is on.
+ * @param {Context} context the run's layout and files
+ * @returns {string} adding the first app, or starting a task when an app is already added
+ */
+export const taskFlowNextStep = ({ layout, files }) =>
+  (listAppFolders(taskFlowLayout(layout), files).some((app) => app.hasOurNotes)
+    ? `start a task: ${COMMAND_NAME} new-task`
+    : `add your first app: ${COMMAND_NAME} add-app`);

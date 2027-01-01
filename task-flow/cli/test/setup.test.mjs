@@ -116,6 +116,15 @@ test("a second run finds everything already done, asks no confirmation, and does
   assert.doesNotMatch(output, /\n\n\nNothing to do/, "one blank line between the plan and the heading");
 });
 
+test("once an app is added, setup suggests a task instead of a first app", async () => {
+  writeFileSync(join(sandbox.layout.projectsDirectory, "web-shop", "CLAUDE.local.md"), `${NOTES_MARKER}\n`);
+
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
+
+  assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
+  assert.match(ui.text(), /Next: start a task: claude-rules new-task$/m);
+});
+
 test("setup offers to add an app only while one is left to add", async () => {
   const { context } = makeContext(sandbox);
 

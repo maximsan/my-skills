@@ -609,6 +609,15 @@ test("with no name, the app picked from the list is the one that changes", async
   assert.equal(existsSync(join(sandbox.projectsDirectory, "admin", "CLAUDE.local.md")), false);
 });
 
+test("notes without stack rules don't promise a question about imports, even with an import of their own", async () => {
+  makeApp(sandbox, "web-shop", { files: { "CLAUDE.local.md": "@README.md\n", "README.md": "x" } });
+
+  const { exitCode, output } = await addAppNamed("web-shop", [NO_STACKS, GO_AHEAD]);
+
+  assert.equal(exitCode, EXIT_CODES.OK, output);
+  assert.match(output, /Next: start a task: claude-rules new-task web-shop$/m);
+});
+
 test("outside git, existing notes are backed up beside the file", async () => {
   const directory = makeApp(sandbox, "sketches", { isRepository: false, files: { "CLAUDE.local.md": "Mine.\n" } });
   const { exitCode, output } = await addAppNamed("sketches", [{ "Stack rules": ["React"] }, GO_AHEAD]);

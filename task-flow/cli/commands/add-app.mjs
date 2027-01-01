@@ -7,7 +7,7 @@
 // add-app-questions.mjs, the steps in add-app-steps.mjs.
 
 import { join } from "node:path";
-import { describeLeftover, importTargets, leftoverBySection } from "../lib/app-notes.mjs";
+import { describeLeftover, leftoverBySection } from "../lib/app-notes.mjs";
 import { APP_FOLDER_NAMES, NOTES_FILE, SKILLS_FOLDER } from "../lib/app-paths.mjs";
 import { listAppFolders, readAppFacts } from "../lib/apps.mjs";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
@@ -149,12 +149,11 @@ export const addApp = {
     command: "add-app",
   },
 
-  nextStep: ({ files, layout }, survey) => {
-    const { name, directory } = survey.facts.app;
+  nextStep: ({ layout }, survey, answers) => {
+    const { name } = survey.facts.app;
     const startTask = `start a task: ${COMMAND_NAME} new-task ${name}`;
-    const notes = files.readText(join(directory, NOTES_FILE)) ?? "";
 
-    return importTargets(notes).length > 0
+    return answers.chosenStacks.length > 0
       ? `${startTask}. The first time Claude starts in ${name}, it asks to approve imports from `
       + `${layout.repoFolderName}/rules/…: choose Yes.`
       : startTask;

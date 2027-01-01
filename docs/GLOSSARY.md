@@ -140,8 +140,8 @@ rules can be used by every app. The tool always writes these with forward slashe
 Windows too.
 
 **import approval question** — The first time you start Claude in an app, Claude asks whether to allow `@` imports that
-point outside that app's folder. Ours all do, since they point into this repo. Choose **Yes**. If you choose No, Claude
-doesn't read the rules in that app, and nothing tells you.
+point outside that app's folder. The imports of an app's stack rules do, since they point into the skills repo. Choose
+**Yes**. If you choose No, Claude doesn't read the stack rules in that app, and only `claude-rules doctor` tells you.
 
 **hook** — A command Claude Code runs on its own at a set moment, such as after every file edit. It costs no context
 unless a check fails.

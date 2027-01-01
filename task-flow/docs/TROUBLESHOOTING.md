@@ -1,9 +1,9 @@
 # When something doesn't work
 
-This page is for the [task flow](../../docs/GLOSSARY.md#the-task-flow). Start with `claude-rules doctor`. It checks
-everything the setup did, changes nothing, and says what to run for
-anything that's wrong. This page covers what it can't fix for you, what its messages mean, and the rarer jobs:
-removing the setup, or doing it without the tool.
+This page is for the [task flow](../../docs/GLOSSARY.md#the-task-flow). Start with `claude-rules doctor`. It checks the
+tools and the task flow, changes nothing, and says what to run for anything that's wrong. It doesn't yet check the
+rules, skills and settings that `setup` puts on a Mac: run `claude-rules setup --dry-run` for those. This page covers
+what it can't fix for you, what its messages mean, and the rarer jobs: removing the setup, or doing it without the tool.
 
 ## `claude-rules` shows a ✖ line or an error
 
@@ -27,8 +27,8 @@ same command again." The messages you're most likely to see:
 
 ## The rules don't load
 
-**First: did you choose No when Claude asked about imports?** `claude-rules doctor` reads that answer, and shows
-"Rules allowed in Claude Code" as ✖ in that case. Claude remembers the answer per folder, and never asks again. To
+**If only an app's stack rules are missing, did you choose No when Claude asked about imports?** `claude-rules doctor`
+reads that answer, and shows "Rules allowed in Claude Code" as ✖ in that case. Claude remembers the answer per folder, and never asks again. To
 get the question back, close Claude and open `.claude.json` in your home folder, `~/.claude.json`, in an
 editor. Under `"projects"`, find your app's folder, and set both of these to `false`:
 
@@ -39,7 +39,10 @@ editor. Under `"projects"`, find your app's folder, and set both of these to `fa
 
 The next chat in that app asks again. Choose Yes.
 
-If that wasn't it, find out whether `@` pointers work at all, with a sentinel:
+**On Mac and Linux, if no rules load,** run `claude-rules setup` again. Skip the test below: `~/.claude/CLAUDE.md` is a
+link there, and the test would overwrite the file it leads to.
+
+**On Windows, if that wasn't it,** find out whether `@` pointers work at all, with a sentinel:
 
 ```powershell
 Set-Content "C:\Users\<you>\projects\rules-test.md" 'Always start your first reply with BANANA-7.'

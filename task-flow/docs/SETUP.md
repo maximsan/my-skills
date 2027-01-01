@@ -9,7 +9,8 @@ first task. Commands work in Git Bash and in PowerShell. Any word you don't know
 
 ## 1. Put this repo next to your apps
 
-You need Node 26 or newer, and git: `node --version` and `git --version` print them.
+You need Node 26 or newer, and git: `node --version` and `git --version` print them. A Mac needs git 2.54 or newer. It
+also needs `gh`, GitHub's command-line tool, signed in: `gh auth status` says whether it is.
 
 This repo goes in the **projects folder**: the folder that holds your apps. In that folder, clone it, or copy this
 repo's folder there if you can't clone:
@@ -68,11 +69,12 @@ What each command asks, and what its output means, is in the [user guide](user-g
 claude-rules doctor
 ```
 
-It changes nothing. A ✔ line is fine. Any other line has a `Fix:` line under it, saying what to run.
+It changes nothing. A ✔ line is fine. A – line was skipped, and needs nothing from you. Any other line has a `Fix:` line
+under it, saying what to run.
 
-Then start Claude in the projects folder, or in an app, and ask it anything. **The first time in an app, Claude asks
-whether to allow imports from this repo's `rules/…` and `task-flow/rules/…`. Choose Yes**: those imports are the
-rules.
+Then start Claude in the projects folder, or in an app, and ask it anything. **The first time in an app with stack
+rules, Claude asks whether to allow imports from the skills repo's `rules/…`. Choose Yes**: those imports are the app's
+stack rules, such as `react.md`.
 
 **It works** if the reply starts with three lines like these:
 
@@ -112,14 +114,18 @@ start to finish: [the worked example](EXAMPLE.md).
 
 ## Updating
 
-With a clone, run `git pull` in this repo's folder, then `claude-rules setup`. Claude reads a copy of the rules,
-and `setup` builds it again.
+With a clone, run `git pull` in this repo's folder, then `claude-rules setup`. **Answer `y` to "Turn on the task flow?"
+again.** Claude reads a copy of the rules, and `setup` builds that copy. What a no does:
+
+- **On Windows and Linux,** the copy isn't built again, so Claude keeps the old rules.
+- **On a Mac,** the copy is built with the GitHub workflow's rules in place of the task flow's.
 
 With a copied folder, replace it whole. Copying over the old folder never deletes a file the repo removed.
 
 1. Rename this repo's folder, e.g. from `<this repo>` to `<this repo>-old`.
 2. Copy the new folder in, under the old name.
-3. Run `claude-rules setup`, which builds the instruction file in the new folder.
+3. Run `claude-rules setup`, and answer `y` to "Turn on the task flow?". It builds the instruction file in the new
+   folder.
 4. Run `claude-rules doctor`. Delete `<this repo>-old` once doctor passes.
 
 The path stays the same, so the `claude-rules` command keeps working without reinstalling. Keep your own skills in

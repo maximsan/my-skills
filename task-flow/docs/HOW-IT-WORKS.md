@@ -149,7 +149,9 @@ the app's `CLAUDE.md` stays exactly as it is.
 
 The real text stays in this repo, where git tracks it. `setup` joins the common rules and the task flow's rules into one
 file, `generated/AGENTS.md`, and `~/.claude/CLAUDE.md` leads to it: a link on Mac and Linux, one `@` line on Windows.
-Run `setup` again after a rule changes, or after `git pull`. The skills are linked twice, once for each place Claude can start:
+Run `setup` again after a rule changes, or after `git pull`, and answer `y` to "Turn on the task flow?" again.
+
+The skills are linked twice, once for each place Claude can start:
 
 - `projects/.claude/skills` holds one link per skill, which `setup` makes.
 - Each app's `.claude/skills` holds one link per skill, which `add-app` makes.
@@ -259,8 +261,10 @@ projects/.claude/skills/<name>/SKILL.md   Claude started in the projects folder 
 Claude Code reads skills from a folder above the one it starts in only when that folder isn't a git repo. An app is
 its own repo, so started there, it sees only the app's links. Started in the projects folder, it sees the projects
 links, and adds an app's copies, named like `my-app:debug`, once it opens a file in that app. Both copies are the same
-files. Linking here rather than in `~/.claude/skills` keeps the skills out of your other repos. The app's links are
-kept out of git, like your notes.
+files. The app's links are kept out of git, like your notes.
+
+On Windows and Linux, `setup` links nothing from the skills repo into `~/.claude/skills`, so these skills stay out of
+your other repos. On a Mac, it links them there too, so every repo has them.
 
 Type `/debug` to use one, or let it load itself from its description. **Don't count on it loading itself** — the
 routing lines at the top of `task-flow/rules/task-flow.md` force it to list which skills it picked and rejected at the start of

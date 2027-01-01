@@ -8,7 +8,7 @@
   the app's git
 - **once per ticket** (`new-task`): creates the ticket's folder and its `task.md`
 
-A fourth command, `doctor`, checks all of it, and changes nothing.
+A fourth command, `doctor`, checks the tools and the task flow, and changes nothing.
 
 It always tells you what it's going to change, and asks before changing anything. Any word here you don't know is in
 the [glossary](../../docs/GLOSSARY.md).
@@ -84,7 +84,8 @@ claude-rules setup
 ```
 
 First it asks **"Turn on the task flow?"**, on every run. The question has no default: type `y` or `n`. Run `setup`
-again after a rule changes: the agents read a copy of the rules, and `setup` builds it again.
+again after a rule changes: the agents read a copy of the rules, and `setup` builds it again. If the task flow is on,
+answer `y` again. What a no does is under "If you answer no" below.
 
 **On a Mac, whatever you answer,** it:
 
@@ -123,7 +124,8 @@ again after a rule changes: the agents read a copy of the rules, and `setup` bui
 4. Installs two package skills that the skills here load, `tdd` and `writing-for-agents`, if you don't have them.
 
 **If you answer no:**
-- **On Windows or Linux,** nothing changes. A task flow turned on earlier stays on.
+- **On Windows or Linux,** nothing changes. A task flow turned on earlier stays on, but a changed rule doesn't reach
+  Claude.
 - **On a Mac,** the GitHub workflow's rules take the place of the task flow's. `setup` never removes a skill link or the
   bug-fix reminder, so those from an earlier yes stay.
 
@@ -139,7 +141,7 @@ again after a rule changes: the agents read a copy of the rules, and `setup` bui
 **What it asks:**
 - **"Turn on the task flow?"**, every time. The other questions come only after a yes.
 - **"Your apps live in C:/Users/me/projects?"** This is a last check that the repo is in the right place. If you
-  answer no, it stops and explains, and nothing is changed. Once setup has run, it isn't asked again.
+  answer no, it stops and explains, and nothing is changed. While the task flow is on, it isn't asked again.
 - **"Replace it with a link to this repo's skills?"** This is only asked if `projects/.claude/skills` is already a
   link that points somewhere else. A yes removes that link, then makes one link per skill. The default is no.
 - **"Go ahead?"**, after showing the plan.
@@ -149,6 +151,9 @@ again after a rule changes: the agents read a copy of the rules, and `setup` bui
 **What it's careful about:**
 - A file it replaces or changes is copied first, beside itself, such as `~/.claude/CLAUDE.md.bak`. A replaced link isn't
   copied: the plan says where it led, and what it led to stays.
+- On Mac and Linux, `~/.claude/CLAUDE.md` is afterwards a link to `generated/AGENTS.md`. The text you had there no longer
+  loads; it is in the backup. **Don't write new rules into the linked file.** The next `setup` builds it again, and keeps
+  your text only in `generated/AGENTS.md.bak`, which no agent reads. Change the files in `rules/` instead.
 - A real folder in `~/.agents/skills/` or `~/.claude/skills/` with the name of one of this repo's skills is left alone.
   The plan names it, and says what to compare it with. The other steps still run.
 - The installer deletes a folder that is in a package skill's place. So when you have a folder of your own there,
@@ -275,7 +280,8 @@ You don't write them yourself. On its first task in the app, Claude:
 - proposes the Exemplars: which existing file to copy for each kind of new file;
 - shows you what it wrote, and waits for your approval before its first edit.
 
-**The first time Claude starts in the app, choose Yes when it asks about imports.** Those imports are the rules.
+**The first time Claude starts in an app with stack rules, choose Yes when it asks about imports.** Those imports are
+the app's stack rules, such as `react.md`.
 `doctor` tells you if you chose No.
 
 **Special cases it handles for you:**
@@ -333,7 +339,8 @@ did for it, in every app that has your notes. While the task flow is off, one li
 It doesn't yet check the rules, skills and settings that `setup` puts on a Mac. To see whether they are in place, run
 `claude-rules setup --dry-run`.
 
-A line with ✔ is fine, and says what was found. Any other line says what's wrong, in one of three words:
+A line with ✔ is fine, and says what was found. A line with – was skipped, and needs nothing from you. Any other line
+says what's wrong, in one of three ways:
 - **worth a look**: it works, but could be better.
 - **not set up**: this step hasn't been done yet.
 - **problem**: something's wrong.
@@ -361,9 +368,9 @@ Results
 ```
 
 **"Rules allowed in Claude Code"** reads your answer to Claude's import question, from Claude Code's own
-`~/.claude.json`. If you chose No in a folder, the rules don't load there, and this line says how to get the question
-back. A folder Claude was never started in is never asked, which is normal. If that file can't be read, the line says
-"can't tell", and `doctor` ends with a reminder to check it yourself.
+`~/.claude.json`. If you chose No in a folder, the app's stack rules don't load there, and this line says how to get the
+question back. A folder Claude was never started in is never asked, which is normal. If that file can't be read, the
+line says "can't tell", and `doctor` ends with a reminder to check it yourself.
 
 ---
 
@@ -453,7 +460,8 @@ A misspelled flag, or a word the command doesn't take, is an error. The tool nev
     is complete, delete its folder and run `setup` again.
 - **A second Ctrl+C** leaves at once.
 - **Running a command again is always safe.** Every step checks what's already done first. A second run of `setup` or
-  `add-app` changes nothing, and says "Nothing to do — everything is already in place."
+  `add-app` with the same answers changes nothing. It says "Nothing to do — everything is already in place.", or lists
+  again what it couldn't do.
 
 ---
 

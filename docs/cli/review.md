@@ -7,7 +7,7 @@ these are only the calls a reader has to make. Each one comes from a real bug th
 
 - **Check every level of a path before writing under it, without following links.** For `.claude/skills/debug`,
   look at `.claude` and `.claude/skills` too. A file there stops the write; a link there sends it into another
-  folder, and git refuses to look past it. `lib/skill-links.mjs` reads each level with `inspectPath`.
+  folder, and git refuses to look past it. `task-flow/cli/lib/skill-links.mjs` reads each level with `inspectPath`.
 - **A link is ours only when it points at this repo.** Any other link, or a real folder, belongs to the app or to an
   older setup. Report it, and leave it alone.
 

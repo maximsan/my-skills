@@ -129,13 +129,14 @@ Each kind of rule has its own home:
 |---|---|---|
 | **How to work** — applies to every project | "read the code, don't guess it" | `rules/common.md` |
 | **How a task runs** — applies to one way of working | "print the three lines first" | `task-flow/rules/task-flow.md` |
-| **How we write React** — applies to all your React projects | "no data fetching inside useEffect" | `rules/react.md` |
+| **How we write React** — applies to all your React projects | "no data fetching in a component body" | `rules/react.md` |
 | **How microfrontends behave** — applies to all your federated apps | "nothing on `window`" | `rules/microfrontend.md` |
 | **How we type things** — applies to all your TypeScript | "parse at the boundary, don't assert past it" | `rules/typescript.md` |
 | **This project only** | build command, folder layout, known traps | that repo's `CLAUDE.local.md` + `docs/ai/` |
 
 The test: **if you can't say it without naming a specific project, it goes one level down.**
-"Named exports only" is a React rule. "The old `widgets/` folder still uses default exports" is a project fact.
+"Every fetch renders a loading state and an error state" is a React rule. "The old `widgets/` folder has no error
+states yet" is a project fact.
 
 ### Nothing gets committed
 

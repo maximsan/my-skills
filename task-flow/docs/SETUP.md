@@ -115,10 +115,9 @@ start to finish: [the worked example](EXAMPLE.md).
 ## Updating
 
 With a clone, run `git pull` in this repo's folder, then `claude-rules setup`. **Answer `y` to "Turn on the task flow?"
-again.** Claude reads a copy of the rules, and `setup` builds that copy. What a no does:
-
-- **On Windows and Linux,** the copy isn't built again, so Claude keeps the old rules.
-- **On a Mac,** the copy is built with the GitHub workflow's rules in place of the task flow's.
+again.** Claude reads a copy of the rules, and `setup` builds that copy. After a no, the
+task flow's new rules don't reach Claude: see "If you answer no" in the
+[user guide](user-guide.md#setup-once-per-computer).
 
 With a copied folder, replace it whole. Copying over the old folder never deletes a file the repo removed.
 

@@ -21,7 +21,7 @@ Keep the subject line under ~60 characters. Example: `feat(skills): add write-te
 | `test`, `chore` | Tests; tooling and housekeeping |
 
 The scope is the folder the change lives in: `rules`, `skills`, `task-flow`, `cli`, `agents`, `devkit`, `tools`,
-`dotfiles`, `docs`. Use `claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A
+`scripts`, `dotfiles`, `docs`. Use `claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A
 change across several folders takes the main one, or no scope.
 
 Body: **why**, not what. The diff already says what. Worth answering:
@@ -140,5 +140,6 @@ Then three rules:
 **Worth checking first:** if you can't write ten entries true in **two** of your actual apps, skip the shared file
 and keep per-project notes instead. A shared file that's mostly exceptions is worse than no shared file.
 
-These files only work while they stay uncommitted. An `@` pointing at your folders finds nothing on anyone else's
-machine — if one ever gets committed, paste the full text in first.
+An app loads these files through `@` lines in its `CLAUDE.local.md`, which works only while that file stays
+uncommitted. An `@` pointing at your folders finds nothing on anyone else's machine. If a `CLAUDE.local.md` ever gets
+committed, paste the full text in first.

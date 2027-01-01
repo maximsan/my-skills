@@ -65,6 +65,7 @@ command.
 | `devkit/` | devkit, the command-line tool for the folder that holds your repos: [its README](devkit/README.md) |
 | `dotfiles/` | The shell and git settings for a Mac, and the list of its programs: [its README](dotfiles/README.md) |
 | `tools/` | The repo's own tools, such as the checks that run before each push |
+| `scripts/` | `zip.mjs`, which `pnpm zip` runs to pack this repo for a computer that can't clone it |
 
 ## Changing this repo
 
@@ -78,6 +79,6 @@ pnpm changeset
 ```
 
 `pnpm install` sets up the development tools, once. `pnpm check` lints and type-checks the setup tool, the skills'
-scripts, the agent hooks, devkit and the repo's tools in `tools/`, and runs their tests. A change made for a reason
-you'd want back later gets a changeset: `pnpm changeset` writes one. [`CHANGELOG.md`](CHANGELOG.md) holds the whole
-history. Changesets and commit messages follow [CONTRIBUTING.md](CONTRIBUTING.md).
+scripts, the agent hooks, devkit, the dotfiles' git hooks and the repo's tools in `tools/`, and runs their tests. A
+change made for a reason you'd want back later gets a changeset: `pnpm changeset` writes one.
+[`CHANGELOG.md`](CHANGELOG.md) holds the whole history. Changesets and commit messages follow [CONTRIBUTING.md](CONTRIBUTING.md).

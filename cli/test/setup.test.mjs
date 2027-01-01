@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import {
+  appendFileSync,
   chmodSync,
   existsSync,
   lstatSync,
@@ -324,6 +325,20 @@ describeMac("setup on a Mac that has the package skills", () => {
     assert.match(output, /Instruction file in .* — build it again from rules\/common\.md and rules\/workflows/);
     assert.match(readInHome(".codex/AGENTS.md"), /# A new common rule/);
     assert.ok(!existsSync(inHome(".codex/AGENTS.md.bak")), "a link needs no backup");
+    assert.ok(!existsSync(`${sandbox.layout.instructionsFile}.bak`), "nobody edited the file, so it needs no backup");
+  });
+
+  test("text added through an agent's link is kept in a backup when the rules are built again", async () => {
+    await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+    appendFileSync(inHome(".claude/CLAUDE.md"), "My own new rule.\n");
+
+    const { exitCode, output } = await setUpMac([TASK_FLOW_OFF, GO_AHEAD]);
+
+    assert.equal(exitCode, EXIT_CODES.OK, output);
+    assert.match(output, /Instruction file in .* — build it again from .*, after a backup of the edited file beside it/);
+    assert.match(output, /the edited file is at .*AGENTS\.md\.bak/);
+    assert.doesNotMatch(readInHome(".claude/CLAUDE.md"), /My own new rule\./);
+    assert.match(readFileSync(`${sandbox.layout.instructionsFile}.bak`, "utf8"), /My own new rule\.\n$/);
   });
 
   test("a rule file missing from the repo is named, and no agent is pointed at rules that can't be built", async () => {

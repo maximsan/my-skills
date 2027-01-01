@@ -6,6 +6,7 @@
 // rights or Developer Mode (https://code.claude.com/docs/en/memory#share-one-file-with-other-coding-tools), so
 // Claude Code's CLAUDE.md there gets one line that imports it.
 
+import { createHash } from "node:crypto";
 import { relative } from "node:path";
 import { COMMAND_NAME } from "./constants.mjs";
 import { displayPath, homePath, toImportLine } from "./layout.mjs";
@@ -40,15 +41,42 @@ const shownSource = (layout, file) => displayPath(relative(layout.repoRoot, file
 const describeSources = (layout, workflowFile) =>
   sourceFiles(layout, workflowFile).map((file) => shownSource(layout, file)).join(" and ");
 
+/** How many characters of a hash make a fingerprint: enough to notice any edit. */
+const FINGERPRINT_LENGTH = 12;
+
 /**
- * The first line of the instruction file. It names the files to change instead, and records which workflow is in use.
+ * A short code that changes when the text does.
+ * @param {string} text the text to recognise later
+ * @returns {string} e.g. "3f9a0c52b1de"
+ */
+const fingerprint = (text) => createHash("sha256").update(text).digest("hex").slice(0, FINGERPRINT_LENGTH);
+
+/** What separates the instruction file's first line from the rules. */
+const AFTER_HEADER = "\n\n";
+
+/**
+ * The first line of the instruction file. It names the files to change instead, and records which workflow is in use
+ * and the fingerprint of the rules below it.
  * @param {import("./layout.mjs").Layout} layout where the rule files are
  * @param {string} workflowFile the workflow file joined into it
+ * @param {string} rules the text below the line
  * @returns {string} an HTML comment
  */
-const headerLine = (layout, workflowFile) =>
+const headerLine = (layout, workflowFile, rules) =>
   `<!-- Built by ${COMMAND_NAME} setup from ${describeSources(layout, workflowFile)}. Change those files, then run `
-  + "setup again. -->";
+  + `setup again. Fingerprint: ${fingerprint(rules)} -->`;
+
+/**
+ * Whether anyone changed the instruction file after setup built it. Each agent's own file for global instructions is a
+ * link to it, so text added there lands here.
+ * @param {string} text the instruction file's text
+ * @returns {boolean} true when the rules below the first line don't match its fingerprint
+ */
+const isEdited = (text) => {
+  const [firstLine] = text.split(AFTER_HEADER, 1);
+
+  return !firstLine.includes(fingerprint(text.slice(firstLine.length + AFTER_HEADER.length)));
+};
 
 /**
  * Whether the instruction file on this computer was joined with this workflow file, as its first line records.
@@ -93,7 +121,9 @@ const joinRules = (layout, files, workflowFile) => {
   const texts = sourceFiles(layout, workflowFile).map((file) =>
     (files.readText(file) ?? "").replace(CRLF, "\n").trim());
 
-  return `${[headerLine(layout, workflowFile), ...texts].join("\n\n")}\n`;
+  const rules = `${texts.join("\n\n")}\n`;
+
+  return `${headerLine(layout, workflowFile, rules)}${AFTER_HEADER}${rules}`;
 };
 
 /**
@@ -117,9 +147,32 @@ export const checkJoinedRules = (layout, files, workflowFile) => {
     return { status: "done", reason: `it matches ${sources}` };
   }
 
-  return existing === null
-    ? { status: "todo", reason: "the file doesn't exist yet", action: `join ${sources} into it` }
+  if (existing === null) {
+    return { status: "todo", reason: "the file doesn't exist yet", action: `join ${sources} into it` };
+  }
+
+  return isEdited(existing)
+    ? {
+        status: "todo",
+        reason: "someone edited it since it was built",
+        action: `build it again from ${sources}, after a backup of the edited file beside it`,
+      }
     : { status: "todo", reason: "a rule changed since it was built", action: `build it again from ${sources}` };
+};
+
+/**
+ * Builds the instruction file. A file someone edited is backed up first, since the edit is nowhere else.
+ * @param {Context} context the run's layout, files and home folder
+ * @param {string} workflowFile the workflow file to join
+ * @returns {string | undefined} where the edited file went, or nothing when there was no edit
+ */
+const buildInstructionFile = ({ layout, files, homeDirectory }, workflowFile) => {
+  const existing = files.readText(layout.instructionsFile);
+  const backupPath = existing !== null && isEdited(existing) ? files.backUp(layout.instructionsFile) : null;
+
+  files.writeTextAtomic(layout.instructionsFile, joinRules(layout, files, workflowFile));
+
+  return backupPath ? `built again; the edited file is at ${homePath(backupPath, homeDirectory)}` : undefined;
 };
 
 /**
@@ -233,7 +286,7 @@ export const instructionSteps = (context, workflowFile, places) => {
   const join = {
     title: `Instruction file in ${homePath(layout.instructionsFile, homeDirectory)}`,
     check: () => checkJoinedRules(layout, files, workflowFile),
-    apply: () => files.writeTextAtomic(layout.instructionsFile, joinRules(layout, files, workflowFile)),
+    apply: () => buildInstructionFile(context, workflowFile),
   };
 
   if (missingSource(layout, files, workflowFile)) {

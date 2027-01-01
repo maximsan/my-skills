@@ -32,10 +32,15 @@ export const isObject = (value) => typeof value === "object" && value !== null &
 
 /**
  * The settings file as a JSON object, or why it can't be read as one.
- * @param {string} text the settings file's text
- * @returns {{ settings: Record<string, unknown> } | { reason: string }} the settings, or the reason
+ * @param {string | null} text the settings file's text, or null when there is no file
+ * @returns {{ settings: Record<string, unknown> } | { reason: string }} the settings, empty when there is no file, or
+ *   the reason
  */
 export const parseClaudeSettings = (text) => {
+  if (text === null) {
+    return { settings: {} };
+  }
+
   /** @type {unknown} */
   let parsed;
 
@@ -47,6 +52,18 @@ export const parseClaudeSettings = (text) => {
 
   return isObject(parsed) ? { settings: parsed } : { reason: "it isn't a JSON object" };
 };
+
+/**
+ * The check result for a settings file that can't be changed safely.
+ * @param {string} reason why, from parseClaudeSettings or a check of the settings' shape
+ * @param {string} shownPath the settings file, as messages show it
+ * @returns {import("../lib/contract.mjs").CheckResult} blocked, with the fix
+ */
+export const unreadableSettings = (reason, shownPath) => ({
+  status: "blocked",
+  reason: `${reason}, so it was left as it is`,
+  fix: `Fix ${shownPath}, then run this again.`,
+});
 
 /**
  * Settings as the file's new text, with the old text's line endings and byte-order mark.
@@ -78,7 +95,7 @@ const SELF_LOADING_SKILL = "frontend-design";
 
 /**
  * The settings with the parts `setup` changes for the rules checked, or why they can't be changed safely.
- * @param {string} text the settings file's text
+ * @param {string | null} text the settings file's text, or null when there is no file
  * @returns {{ settings: RulesSettings } | { reason: string }} the settings, or the reason
  */
 const parseRulesSettings = (text) => {
@@ -110,7 +127,7 @@ const parseRulesSettings = (text) => {
  * @returns {boolean} true when the settings say so
  */
 export const readsAgentsFile = (text) => {
-  const parsed = parseRulesSettings(text ?? "{}");
+  const parsed = parseRulesSettings(text);
 
   return "settings" in parsed
     && parsed.settings.pluginConfigs?.[AGENTS_FILE_PLUGIN]?.options?.instructionFiles === READ_BOTH_FILES;
@@ -123,14 +140,10 @@ export const readsAgentsFile = (text) => {
  * @returns {import("../lib/contract.mjs").CheckResult} done, todo with what will change, or blocked
  */
 export const checkRulesSettings = (text, shownPath) => {
-  const parsed = parseRulesSettings(text ?? "{}");
+  const parsed = parseRulesSettings(text);
 
   if ("reason" in parsed) {
-    return {
-      status: "blocked",
-      reason: `${parsed.reason}, so it was left as it is`,
-      fix: `Fix ${shownPath}, then run this again.`,
-    };
+    return unreadableSettings(parsed.reason, shownPath);
   }
 
   const { skillOverrides } = parsed.settings;
@@ -153,7 +166,7 @@ export const checkRulesSettings = (text, shownPath) => {
  * @returns {string} the new text; every other setting is kept
  */
 export const withRulesSettings = (text) => {
-  const parsed = parseRulesSettings(text ?? "{}");
+  const parsed = parseRulesSettings(text);
 
   if ("reason" in parsed) {
     throw new Error(`Can't change the settings: ${parsed.reason}.`);

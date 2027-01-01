@@ -6,7 +6,12 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { displayPath } from "../../../cli/lib/layout.mjs";
-import { isObject, parseClaudeSettings, toSettingsText } from "../../../cli/machine-setup/claude-settings.mjs";
+import {
+  isObject,
+  parseClaudeSettings,
+  toSettingsText,
+  unreadableSettings,
+} from "../../../cli/machine-setup/claude-settings.mjs";
 
 /** The hook event the reminder runs on: each message the user sends. */
 const HOOK_EVENT = "UserPromptSubmit";
@@ -32,9 +37,6 @@ export const reminderHook = (scriptPath) => ({
   command: `node "${displayPath(scriptPath).replace(SHELL_SPECIAL, "\\$&")}"`,
   timeout: TIMEOUT_SECONDS,
 });
-
-/** The settings text that stands in for a settings file that isn't there. */
-const NO_SETTINGS = "{}";
 
 /**
  * What the settings file holds about the reminder.
@@ -72,7 +74,7 @@ const isGroupList = (value) =>
 
 /**
  * The settings with their hooks checked, or why the hooks can't be changed safely.
- * @param {string} text the settings file's text
+ * @param {string | null} text the settings file's text, or null when there is no file
  * @returns {{ settings: Settings } | { reason: string }} the settings, or the reason
  */
 const parseReminderSettings = (text) => {
@@ -136,7 +138,7 @@ const isUpToDate = (entry, scriptPath) =>
  * @returns {ReminderState} the state, for describeReminder and for setup's apply
  */
 export const readReminderState = (text, scriptPath) => {
-  const parsed = parseReminderSettings(text ?? NO_SETTINGS);
+  const parsed = parseReminderSettings(text);
 
   if ("reason" in parsed) {
     return { kind: "unreadable", reason: parsed.reason };
@@ -165,7 +167,7 @@ export const readReminderState = (text, scriptPath) => {
  * @returns {string} the new text
  */
 export const withReminderHook = (text, scriptPath) => {
-  const parsed = parseReminderSettings(text ?? NO_SETTINGS);
+  const parsed = parseReminderSettings(text);
 
   if ("reason" in parsed) {
     throw new Error(`Can't add the reminder: the settings file ${parsed.reason}.`);
@@ -217,11 +219,7 @@ export const describeReminder = (state, shownPath) => {
     case "duplicated":
       return { status: "todo", reason: "keep one reminder entry and remove the copies, so it isn't added twice" };
     case "unreadable":
-      return {
-        status: "blocked",
-        reason: `${state.reason}, so it was left as it is`,
-        fix: `Fix ${shownPath}, then run this again.`,
-      };
+      return unreadableSettings(state.reason, shownPath);
     default:
       return { status: "todo", reason: `add the reminder, which ${SCOPE}` };
   }

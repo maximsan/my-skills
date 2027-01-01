@@ -24,7 +24,7 @@ import {
 } from "../../task-flow/cli/commands/setup-steps.mjs";
 import { taskFlowLayout } from "../../task-flow/cli/lib/layout.mjs";
 import { checkRulesSettings, claudeSettingsFile, withRulesSettings } from "./claude-settings.mjs";
-import { turnOffCodexSkill } from "./codex-step.mjs";
+import { turnOffCodexSkillCreator } from "./codex-step.mjs";
 import { ownerSkillSteps } from "./owner-skill-steps.mjs";
 import { packageSkillSteps } from "./package-skill-steps.mjs";
 import { PACKAGE_SKILLS, TASK_FLOW_PACKAGE_SKILLS } from "./package-skills.mjs";
@@ -113,7 +113,7 @@ const macSteps = (context, answers) => {
     updateClaudeSettings(context),
     ...(answers.taskFlow ? taskFlowSteps(context, answers) : [TASK_FLOW_OFF]),
     ...ownerSkillSteps(context, layout, answers.taskFlow),
-    turnOffCodexSkill(context, "skill-creator"),
+    turnOffCodexSkillCreator(context),
     ...packageSkillSteps(context, PACKAGE_SKILLS),
   ];
 };

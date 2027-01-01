@@ -1,8 +1,8 @@
 // @ts-check
 // doctor's check for one app: add-app's own step checks, plus what only doctor looks at.
 //
-// It's kept apart from doctor.mjs, so that file stays a short list of checks. The `@` line check lives here too.
-// doctor also runs it on projects/CLAUDE.md.
+// It's kept apart from doctor-steps.mjs, so that file stays a short list of checks. The `@` line check lives here too.
+// doctor-steps.mjs also runs it on the files outside the apps.
 
 import { isAbsolute, join, resolve } from "node:path";
 import { importTargets, leftoverBySection } from "../lib/app-notes.mjs";

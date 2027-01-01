@@ -17,8 +17,8 @@ import { claudeSettingsFile } from "../../../cli/machine-setup/claude-settings.m
 import { listAppFolders } from "../lib/apps.mjs";
 import { shortPath, taskFlowLayout } from "../lib/layout.mjs";
 import {
-  countSkills,
   describeProjectsSkillLinks,
+  describeSkillCount,
   filesWithOldRuleLines,
   isTaskFlowOn,
   readProjectsSkillLinks,
@@ -107,7 +107,7 @@ const linkProjectsSkills = ({ layout: coreLayout, files, platform }, mayReplaceO
         files.createDirectoryLink(skillFolderPath(layout, files, name), join(layout.skillsLink, name));
       }
 
-      return `linked (${plural(countSkills(layout, files, links.toLink), "skill")})`;
+      return `linked (${describeSkillCount(layout, files, links.toLink)})`;
     },
   };
 };

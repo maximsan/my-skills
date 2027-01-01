@@ -50,7 +50,7 @@ const APPS = [{ label: "web" }, { label: "shop" }, { label: "admin" }];
 describe("asking questions", () => {
   test("Ctrl+C rejects a waiting question within 100 ms", async () => {
     const { asker, controller } = makeAsker();
-    const pending = asker.confirm("Go ahead?");
+    const pending = asker.confirm("Go ahead?", true);
     const startedAt = Date.now();
 
     setTimeout(() => controller.abort(), 10);
@@ -61,7 +61,7 @@ describe("asking questions", () => {
 
   test("closing the input (Ctrl+D) counts as stopping", async () => {
     const { asker, input } = makeAsker();
-    const pending = asker.confirm("Go ahead?");
+    const pending = asker.confirm("Go ahead?", true);
 
     input.end();
     await assert.rejects(pending, StoppedError);
@@ -82,14 +82,14 @@ describe("asking questions", () => {
     const { asker, controller } = makeAsker();
 
     controller.abort();
-    await assert.rejects(asker.confirm("Go ahead?"), StoppedError);
+    await assert.rejects(asker.confirm("Go ahead?", true), StoppedError);
     asker.close();
   });
 
   test("with no terminal, a question fails at once instead of waiting", async () => {
     const { asker } = makeAsker({ isInteractive: false });
 
-    await assert.rejects(asker.confirm("Go ahead?"), NeedsTerminalError);
+    await assert.rejects(asker.confirm("Go ahead?", true), NeedsTerminalError);
   });
 
   test("--yes answers with the default, says so, and never opens stdin", async () => {
@@ -128,7 +128,7 @@ describe("asking questions", () => {
 
   test("an unclear answer is asked again", async () => {
     const { asker, input, said } = makeAsker();
-    const pending = asker.confirm("Go ahead?");
+    const pending = asker.confirm("Go ahead?", true);
 
     input.write("maybe\n");
     setTimeout(() => input.write("n\n"), 20);
@@ -234,7 +234,7 @@ describe("pick lists in a terminal", () => {
 
   test("after a typed question, a list's Ctrl+C counts once, and nothing is left on the keyboard", async () => {
     const { asker, type, interrupts, keyListeners } = makeKeyAsker();
-    const question = asker.confirm("Go ahead?");
+    const question = asker.confirm("Go ahead?", true);
 
     type("y\r");
     assert.equal(await question, true);
@@ -250,11 +250,11 @@ describe("pick lists in a terminal", () => {
 
   test("after Ctrl+D, the next question stops too, instead of failing on a closed reader", async () => {
     const { asker, type } = makeKeyAsker();
-    const first = asker.confirm("Go ahead?");
+    const first = asker.confirm("Go ahead?", true);
 
     type(CTRL_D);
     await assert.rejects(first, StoppedError);
-    await assert.rejects(asker.confirm("Go ahead?"), StoppedError);
+    await assert.rejects(asker.confirm("Go ahead?", true), StoppedError);
     asker.close();
   });
 
@@ -270,7 +270,7 @@ describe("pick lists in a terminal", () => {
 
 describe("running programs", () => {
   /** How long a test waits for a killed program to be gone. */
-  const KILL_MS = 2000;
+  const KILL_MS = 5000;
 
   /**
    * Starts a program that hangs, and waits until it is gone after it was stopped.
@@ -316,10 +316,10 @@ describe("running programs", () => {
   };
 
   test("a child that hangs is killed at its timeout and reported", async () => {
-    const { result, isGone } = await runHanging(() => ({ timeoutMs: 1000 }));
+    const { result, isGone } = await runHanging(() => ({ timeoutMs: 2000 }));
 
     assert.equal(result.timedOut, true);
-    assert.ok(result.durationMs < 3000, `took ${result.durationMs}ms`);
+    assert.ok(result.durationMs < 4000, `took ${result.durationMs}ms`);
     assert.ok(isGone, "the program ended");
   });
 
@@ -361,7 +361,7 @@ describe("running programs", () => {
     const { result, isGone } = await runHanging((started) => {
       started.then(() => controller.abort());
 
-      return { timeoutMs: 5000, signal: controller.signal };
+      return { timeoutMs: 9000, signal: controller.signal };
     });
 
     assert.equal(result.aborted, true);

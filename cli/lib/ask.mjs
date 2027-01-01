@@ -162,10 +162,10 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
    * A yes/no question. Enter picks the default, which is shown as the capital letter. A question with no default
    * (null) needs a typed answer: Enter asks again, and --yes can't answer it.
    * @param {string} question the question shown to the user
-   * @param {boolean | null} [defaultYes] whether Enter means yes; null when Enter means nothing
+   * @param {boolean | null} defaultYes whether Enter means yes; null when Enter means nothing
    * @returns {Promise<boolean>} true for yes, false for no
    */
-  const confirm = async (question, defaultYes = true) => {
+  const confirm = async (question, defaultYes) => {
     if (assumeDefaults) {
       if (defaultYes === null) {
         throw new UsageError(`"${question}" has no default answer, so --yes can't answer it.`);
@@ -430,7 +430,7 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
  * The questions a command can ask. Written out, rather than taken from createAsker(), so tests' scripted asker has one
  * shape to match.
  * @typedef {object} Asker
- * @property {(question: string, defaultYes?: boolean | null) => Promise<boolean>} confirm a yes/no question; null
+ * @property {(question: string, defaultYes: boolean | null) => Promise<boolean>} confirm a yes/no question; null
  *   means it has no default
  * @property {(title: string, items: PickItem[], defaultIndex: number) => Promise<number>} pickOne one item from a
  *   list

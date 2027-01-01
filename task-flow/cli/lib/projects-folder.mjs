@@ -164,7 +164,7 @@ export const describeProjectsSkillLinks = (links, layout, files, { mayReplaceOth
   if (links.toLink.length > 0) {
     return {
       status: "todo",
-      reason: `${plural(countSkills(layout, files, links.toLink), "skill")} not linked yet${own}`,
+      reason: `${describeSkillCount(layout, files, links.toLink)} not linked yet${own}`,
       action: `link ${links.toLink.join(", ")}${own}`,
     };
   }
@@ -173,19 +173,19 @@ export const describeProjectsSkillLinks = (links, layout, files, { mayReplaceOth
     return describeStrayLinks(links.stray, layout.skillsLink, platform, `${COMMAND_NAME} setup`);
   }
 
-  return { status: "done", reason: `${plural(countSkills(layout, files, links.linked), "skill")} linked${own}` };
+  return { status: "done", reason: `${describeSkillCount(layout, files, links.linked)} linked${own}` };
 };
 
 /**
- * How many of these linked folders hold a skill: those with a SKILL.md. A folder the skills share is linked too,
- * without being counted.
+ * How many of these skill folders hold a skill, in words: those with a SKILL.md. A folder the skills share is linked
+ * too, without being counted.
  * @param {import("./layout.mjs").TaskFlowLayout} layout where this repo's skill folders are
  * @param {import("../../../cli/lib/files.mjs").Files} files reads the skill folders
- * @param {string[]} names the linked folders' names
- * @returns {number} the number of skills
+ * @param {string[]} names the folders' names
+ * @returns {string} e.g. "12 skills"
  */
-export const countSkills = (layout, files, names) =>
-  names.filter((name) => files.exists(join(skillFolderPath(layout, files, name), "SKILL.md"))).length;
+export const describeSkillCount = (layout, files, names) =>
+  plural(names.filter((name) => files.exists(join(skillFolderPath(layout, files, name), "SKILL.md"))).length, "skill");
 
 /**
  * Whether the task flow is on: the instruction file was built with the task flow's rules. On a computer set up by an

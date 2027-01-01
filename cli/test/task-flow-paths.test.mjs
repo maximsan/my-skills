@@ -33,7 +33,7 @@ const WORKFLOW_PATH = new RegExp(
  * - the debug skill, which names the paths the task flow's ledger needs;
  * - the glossary, whose task flow section may (checked on its own below);
  * - this test, which lists them;
- * - the changelog and legacy/, which record the past and stay as they were written;
+ * - the changelog, which records the past and stays as it was written;
  * - the changesets, which are entries waiting to go into the changelog.
  */
 const ALLOWED = new Set([
@@ -56,7 +56,7 @@ const OLD_NAME_OR_WINDOWS_PATH = /\bprompts\b|\b[A-Za-z]:[/\\]|[A-Za-z0-9.%>]\\[
 const filesOutsideTaskFlow = () =>
   execFileSync("git", ["ls-files"], { cwd: REAL_REPO_ROOT, encoding: "utf8" })
     .split("\n")
-    .filter((path) => path && !path.startsWith("task-flow/") && !path.startsWith("legacy/"))
+    .filter((path) => path && !path.startsWith("task-flow/"))
     .filter((path) => /\.(md|mjs|json|yml|template)$/.test(path));
 
 test("no file outside task-flow/ names a workflow path, apart from the allowed ones", () => {

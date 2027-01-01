@@ -17,7 +17,9 @@ With the task flow on, on any computer:
 - **New:** Claude Code reads the instruction file from `~/.claude/CLAUDE.md`, in every folder. `setup` removes the two
   old lines, because Claude Code reads both files and would load the rules twice.
 
-The instruction file is a copy of the rules, so run `setup` again after you change a rule. `setup` also installs `tdd` and
-`writing-for-agents`, which some of the skills load.
+`setup` then also installs `tdd` and `writing-for-agents`, which some of the skills load.
+
+The instruction file is a copy of the rules, so run `setup` again after you change a rule. On Mac and Linux, text written
+to `~/.claude/CLAUDE.md` lands in that copy. `setup` backs the copy up before it builds it again, when someone edited it.
 
 See [Using `claude-rules`](task-flow/docs/user-guide.md#setup-once-per-computer).

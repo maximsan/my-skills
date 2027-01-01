@@ -183,9 +183,9 @@ These apply to every file, ticket, PR, commit and answer.
 ## Done means checked
 
 - Mark a step done only with proof: the command you ran and the output line that shows it worked.
-- Run the checks the project requires, and more for riskier changes. A change to code, dependencies or behaviour
-  always gets the full checks. A change to static text only, such as page text or one link, gets a light check, such as
-  formatting. Ask before running the full checks when it's unclear they're needed.
+- Run the checks the project requires, and more for riskier changes. A change to code, dependencies or behaviour always
+  gets the full checks. A change to static text only, such as docs, page text or one link, gets a light check, such as
+  formatting or the checks that run on push. Ask before running the full checks when it's unclear they're needed.
 - Before saying you're finished, read `git diff`, not your memory of the session.
 - If a check fails or you skip a step, say so: the work isn't finished. Report the checks you ran and their limits too.
 - Never call code secure from scans or passing tests alone.

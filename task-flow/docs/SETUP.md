@@ -69,8 +69,8 @@ What each command asks, and what its output means, is in the [user guide](user-g
 claude-rules doctor
 ```
 
-It changes nothing. A ✔ line is fine. A – line was skipped, and needs nothing from you. Any other line has a `Fix:` line
-under it, saying what to run.
+It changes nothing. A ✔ line is fine. A – line was skipped, and says why. Any other line has a `Fix:` line under it,
+saying what to run.
 
 Then start Claude in the projects folder, or in an app, and ask it anything. **The first time in an app with stack
 rules, Claude asks whether to allow imports from the skills repo's `rules/…`. Choose Yes**: those imports are the app's
@@ -126,7 +126,10 @@ With a copied folder, replace it whole. Copying over the old folder never delete
 2. Copy the new folder in, under the old name.
 3. Run `claude-rules setup`, and answer `y` to "Turn on the task flow?". It builds the instruction file in the new
    folder.
-4. Run `claude-rules doctor`. Delete `<this repo>-old` once doctor passes.
+4. Run `claude-rules doctor`.
+5. Look in `<this repo>-old/generated/`. Text you added to `AGENTS.md` there, or in a `.bak` file beside it, is nowhere
+   else. Move what you want to keep into `rules/`.
+6. Delete `<this repo>-old` once doctor passes.
 
 The path stays the same, so the `claude-rules` command keeps working without reinstalling. Keep your own skills in
 `~/.claude/skills`, not in this repo's skill folders, so an update never touches them.

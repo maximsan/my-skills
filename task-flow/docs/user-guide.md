@@ -339,8 +339,8 @@ did for it, in every app that has your notes. While the task flow is off, one li
 It doesn't yet check the rules, skills and settings that `setup` puts on a Mac. To see whether they are in place, run
 `claude-rules setup --dry-run`.
 
-A line with ✔ is fine, and says what was found. A line with – was skipped, and needs nothing from you. Any other line
-says what's wrong, in one of three ways:
+A line with ✔ is fine, and says what was found. A line with – was skipped, and says why. Any other line says what's
+wrong, in one of three ways:
 - **worth a look**: it works, but could be better.
 - **not set up**: this step hasn't been done yet.
 - **problem**: something's wrong.

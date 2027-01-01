@@ -39,7 +39,8 @@ editor. Under `"projects"`, find your app's folder, and set both of these to `fa
 
 The next chat in that app asks again. Choose Yes.
 
-**On Mac and Linux, if no rules load,** run `claude-rules setup` again. Skip the test below: `~/.claude/CLAUDE.md` is a
+**On Mac and Linux, if no rules load,** run `claude-rules setup` again, and answer `y` if you use the
+task flow. Skip the test below: `~/.claude/CLAUDE.md` is a
 link there, and the test would overwrite the file it leads to.
 
 **On Windows, if that wasn't it,** find out whether `@` pointers work at all, with a sentinel:

@@ -32,6 +32,12 @@ Body: **why**, not what. The diff already says what. Worth answering:
 
 One idea per commit. If the body needs "and also", it's two commits.
 
+## Private details
+
+The skills repo is public. Before you commit a change, read it for private details and leave them out. Examples are
+passwords, tokens, email addresses, other people's names, paths in your home folder that name you, and an employer's
+code.
+
 ## Checks
 
 `pnpm check` lints, type-checks and runs every test.

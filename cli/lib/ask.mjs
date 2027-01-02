@@ -31,6 +31,23 @@ import {
 /** @typedef {import("./picker.mjs").PickMode} PickMode */
 
 const KEY_SEPARATOR = ", ";
+const YES_ANSWERS = ["y", "yes"];
+const NO_ANSWERS = ["n", "no"];
+
+/**
+ * An answer askUntilValid accepts.
+ * @template Value
+ * @param {Value} value what the answer means
+ * @returns {{ value: Value }} the accepted answer
+ */
+const valid = (value) => ({ value });
+
+/**
+ * An answer askUntilValid asks again for.
+ * @param {string} problem what's wrong with the answer
+ * @returns {{ problem: string }} the refused answer
+ */
+const invalid = (problem) => ({ problem });
 
 /**
  * @typedef {object} AskerOptions
@@ -159,6 +176,26 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
   };
 
   /**
+   * Asks again until the answer is valid, saying what's wrong each time.
+   * @template Value
+   * @param {string} prompt the text shown before the cursor
+   * @param {(answer: string) => { value: Value } | { problem: string }} readAnswer what the answer means, or what's
+   *   wrong with it
+   * @returns {Promise<Value>} what the first valid answer means
+   */
+  const askUntilValid = async (prompt, readAnswer) => {
+    while (true) {
+      const result = readAnswer(await ask(prompt));
+
+      if ("value" in result) {
+        return result.value;
+      }
+
+      say(result.problem);
+    }
+  };
+
+  /**
    * A yes/no question. Enter picks the default, which is shown as the capital letter. A question with no default
    * (null) needs a typed answer: Enter asks again, and --yes can't answer it.
    * @param {string} question the question shown to the user
@@ -178,23 +215,19 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
 
     const hint = defaultYes === null ? "[y/n]" : defaultYes ? "[Y/n]" : "[y/N]";
 
-    for (;;) {
-      const answer = (await ask(`${question} ${hint} `)).toLowerCase();
+    return askUntilValid(`${question} ${hint} `, (typed) => {
+      const answer = typed.toLowerCase();
 
       if (answer === "" && defaultYes !== null) {
-        return defaultYes;
+        return valid(defaultYes);
       }
 
-      if (answer === "y" || answer === "yes") {
-        return true;
+      if (YES_ANSWERS.includes(answer)) {
+        return valid(true);
       }
 
-      if (answer === "n" || answer === "no") {
-        return false;
-      }
-
-      say("Please answer y or n.");
-    }
+      return NO_ANSWERS.includes(answer) ? valid(false) : invalid("Please answer y or n.");
+    });
   };
 
   /**
@@ -335,16 +368,11 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
     const keys = printTypedList(title, items, [], "one");
     const defaultKey = keys[defaultIndex];
 
-    for (;;) {
-      const answer = (await ask(`Choose [${defaultKey}]: `)).toLowerCase() || defaultKey;
-      const index = keys.indexOf(answer);
+    return askUntilValid(`Choose [${defaultKey}]: `, (answer) => {
+      const index = keys.indexOf(answer.toLowerCase() || defaultKey);
 
-      if (index !== -1) {
-        return index;
-      }
-
-      say(`Please type one of: ${keys.join(KEY_SEPARATOR)}.`);
-    }
+      return index === -1 ? invalid(`Please type one of: ${keys.join(KEY_SEPARATOR)}.`) : valid(index);
+    });
   };
 
   /**
@@ -373,21 +401,19 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
 
     const defaultText = marked.map((index) => index + 1).join(",") || NONE_WORD;
 
-    for (;;) {
-      const answer = (await ask(`Numbers, e.g. 1,3, or ${NONE_WORD} [${defaultText}]: `)).toLowerCase();
+    return askUntilValid(`Numbers, e.g. 1,3, or ${NONE_WORD} [${defaultText}]: `, (typed) => {
+      const answer = typed.toLowerCase();
 
       if (answer === "") {
-        return [...marked];
+        return valid([...marked]);
       }
 
       const picked = answer === NONE_WORD ? [] : parseNumbers(answer, items.length);
 
-      if (picked) {
-        return picked;
-      }
-
-      say(`Please type numbers from 1 to ${items.length}, such as 1,3 or 2-4, or ${NONE_WORD}.`);
-    }
+      return picked
+        ? valid(picked)
+        : invalid(`Please type numbers from 1 to ${items.length}, such as 1,3 or 2-4, or ${NONE_WORD}.`);
+    });
   };
 
   /**
@@ -402,16 +428,11 @@ export const createAsker = ({ input, output, signal, isInteractive, assumeDefaul
       throw new UsageError(`"${question}" has no default answer, so --yes can't answer it.`);
     }
 
-    for (;;) {
-      const answer = await ask(`${question}: `);
+    return askUntilValid(`${question}: `, (answer) => {
       const problem = validate(answer);
 
-      if (!problem) {
-        return answer;
-      }
-
-      say(problem);
-    }
+      return problem ? invalid(problem) : valid(answer);
+    });
   };
 
   /**

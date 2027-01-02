@@ -58,7 +58,7 @@
  * @property {string[]} args positional arguments after the command name
  * @property {string} cwd the folder the command was started in
  * @property {NodeJS.ProcessEnv} env the environment variables, e.g. PATH
- * @property {NodeJS.Platform} platform the operating system, e.g. "win32"
+ * @property {NodeJS.Platform} platform Node's name for the operating system; platform.mjs answers questions about it
  * @property {string} nodeVersion e.g. "v20.11.0"
  * @property {string} homeDirectory for resolving `@~/…` imports
  * @property {boolean} isInteractive whether a person at a terminal can answer questions

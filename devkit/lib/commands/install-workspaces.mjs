@@ -4,8 +4,8 @@
 import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import {
-  errorCode,
   isAtOrInside,
+  isNotFound,
   NODE_MODULES,
   PACKAGE_JSON,
   runShell,
@@ -92,7 +92,7 @@ export async function installWorkspaces(repo, manager) {
     try {
       info = await lstat(dir);
     } catch (err) {
-      if (errorCode(err) === "ENOENT") {
+      if (isNotFound(err)) {
         return false;
       }
 
@@ -120,7 +120,7 @@ export async function installWorkspaces(repo, manager) {
       try {
         info = await lstat(file);
       } catch (err) {
-        if (errorCode(err) === "ENOENT") {
+        if (isNotFound(err)) {
           return;
         }
 

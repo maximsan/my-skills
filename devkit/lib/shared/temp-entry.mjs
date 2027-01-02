@@ -4,7 +4,7 @@
 
 import { lstat } from "node:fs/promises";
 import { measure } from "./discovery.mjs";
-import { errorCode, errorText } from "./errors.mjs";
+import { errorText, isNotFound } from "./errors.mjs";
 import { isInside, validateTarget } from "./paths.mjs";
 import { HOST_RULES } from "./platform.mjs";
 import { safeRemoveFile, safeRemoveTree } from "./remove.mjs";
@@ -102,7 +102,7 @@ export async function checkTempEntry(tempReal, entry, cutoffMs) {
 
     return { reason: tempFolderReason(tree, cutoffMs), bytes: tree.bytes, isFolder };
   } catch (err) {
-    return kept(errorCode(err) === "ENOENT" ? "no longer exists" : errorText(err));
+    return kept(isNotFound(err) ? "no longer exists" : errorText(err));
   }
 }
 

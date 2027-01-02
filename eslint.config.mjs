@@ -2,6 +2,7 @@
 // eslint.config.mjs - lint and formatting rules for the CLI, the skills' scripts, the agent hooks, devkit, the repo's
 // tools in tools/ and the dotfiles' git hooks. `pnpm lint` checks, `pnpm format` fixes.
 
+import { constants } from "node:os";
 import eslintJs from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
 import jsdoc from "eslint-plugin-jsdoc";
@@ -66,12 +67,41 @@ const NO_PROCESS_READS = [
   { selector: "ImportSpecifier[imported.name='homedir']", message: PROCESS_MESSAGE },
 ];
 
+/**
+ * Lint rules that refuse comparing with one of these texts: with `===`, in a `case`, or in a list's `.includes()`.
+ * @param {string[]} texts the texts
+ * @param {string} message what to write instead
+ * @returns {{ selector: string, message: string }[]} the rules
+ */
+const refuseComparingWith = (texts, message) => {
+  const literal = `Literal[value=/^(${texts.join("|")})$/]`;
+
+  return [
+    { selector: `BinaryExpression > ${literal}`, message },
+    { selector: `SwitchCase > ${literal}`, message },
+    { selector: `MemberExpression[property.name='includes'] > ArrayExpression > ${literal}`, message },
+  ];
+};
+
+const PLATFORM_NAMES = ["win32", "darwin", "linux"];
+const NO_PLATFORM_NAMES = refuseComparingWith(
+  PLATFORM_NAMES,
+  "Ask with isWindows() or isMac() from cli/lib/platform.mjs.",
+);
+
+// A code such as ENOENT says nothing to a reader. A constant or a function says what it means.
+const NO_RAW_ERROR_CODES = refuseComparingWith(
+  Object.keys(constants.errno),
+  "Say what this error code means, with a named constant or a function such as devkit's isNotFound().",
+);
+
 // devkit: operating-system differences come only from the platform rules, docs/adr/0006-devkit-platform-rules-table.md.
 const PLATFORM_MESSAGE = "Read operating-system differences from PLATFORM_RULES in devkit/lib/shared/platform.mjs.";
 const NO_PLATFORM_CHECKS = [
   { selector: "MemberExpression[object.name='process'][property.name='platform']", message: PLATFORM_MESSAGE },
   { selector: "ImportSpecifier[imported.name='platform']", message: PLATFORM_MESSAGE },
   { selector: "CallExpression[callee.property.name='platform']", message: PLATFORM_MESSAGE },
+  ...refuseComparingWith(PLATFORM_NAMES, PLATFORM_MESSAGE),
 ];
 
 // devkit: the home folder comes from the run context; only processContext in devkit/lib/shared/state.mjs reads it
@@ -133,7 +163,14 @@ export default [
 
       "id-length": ["error", { min: MIN_NAME_LENGTH, properties: "never", exceptions: SHORT_WORDS }],
       "id-denylist": ["error", ...UNCLEAR_NAMES],
-      "no-restricted-syntax": ["error", ...NO_INLINE_VALUES, ...NO_POSITIONAL_ACCESS, ...NO_PROCESS_READS],
+      "no-restricted-syntax": [
+        "error",
+        ...NO_INLINE_VALUES,
+        ...NO_POSITIONAL_ACCESS,
+        ...NO_PROCESS_READS,
+        ...NO_PLATFORM_NAMES,
+        ...NO_RAW_ERROR_CODES,
+      ],
 
       // Every exported function has a doc comment: other files use it without reading its body.
       // A function used only in its own file gets one only when its name and code don't explain it.
@@ -159,7 +196,15 @@ export default [
       "tools/*.mjs",
       "dotfiles/.git-hooks/*.mjs",
     ],
-    rules: { "no-restricted-syntax": ["error", ...NO_INLINE_VALUES, ...NO_POSITIONAL_ACCESS] },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...NO_INLINE_VALUES,
+        ...NO_POSITIONAL_ACCESS,
+        ...NO_PLATFORM_NAMES,
+        ...NO_RAW_ERROR_CODES,
+      ],
+    },
   },
   {
     // Tests keep fixture values and expected-output patterns inline, where they read best, and may ask the
@@ -173,7 +218,7 @@ export default [
       "dotfiles/test/*.mjs",
     ],
     rules: {
-      "no-restricted-syntax": "off",
+      "no-restricted-syntax": ["error", ...NO_PLATFORM_NAMES, ...NO_RAW_ERROR_CODES],
 
       // Vitest runs the tests and never calls a hook registered with Node's runner, so such a check never runs.
       "no-restricted-imports": ["error", { name: "node:test", message: "Import test functions from vitest." }],
@@ -188,19 +233,28 @@ export default [
         ...NO_POSITIONAL_ACCESS,
         ...NO_PLATFORM_CHECKS,
         ...NO_HOME_READS,
+        ...NO_RAW_ERROR_CODES,
       ],
     },
   },
   {
     files: ["devkit/lib/shared/state.mjs"],
-    rules: { "no-restricted-syntax": ["error", ...NO_INLINE_VALUES, ...NO_POSITIONAL_ACCESS, ...NO_PLATFORM_CHECKS] },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...NO_INLINE_VALUES,
+        ...NO_POSITIONAL_ACCESS,
+        ...NO_PLATFORM_CHECKS,
+        ...NO_RAW_ERROR_CODES,
+      ],
+    },
   },
   {
     // devkit's tests keep fixture values inline too, but take the operating system from the platform rules. Its test
     // helpers, such as setup.mjs, follow the full rules.
     files: ["devkit/tests/**/*.test.mjs"],
     rules: {
-      "no-restricted-syntax": ["error", ...NO_PLATFORM_CHECKS],
+      "no-restricted-syntax": ["error", ...NO_PLATFORM_CHECKS, ...NO_RAW_ERROR_CODES],
       "no-restricted-imports": ["error", { name: "node:test", message: "Import test functions from vitest." }],
     },
   },

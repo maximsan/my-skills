@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, test } from "vitest";
 import { EXIT_CODES } from "../lib/errors.mjs";
 import { TEMPORARY_SUFFIX } from "../lib/files.mjs";
 import { toImportLine } from "../lib/layout.mjs";
+import { isWindows } from "../lib/platform.mjs";
 import { runCommand } from "../lib/runner.mjs";
 import { PACKAGE_SKILLS } from "../machine-setup/package-skills.mjs";
 import { setup } from "../machine-setup/setup.mjs";
@@ -103,7 +104,7 @@ const repoSkill = (name) => join(sandbox.layout.skillsSource, name);
 const readClaudeSettings = () => JSON.parse(readInHome(".claude/settings.json"));
 
 // A file link needs administrator rights on Windows, and these steps never run there.
-const describeMac = describe.skipIf(process.platform === "win32");
+const describeMac = describe.skipIf(isWindows(process.platform));
 
 describeMac("setup on a Mac without the package skills", () => {
   test("a fresh Mac: every agent gets the rules and the skills, and nothing in git changes", async () => {

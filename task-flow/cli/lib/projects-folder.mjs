@@ -8,6 +8,7 @@ import { agentPaths } from "../../../cli/lib/agent-paths.mjs";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { checkInstructionPlace, checkJoinedRules, isJoinedWith } from "../../../cli/lib/instructions.mjs";
 import { displayPath, homePath, toImportLine } from "../../../cli/lib/layout.mjs";
+import { isWindows } from "../../../cli/lib/platform.mjs";
 import { hasLine, isSameLine, plural } from "../../../cli/lib/text.mjs";
 import { listAppFolders } from "./apps.mjs";
 import { taskFlowLayout } from "./layout.mjs";
@@ -46,7 +47,7 @@ const oldRuleLines = (layout) => [layout.commonRulesFile, ...taskFlowRulePaths(l
  */
 const filesThatMayLoadRules = ({ layout, platform, homeDirectory }) => [
   taskFlowLayout(layout).projectsClaudeFile,
-  ...(platform === "win32" ? [agentPaths(homeDirectory).claudeInstructions.path] : []),
+  ...(isWindows(platform) ? [agentPaths(homeDirectory).claudeInstructions.path] : []),
 ];
 
 /**

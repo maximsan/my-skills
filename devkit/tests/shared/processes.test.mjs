@@ -4,13 +4,11 @@ import { afterAll, test } from "vitest";
 import assert from "node:assert/strict";
 import { chmodSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { HOST_RULES } from "../../lib/shared/platform.mjs";
 import { processTree, runShell } from "../../lib/shared/processes.mjs";
 import { tempWorkspace } from "../setup.mjs";
-import { write } from "../utils.mjs";
+import { ON_WINDOWS, write } from "../utils.mjs";
 
 const { root: workspace, cleanup } = tempWorkspace("processes");
-const ON_WINDOWS = HOST_RULES.name === "win32";
 
 afterAll(cleanup);
 

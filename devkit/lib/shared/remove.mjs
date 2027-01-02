@@ -4,7 +4,7 @@
 import { chmod, lstat, readdir, rename, rmdir, unlink } from "node:fs/promises";
 import path from "node:path";
 import { TRASH_TAG } from "./constants.mjs";
-import { errorCode, errorText } from "./errors.mjs";
+import { errorText, hasErrorCode, isNotFound } from "./errors.mjs";
 import { trashBase, validateTarget } from "./paths.mjs";
 import { HOST_RULES } from "./platform.mjs";
 
@@ -27,7 +27,7 @@ async function removeLink(link) {
   try {
     await unlink(link);
   } catch (err) {
-    if (!DIRECTORY_LINK_CODES.includes(errorCode(err) ?? "")) {
+    if (!hasErrorCode(err, DIRECTORY_LINK_CODES)) {
       throw err;
     }
 
@@ -44,7 +44,7 @@ async function removeFile(file) {
   try {
     await unlink(file);
   } catch (err) {
-    if (!HOST_RULES.readOnlyBlocksDelete || !READ_ONLY_CODES.includes(errorCode(err) ?? "")) {
+    if (!HOST_RULES.readOnlyBlocksDelete || !hasErrorCode(err, READ_ONLY_CODES)) {
       throw err;
     }
 
@@ -88,7 +88,7 @@ async function removeContents(dir, rootPath, errors) {
         await rmdir(full);
       }
     } catch (err) {
-      if (errorCode(err) !== "ENOENT") {
+      if (!isNotFound(err)) {
         errors.push(`${full}: ${errorText(err)}`);
       }
     }
@@ -165,6 +165,6 @@ export async function safeRemoveFile(file) {
 
     return { ok: true, output: "" };
   } catch (err) {
-    return { ok: false, output: IN_USE_CODES.includes(errorCode(err) ?? "") ? "in use" : errorText(err) };
+    return { ok: false, output: hasErrorCode(err, IN_USE_CODES) ? "in use" : errorText(err) };
   }
 }

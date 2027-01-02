@@ -1,6 +1,8 @@
 // @ts-check
 // Small text helpers shared by the menu, --help and the commands' messages. All pure.
 
+import { toComparablePath } from "./platform.mjs";
+
 /**
  * Breaks text into lines no longer than `width`, at spaces.
  * @param {string} text the text to break
@@ -43,7 +45,7 @@ export const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"
  * @returns {boolean} whether the lines match
  */
 export const isSameLine = (first, second, platform) =>
-  platform === "win32" ? first.toLowerCase() === second.toLowerCase() : first === second;
+  toComparablePath(first, platform) === toComparablePath(second, platform);
 
 /** A line break, with or without the carriage return Windows adds. */
 export const LINE_BREAK = /\r?\n/;

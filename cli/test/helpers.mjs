@@ -26,6 +26,7 @@ import { createAsker } from "../lib/ask.mjs";
 import { createFiles } from "../lib/files.mjs";
 import { createGit } from "../lib/git.mjs";
 import { resolveLayout } from "../lib/layout.mjs";
+import { isMac } from "../lib/platform.mjs";
 import { taskFlowLayout } from "../../task-flow/cli/lib/layout.mjs";
 import { DEFAULT_SIZE, UNICODE_SYMBOLS as SYMBOLS, renderPlan, renderReport } from "../lib/ui.mjs";
 
@@ -406,7 +407,7 @@ export const makeContext = (
     options = {},
     args = [],
     cwd = sandbox.projectsDirectory,
-    platform = process.platform === "darwin" ? "linux" : process.platform,
+    platform = isMac(process.platform) ? "linux" : process.platform,
     gitVersion,
   } = {},
 ) => {

@@ -20,6 +20,7 @@ import { setup } from "../../../cli/machine-setup/setup.mjs";
 import { NOTES_MARKER } from "../lib/app-notes.mjs";
 import { EXIT_CODES } from "../../../cli/lib/errors.mjs";
 import { toImportLine } from "../../../cli/lib/layout.mjs";
+import { isWindows } from "../../../cli/lib/platform.mjs";
 import { runCommand } from "../../../cli/lib/runner.mjs";
 import { makeApp, makeContext, makeSandbox, snapshotFolder, standInCalls } from "../../../cli/test/helpers.mjs";
 
@@ -84,7 +85,7 @@ test("a fresh computer: every step done, and the global git config untouched", a
   assert.match(joinedRules(), /# How a task runs: task folders and skills/);
   assert.equal(
     readFileSync(claudeInstructions(), "utf8"),
-    process.platform === "win32" ? `${toImportLine(sandbox.layout.instructionsFile)}\n` : joinedRules(),
+    isWindows(process.platform) ? `${toImportLine(sandbox.layout.instructionsFile)}\n` : joinedRules(),
   );
   assert.ok(!existsSync(sandbox.layout.projectsClaudeFile), "the rules reach Claude one way only");
   assert.ok(linksTo(join(sandbox.layout.skillsLink, "debug"), join(sandbox.layout.skillsSource, "debug")));

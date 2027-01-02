@@ -7,7 +7,7 @@ import path from "node:path";
 import readline from "node:readline/promises";
 import { Writable } from "node:stream";
 import { TEXT_ENCODING } from "./constants.mjs";
-import { SafetyError, errorCode } from "./errors.mjs";
+import { SafetyError, isAlreadyThere } from "./errors.mjs";
 import { painter } from "./colors.mjs";
 import { pickInTerminal } from "./picker.mjs";
 import { createProgress } from "./progress.mjs";
@@ -101,7 +101,7 @@ export async function withLock(stateDir, task) {
   try {
     handle = await open(lockPath, "wx");
   } catch (err) {
-    if (errorCode(err) !== "EEXIST") {
+    if (!isAlreadyThere(err)) {
       throw err;
     }
 

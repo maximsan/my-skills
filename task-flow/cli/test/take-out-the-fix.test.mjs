@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { EXIT } from "../../skills/task-review/scripts/take-out-the-fix.mjs";
+import { isWindows } from "../../../cli/lib/platform.mjs";
 import { makeApp, makeSandbox, REAL_REPO_ROOT, runGit, snapshotFolder } from "../../../cli/test/helpers.mjs";
 
 const SCRIPT = join(REAL_REPO_ROOT, "task-flow", "skills", "task-review", "scripts", "take-out-the-fix.mjs");
@@ -256,7 +257,7 @@ test("a patch that doesn't come out of the files is refused before anything chan
   assert.match(output, /doesn't come out of the current files/);
 });
 
-test.skipIf(process.platform === "win32")("a test command killed by a signal never counts as passed", () => {
+test.skipIf(isWindows(process.platform))("a test command killed by a signal never counts as passed", () => {
   writeFileSync(join(app, "math.mjs"), FIXED);
 
   const { status, output } = run(["math.mjs"], { testCommand: "kill -9 $$" });

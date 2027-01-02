@@ -13,6 +13,7 @@ import {
   EXIT_OK,
   HELP_FLAGS,
   HOST_RULES,
+  isNotPermitted,
   runProgram,
   SafetyError,
   tildePath,
@@ -241,7 +242,7 @@ function reportParts({ home, print, progress }, homebrew) {
       try {
         await readdir(join(home, folder));
       } catch (error) {
-        if (error instanceof Error && "code" in error && error.code === "EPERM") {
+        if (isNotPermitted(error)) {
           print(`~/${folder}`);
         }
       }

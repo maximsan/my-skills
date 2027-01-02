@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { relative } from "node:path";
 import { COMMAND_NAME } from "./constants.mjs";
 import { displayPath, homePath, toImportLine } from "./layout.mjs";
+import { isWindows } from "./platform.mjs";
 import { CRLF, hasLine } from "./text.mjs";
 
 /** @typedef {import("./contract.mjs").Context} Context */
@@ -205,7 +206,7 @@ export const checkInstructionPlace = ({ layout, files, platform, homeDirectory }
     return { status: "done", reason: `it leads to ${shownTarget}` };
   }
 
-  if (platform === "win32") {
+  if (isWindows(platform)) {
     const line = toImportLine(layout.instructionsFile);
 
     if (hasLine(files.readText(path), line, platform)) {
@@ -251,11 +252,11 @@ export const checkInstructionPlace = ({ layout, files, platform, homeDirectory }
  */
 const pointPlaceAtRules = ({ layout, files, platform, homeDirectory }, { path }) => {
   // On Windows the line is added to the text that is there, through a link too, so that text is always backed up.
-  const hasTextToKeep = platform === "win32" ? files.exists(path) : files.inspectPath(path).kind === "file";
+  const hasTextToKeep = isWindows(platform) ? files.exists(path) : files.inspectPath(path).kind === "file";
   const backupPath = hasTextToKeep ? files.backUp(path) : null;
   const detail = backupPath ? `; the old file is at ${homePath(backupPath, homeDirectory)}` : "";
 
-  if (platform === "win32") {
+  if (isWindows(platform)) {
     files.writeTextAtomic(path, `${toImportLine(layout.instructionsFile)}\n${files.readText(path) ?? ""}`);
 
     return `import line added${detail}`;

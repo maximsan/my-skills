@@ -126,6 +126,7 @@ broken.
 | `task-flow/cli/lib/projects-folder.mjs` | The once-per-computer state of the projects folder, read and described the same way for `setup` and `doctor`; whether the task flow is on, and the menu's status line |
 | `task-flow/cli/lib/app-paths.mjs` | The one list of what `add-app` creates in an app. Its ignore lines, its summary and doctor's checks come from it |
 | `lib/git.mjs` | The questions the tool asks git: is this a repo, where's its private ignore file, is this path ignored. Never changes anything |
+| `lib/platform.mjs` | Which operating system this is, asked by name: `isWindows()`, `isMac()`. Also the form two paths are compared in, since Windows ignores case. Lint refuses `=== "win32"` elsewhere. Pure functions |
 | `lib/constants.mjs` | The command name and the minimum Node version. It uses nothing else, so `main.mjs` can load it on any Node |
 | `task-flow/cli/lib/apps.mjs` | Finds the app folders, and reads one app's facts |
 | `task-flow/cli/lib/stacks.mjs` | Which stack rule files exist, and which ones an app uses |

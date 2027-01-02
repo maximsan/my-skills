@@ -6,6 +6,7 @@
 // them. The task flow's paths are in task-flow/cli/lib/layout.mjs.
 
 import { basename, isAbsolute, join, relative, sep } from "node:path";
+import { toComparablePath } from "./platform.mjs";
 
 /** Slashes at the end of a path, which would stop it from comparing equal to the same path without them. */
 export const TRAILING_SLASHES = /[\\/]+$/;
@@ -107,11 +108,7 @@ export const expandHome = (path, homeDirectory) =>
  * @returns {boolean} true when `path` is `folder` or below it
  */
 export const isInsideFolder = (folder, path, platform) => {
-  const normalise = (/** @type {string} */ text) => {
-    const withoutSlash = text.replace(TRAILING_SLASHES, "");
-
-    return platform === "win32" ? withoutSlash.toLowerCase() : withoutSlash;
-  };
+  const normalise = (/** @type {string} */ text) => toComparablePath(text.replace(TRAILING_SLASHES, ""), platform);
 
   const [parent, child] = [normalise(folder), normalise(path)];
 

@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { COMMANDS } from "../commands/index.mjs";
 import { findExecutable } from "../lib/exec.mjs";
+import { isWindows } from "../lib/platform.mjs";
 import { makeApp, makeSandbox } from "./helpers.mjs";
 
 /** @type {import("./helpers.mjs").Sandbox} */
@@ -100,7 +101,7 @@ const AS_TERMINAL = { CLAUDE_RULES_ASSUME_TERMINAL: "1" };
 const pressCtrlC = (child) => child.kill("SIGINT");
 
 /** Windows has no signal to send: there `child.kill("SIGINT")` ends the process outright, so Ctrl+C can't be faked. */
-const NO_CTRL_C = process.platform === "win32";
+const NO_CTRL_C = isWindows(process.platform);
 
 test("--help lists exactly the registered commands", async () => {
   const { code, output } = await runCli(["--help"]);
@@ -276,7 +277,7 @@ const STOPS = [
 ];
 
 // The fake git that runs slowly is a shell script, which Windows can't run.
-test.skipIf(process.platform === "win32").each(STOPS)(
+test.skipIf(isWindows(process.platform)).each(STOPS)(
   "$name while a step runs stops there: the rest are 'not run', and it exits 130",
   async ({ signal }) => {
     makeApp(sandbox, "web-shop", { packageJson: { dependencies: { react: "^18" } } });
@@ -369,7 +370,7 @@ test("a crash exits 1", async () => {
 });
 
 // Windows ends a program at once instead of sending it a signal.
-test.skipIf(process.platform === "win32")("a stop signal from the system at a question exits 130", async () => {
+test.skipIf(isWindows(process.platform))("a stop signal from the system at a question exits 130", async () => {
   const { code, output } = await runCli(["setup", "--dry-run"], { env: AS_TERMINAL, reactions: [
     { when: "Turn on the task flow?", then: (child) => child.kill("SIGTERM") },
   ] });

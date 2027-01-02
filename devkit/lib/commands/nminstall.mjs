@@ -7,11 +7,11 @@ import { lstat, readFile } from "node:fs/promises";
 import path from "node:path";
 import {
   checkRepoFolder,
-  errorCode,
   errorText,
   EXIT_OK,
   exists,
   findReposHere,
+  isNotFound,
   LINE_BREAK,
   NODE_MODULES,
   PACKAGE_JSON,
@@ -103,7 +103,7 @@ async function readManifest(repoReal) {
   try {
     return { manifest: JSON.parse(await readFile(path.join(repoReal, PACKAGE_JSON), TEXT_ENCODING)) };
   } catch (err) {
-    const missing = errorCode(err) === "ENOENT";
+    const missing = isNotFound(err);
 
     return { skip: missing ? `no ${PACKAGE_JSON} (not a Node project)` : `${PACKAGE_JSON} is not valid JSON` };
   }
@@ -209,7 +209,7 @@ async function nodeModulesProblem(repoReal, manager) {
     try {
       await lstat(target);
     } catch (err) {
-      if (errorCode(err) === "ENOENT") {
+      if (isNotFound(err)) {
         continue;
       }
 
@@ -253,7 +253,7 @@ async function prepareNodeModules(repoReal, plan) {
     try {
       await lstat(target);
     } catch (err) {
-      if (errorCode(err) === "ENOENT") {
+      if (isNotFound(err)) {
         continue;
       }
 

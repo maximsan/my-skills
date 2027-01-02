@@ -28,6 +28,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { TRAILING_SLASHES } from "./layout.mjs";
+import { isWindows, toComparablePath } from "./platform.mjs";
 
 /** Suffix of the temporary file an atomic write goes through. Fixed, so a leftover one is recognisable. */
 export const TEMPORARY_SUFFIX = ".claude-rules-tmp";
@@ -165,11 +166,8 @@ export const createFiles = ({ platform }) => {
    *   Links are not followed: callers resolve them first
    */
   const isSamePath = (first, second) => {
-    const normalise = (/** @type {string} */ path) => {
-      const resolved = resolve(withoutWindowsPrefix(path)).replace(TRAILING_SLASHES, "");
-
-      return platform === "win32" ? resolved.toLowerCase() : resolved;
-    };
+    const normalise = (/** @type {string} */ path) =>
+      toComparablePath(resolve(withoutWindowsPrefix(path)).replace(TRAILING_SLASHES, ""), platform);
 
     return normalise(first) === normalise(second);
   };
@@ -354,7 +352,7 @@ export const createFiles = ({ platform }) => {
   const removeLink = (path) => {
     assertWritable("remove", path);
 
-    if (platform === "win32") {
+    if (isWindows(platform)) {
       rmdirSync(path);
     } else {
       unlinkSync(path);

@@ -7,6 +7,7 @@
 
 import { posix, win32 } from "node:path";
 import { isInsideFolder } from "../../../cli/lib/layout.mjs";
+import { isWindows } from "../../../cli/lib/platform.mjs";
 
 /**
  * The words that mark a bug report, as whole words in any case. "fix" and "error" are left out on purpose: they also
@@ -75,7 +76,7 @@ export const reminderFor = (input, { projectsDirectory, repoRoot }, platform) =>
 
   // Resolved first, with the platform's own rules: on Windows that turns "/" into a backslash and collapses "..", so
   // "C:/Users/me/projects/app" is the app, and "C:/Users/me/projects/app/../<this repo>" is this repo.
-  const { resolve } = platform === "win32" ? win32 : posix;
+  const { resolve } = isWindows(platform) ? win32 : posix;
   const [folder, projects, repo] = [resolve(cwd), resolve(projectsDirectory), resolve(repoRoot)];
 
   // The projects folder itself counts: Claude is often started there, to reach every app at once.

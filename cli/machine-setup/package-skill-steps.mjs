@@ -7,8 +7,9 @@
 import { join } from "node:path";
 import { agentPaths } from "../lib/agent-paths.mjs";
 import { StepFailure, StoppedError } from "../lib/errors.mjs";
-import { runProcess } from "../lib/exec.mjs";
+import { runProcess, stopWithStartedPrograms } from "../lib/exec.mjs";
 import { homePath } from "../lib/layout.mjs";
+import { isWindows } from "../lib/platform.mjs";
 import { plural } from "../lib/text.mjs";
 
 /** @typedef {import("../lib/contract.mjs").Context} Context */
@@ -31,16 +32,16 @@ const AGENT_NAMES = new Map([["claude-code", "Claude Code"], ["codex", "Codex"],
  */
 const runNpx = ({ env, homeDirectory, platform, signal }, args) => {
   // On Windows npx is a .cmd file, which only a shell can start. Every argument comes from package-skills.mjs.
-  const isWindows = platform === "win32";
-  const [command, commandArgs] = isWindows ? [["npx", ...args].join(" "), []] : ["npx", args];
+  const needsShell = isWindows(platform);
+  const [command, commandArgs] = needsShell ? [["npx", ...args].join(" "), []] : ["npx", args];
 
   return runProcess(command, commandArgs, {
     cwd: homeDirectory,
     env,
     signal,
     timeoutMs: INSTALL_TIMEOUT_MS,
-    shell: isWindows,
-    killTreeOn: platform,
+    shell: needsShell,
+    stopMethod: stopWithStartedPrograms(platform),
   });
 };
 

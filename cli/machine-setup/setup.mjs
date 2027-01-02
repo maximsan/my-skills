@@ -12,6 +12,7 @@ import { agentPaths } from "../lib/agent-paths.mjs";
 import { COMMAND_NAME } from "../lib/constants.mjs";
 import { instructionSteps } from "../lib/instructions.mjs";
 import { homePath, installCommand, spaceInPathWarning } from "../lib/layout.mjs";
+import { isMac } from "../lib/platform.mjs";
 import { changeSettingsFile } from "../lib/settings-file.mjs";
 import { checkTools, NODE_VERSION_PREFIX, readCommandState } from "../lib/tools.mjs";
 import {
@@ -50,13 +51,6 @@ const TASK_FLOW_OFF = {
 };
 
 /**
- * Whether this is a Mac, where setup does every step whatever the answer about the task flow.
- * @param {import("../lib/contract.mjs").Context} context the run's operating system
- * @returns {boolean} true on macOS
- */
-const isMac = ({ platform }) => platform === "darwin";
-
-/**
  * The files and folders setup may change, for the header's "May change" line.
  * @param {import("../lib/contract.mjs").Context} context the run's layout, operating system and home folder
  * @returns {string[]} the paths, as messages show them
@@ -74,7 +68,7 @@ const mayChange = (context) => {
   const macOnly = [paths.codexInstructions.path, paths.openCodeInstructions.path, paths.codexConfig];
 
   return [
-    ...[...everywhere, ...(isMac(context) ? macOnly : [])].map((path) => homePath(path, homeDirectory)),
+    ...[...everywhere, ...(isMac(context.platform) ? macOnly : [])].map((path) => homePath(path, homeDirectory)),
     ...taskFlowMayChange(context),
   ];
 };
@@ -174,7 +168,7 @@ export const setup = {
       assertNotWorktree(layout, files);
     }
 
-    if (isMac(context)) {
+    if (isMac(context.platform)) {
       assertMacGitVersion(gitCheck.reason ?? "");
       await assertGitHubSignIn(context);
     }
@@ -205,7 +199,7 @@ export const setup = {
   },
 
   steps: (context, _survey, answers) =>
-    (isMac(context) ? macSteps(context, answers) : otherSystemSteps(context, answers)),
+    (isMac(context.platform) ? macSteps(context, answers) : otherSystemSteps(context, answers)),
 
   afterwards: ({ layout, files, env, platform, homeDirectory }) =>
     readCommandState(layout, files, { env, platform }).kind === "missing"
@@ -217,7 +211,7 @@ export const setup = {
       return taskFlowNextStep(context);
     }
 
-    return isMac(context)
+    return isMac(context.platform)
       ? "start a new session in Claude Code, Codex or OpenCode, so it reads the rules and skills"
       : `check this computer: ${COMMAND_NAME} doctor`;
   },

@@ -8,6 +8,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { isWindows } from "./platform.mjs";
 
 /** More output than any git command here produces. Past this, output is dropped. */
 const MAX_OUTPUT_CHARACTERS = 1_000_000;
@@ -33,49 +34,84 @@ const appendCapped = (text, chunk) =>
   (text.length >= MAX_OUTPUT_CHARACTERS ? text : (text + chunk.toString("utf8")).slice(0, MAX_OUTPUT_CHARACTERS));
 
 /**
- * Stops a program and every program it started, such as the installer that npx starts. Otherwise they keep running, and
- * writing, after the run has moved on.
- * @param {import("node:child_process").ChildProcess} child the program, started as the leader of its own process group
- * @param {NodeJS.Platform} platform the operating system, which decides how the programs are found
+ * How to stop a program: the options it has to start with, and what to do to the running program.
+ * @typedef {object} StopMethod
+ * @property {{ detached?: boolean }} spawnOptions options for `spawn`
+ * @property {(child: import("node:child_process").ChildProcess, pid: number) => void} stop stops the program and
+ *   returns at once
  */
-const killTree = (child, platform) => {
-  if (child.pid === undefined) {
-    return;
-  }
 
-  if (platform === "win32") {
-    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true })
+/** @type {StopMethod} */
+const STOP_PROGRAM_ONLY = {
+  spawnOptions: {},
+  stop: (child) => {
+    child.kill();
+  },
+};
+
+/** @type {StopMethod} */
+const STOP_WINDOWS_TREE = {
+  spawnOptions: {},
+  stop: (child, pid) => {
+    spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true })
       .on("error", () => child.kill());
+  },
+};
 
-    return;
-  }
+const NO_SUCH_PROCESS = "ESRCH";
+const NOT_PERMITTED = "EPERM";
 
-  try {
-    // A negative number means the whole process group.
-    process.kill(-child.pid, "SIGTERM");
-  } catch {
-    // The program ended by itself in the meantime.
-  }
+/**
+ * Whether stopping a process group may have failed only because its programs have ended. macOS answers "not permitted"
+ * for a program that has just ended, so a group we really may not stop looks the same.
+ * @param {unknown} error what process.kill threw
+ * @returns {boolean} false when the error has another cause
+ */
+const mayHaveEnded = (error) =>
+  error instanceof Error && "code" in error && (error.code === NO_SUCH_PROCESS || error.code === NOT_PERMITTED);
+
+/** @type {StopMethod} */
+const STOP_PROCESS_GROUP = {
+  // Node's `detached` makes the program the leader of a new process group. What it starts joins that group.
+  spawnOptions: { detached: true },
+  stop: (_child, pid) => {
+    const processGroup = -pid;
+
+    try {
+      process.kill(processGroup, "SIGTERM");
+    } catch (error) {
+      if (!mayHaveEnded(error)) {
+        throw error;
+      }
+    }
+  },
 };
 
 /**
- * Runs a program and resolves with what happened. It never rejects: a missing program, a timeout and Ctrl+C are all
- * reported in the result, so callers decide what each one means for their step.
+ * Stops a program together with every program it started, such as the installer that npx starts. Otherwise they keep
+ * running, and writing, after the run has moved on.
+ * @param {NodeJS.Platform} platform Node's name for the operating system
+ * @returns {StopMethod} what to pass runProcess as `stopMethod`
+ */
+export const stopWithStartedPrograms = (platform) => (isWindows(platform) ? STOP_WINDOWS_TREE : STOP_PROCESS_GROUP);
+
+/**
+ * Runs a program and resolves with what happened. A missing program, a timeout and Ctrl+C are all reported in the
+ * result, so callers decide what each one means for their step. It rejects only when stopping the program fails.
  * @param {string} command the program to run, e.g. "git"
  * @param {string[]} args the arguments to pass it
  * @param {{ cwd: string, timeoutMs: number, signal?: AbortSignal, env?: NodeJS.ProcessEnv, input?: string,
- *   shell?: boolean, killTreeOn?: NodeJS.Platform }} options the folder to run it in, how long it may take, the run's
- *   abort signal, its environment variables, text for its standard input (empty by default), and whether to run
- *   `command` as one line for the system's shell, as Claude Code runs a hook. Give the operating system as killTreeOn
- *   when a stop must reach the programs this one starts too; without it, only the program itself is stopped
+ *   shell?: boolean, stopMethod?: StopMethod }} options the folder to run it in, how long it may take, the run's abort
+ *   signal, its environment variables, text for its standard input (empty by default), whether to run `command` as one
+ *   line for the system's shell, as Claude Code runs a hook, and how to stop it (only the program itself by default)
  * @returns {Promise<ProcessResult>} what happened, once the program has ended
  */
 export const runProcess = (
   command,
   args,
-  { cwd, timeoutMs, signal, env = process.env, input, shell = false, killTreeOn },
+  { cwd, timeoutMs, signal, env = process.env, input, shell = false, stopMethod = STOP_PROGRAM_ONLY },
 ) =>
-  new Promise((resolvePromise) => {
+  new Promise((resolvePromise, rejectPromise) => {
     const startedAt = Date.now();
     let stdout = "";
     let stderr = "";
@@ -88,9 +124,7 @@ export const runProcess = (
       shell,
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
-
-      // Its own process group, so killTree reaches the programs it starts. Windows finds them without one.
-      detached: killTreeOn !== undefined && killTreeOn !== "win32",
+      ...stopMethod.spawnOptions,
     });
 
     // Input is closed straight after `input`, so a program that asks for more, such as a password, reads the end and
@@ -100,10 +134,14 @@ export const runProcess = (
     child.stdin.end(input ?? "");
 
     const stop = () => {
-      if (killTreeOn) {
-        killTree(child, killTreeOn);
-      } else {
-        child.kill();
+      const hasStarted = child.pid !== undefined;
+
+      try {
+        if (hasStarted) {
+          stopMethod.stop(child, child.pid);
+        }
+      } catch (error) {
+        rejectPromise(error);
       }
 
       // A program that ignores the signal keeps its output open, so 'close' may come much later.
@@ -170,7 +208,7 @@ export const runProcess = (
  */
 export const findExecutable = (name, { env, platform }) => {
   const directories = (env.PATH ?? env.Path ?? "").split(delimiter).filter(Boolean);
-  const extensions = platform === "win32" ? ["", ...(env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";")] : [""];
+  const extensions = isWindows(platform) ? ["", ...(env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";")] : [""];
 
   for (const directory of directories) {
     for (const extension of extensions) {

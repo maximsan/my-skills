@@ -9,6 +9,7 @@
 
 import { dirname, join } from "node:path";
 import { displayPath } from "../../../cli/lib/layout.mjs";
+import { isWindows } from "../../../cli/lib/platform.mjs";
 import { plural } from "../../../cli/lib/text.mjs";
 import { SKILLS_FOLDER, skillLinkPath } from "./app-paths.mjs";
 
@@ -159,7 +160,7 @@ export const isSkillLinkPath = (path) => path.startsWith(`${SKILLS_FOLDER}/`);
  * @returns {string} the command to run
  */
 export const removeLinkCommand = (path, platform) =>
-  platform === "win32" ? `cmd /c rmdir "${path}"` : `rm "${path}"`;
+  isWindows(platform) ? `cmd /c rmdir "${path}"` : `rm "${path}"`;
 
 /**
  * Links that lead somewhere other than the skills repo's skills, as a check result with the commands that remove them.

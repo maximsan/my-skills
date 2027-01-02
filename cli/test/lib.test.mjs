@@ -3,6 +3,7 @@
 // writes during the plan stage, and git's answers never being guessed.
 
 import assert from "node:assert/strict";
+import { ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -11,11 +12,15 @@ import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { createAsker } from "../lib/ask.mjs";
 import { NeedsTerminalError, StepFailure, StoppedError } from "../lib/errors.mjs";
-import { runProcess } from "../lib/exec.mjs";
+import { runProcess, stopWithStartedPrograms } from "../lib/exec.mjs";
 import { createFiles, TEMPORARY_SUFFIX, withoutWindowsPrefix } from "../lib/files.mjs";
 import { createGit } from "../lib/git.mjs";
+import { isWindows } from "../lib/platform.mjs";
 import { createUi } from "../lib/ui.mjs";
 import { makeRecordingUi, makeSandbox, runGit } from "./helpers.mjs";
+
+// Above every system's limit, so a stop that isn't replaced in a test can't reach a real program.
+const NO_REAL_PID = 999_999_999;
 
 /**
  * A real asker over fake input and output, with a way to type into it and abort it.
@@ -362,7 +367,7 @@ describe("running programs", () => {
     const result = await runProcess(process.execPath, ["-e", parent], {
       cwd: tmpdir(),
       timeoutMs: 1000,
-      killTreeOn: process.platform,
+      stopMethod: stopWithStartedPrograms(process.platform),
     });
 
     assert.equal(result.timedOut, true);
@@ -371,6 +376,48 @@ describe("running programs", () => {
     assert.ok(!existsSync(marker), "the child's own child was stopped");
     rmSync(dirname(marker), { recursive: true });
   });
+
+  test("when a program can't be stopped, the run hears about it instead of waiting", async () => {
+    const error = new Error("can't stop it");
+    const stopMethod = {
+      spawnOptions: {},
+      stop: (/** @type {ChildProcess} */ child) => {
+        child.kill();
+
+        throw error;
+      },
+    };
+    const run = runProcess(process.execPath, ["-e", "setTimeout(() => {}, 10000)"], {
+      cwd: tmpdir(),
+      timeoutMs: 200,
+      stopMethod,
+    });
+
+    await assert.rejects(run, error);
+  });
+
+  // Windows stops programs with taskkill instead.
+  test.skipIf(isWindows(process.platform)).each([["ESRCH", false], ["EPERM", false], ["EINVAL", true]])(
+    "when stopping a program fails with %s, the error is passed on: %s",
+    (code, isPassedOn) => {
+      const error = Object.assign(new Error(code), { code });
+      const kill = vi.spyOn(process, "kill").mockImplementation(() => {
+        throw error;
+      });
+      const child = new ChildProcess();
+      const stopChild = () => stopWithStartedPrograms(process.platform).stop(child, NO_REAL_PID);
+
+      try {
+        if (isPassedOn) {
+          assert.throws(stopChild, error);
+        } else {
+          assert.doesNotThrow(stopChild);
+        }
+      } finally {
+        kill.mockRestore();
+      }
+    },
+  );
 
   test("a program that isn't installed is reported, not thrown", async () => {
     const result = await runProcess("claude-rules-no-such-program", [], { cwd: tmpdir(), timeoutMs: 1000 });

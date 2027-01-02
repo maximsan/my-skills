@@ -10,6 +10,7 @@ import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { runProcess } from "../../../cli/lib/exec.mjs";
 import { agentPaths } from "../../../cli/lib/agent-paths.mjs";
 import { homePath, spaceInPathWarning } from "../../../cli/lib/layout.mjs";
+import { isWindows } from "../../../cli/lib/platform.mjs";
 import { claudeSettingsFile } from "../../../cli/machine-setup/claude-settings.mjs";
 import { listAppFolders } from "../lib/apps.mjs";
 import { isReminderAnswer, sampleHookInput } from "../lib/bug-fix-reminder.mjs";
@@ -125,7 +126,7 @@ const checkRulesAndImports = (context) => {
   const claudeFile = agentPaths(context.homeDirectory).claudeInstructions.path;
   const ownFiles = [
     { path: layout.projectsClaudeFile, shownPath: shortPath(layout, layout.projectsClaudeFile) },
-    ...(context.platform === "win32"
+    ...(isWindows(context.platform)
       ? [{ path: claudeFile, shownPath: homePath(claudeFile, context.homeDirectory) }]
       : []),
   ];

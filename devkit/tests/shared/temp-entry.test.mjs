@@ -6,13 +6,11 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { DAY_MS } from "../../lib/shared/constants.mjs";
-import { HOST_RULES } from "../../lib/shared/platform.mjs";
 import { checkTempEntry, removeTempEntry } from "../../lib/shared/temp-entry.mjs";
 import { tempWorkspace } from "../setup.mjs";
-import { backdate, linkFolder, write } from "../utils.mjs";
+import { backdate, linkFolder, ON_WINDOWS, write } from "../utils.mjs";
 
 const { root: workspace, cleanup } = tempWorkspace("shared-temp-entry");
-const ON_WINDOWS = HOST_RULES.name === "win32";
 
 afterAll(cleanup);
 

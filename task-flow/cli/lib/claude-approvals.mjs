@@ -8,6 +8,7 @@
 
 import { join } from "node:path";
 import { TRAILING_SLASHES } from "../../../cli/lib/layout.mjs";
+import { toComparablePath } from "../../../cli/lib/platform.mjs";
 import { plural } from "../../../cli/lib/text.mjs";
 
 /** The two flags Claude Code keeps per folder: the answer, and whether the question was shown at all. */
@@ -37,11 +38,8 @@ export const claudeStateFile = (homeDirectory) => join(homeDirectory, ".claude.j
  * @param {NodeJS.Platform} platform the operating system, which decides whether case matters
  * @returns {string} the path with forward slashes and no slash at the end
  */
-const normalise = (path, platform) => {
-  const forward = path.replace(BACKSLASHES, "/").replace(TRAILING_SLASHES, "");
-
-  return platform === "win32" ? forward.toLowerCase() : forward;
-};
+const normalise = (path, platform) =>
+  toComparablePath(path.replace(BACKSLASHES, "/").replace(TRAILING_SLASHES, ""), platform);
 
 /**
  * What one folder's entry says about the import question.

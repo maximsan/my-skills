@@ -19,7 +19,7 @@ export {
   TEXT_ENCODING,
   YARN_BERRY_MAJOR,
 } from "./constants.mjs";
-export { SafetyError, errorCode, errorText } from "./errors.mjs";
+export { SafetyError, errorText, isNotFound, isNotPermitted } from "./errors.mjs";
 export { exists, isAtOrInside, samePath, toPosix } from "./paths.mjs";
 export { HOST_RULES } from "./platform.mjs";
 export { assertSafeRoot, resolveTempDir } from "./safe-root.mjs";

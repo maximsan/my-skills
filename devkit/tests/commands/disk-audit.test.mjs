@@ -11,14 +11,12 @@ import {
   parseDu,
   windowsHolding,
 } from "../../lib/commands/disk-audit.mjs";
-import { HOST_RULES } from "../../lib/shared/platform.mjs";
 import { runCli, tempWorkspace } from "../setup.mjs";
-import { write } from "../utils.mjs";
+import { ON_WINDOWS, write } from "../utils.mjs";
 
 const { root: workspace, cleanup } = tempWorkspace("disk-audit");
 const DAY_IN_MS = 86_400_000;
 const NOW = 1_000 * DAY_IN_MS;
-const ON_WINDOWS = HOST_RULES.name === "win32";
 
 afterAll(cleanup);
 

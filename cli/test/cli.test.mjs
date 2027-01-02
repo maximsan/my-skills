@@ -282,6 +282,7 @@ test.skipIf(process.platform === "win32").each(STOPS)(
     makeApp(sandbox, "web-shop", { packageJson: { dependencies: { react: "^18" } } });
 
     // A stand-in for git that is slow to find the exclude file once the marker exists, so Ctrl+C lands mid-step.
+    // A pipe gets a step's progress line only after 5 seconds, so the sleep must be longer. The stop ends it early.
     const realGit = findExecutable("git", { env: process.env, platform: process.platform });
     const binDirectory = join(sandbox.root, "slow-bin");
     const marker = join(sandbox.root, "slow-git");
@@ -293,7 +294,7 @@ test.skipIf(process.platform === "win32").each(STOPS)(
         "#!/bin/sh",
         `if [ -f "${marker}" ] && [ "$2" = "--git-path" ]; then`,
         "  trap 'kill $! 2>/dev/null; exit 143' TERM",
-        "  sleep 5 & wait",
+        "  sleep 30 & wait",
         "fi",
         `exec "${realGit}" "$@"`,
         "",

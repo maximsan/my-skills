@@ -6,9 +6,10 @@
 // them. The task flow's paths are in task-flow/cli/lib/layout.mjs.
 
 import { basename, isAbsolute, join, relative, sep } from "node:path";
+import { toComparablePath } from "./platform.mjs";
 
 /** Slashes at the end of a path, which would stop it from comparing equal to the same path without them. */
-const TRAILING_SLASHES = /[\\/]+$/;
+export const TRAILING_SLASHES = /[\\/]+$/;
 
 /** How a shell writes "the home folder" at the start of a path. */
 const HOME_PREFIX = "~/";
@@ -21,6 +22,9 @@ const HOME_PREFIX = "~/";
  * @property {string} rulesDirectory the common rules and the stack rules, side by side, and the workflows and guides
  *   folders
  * @property {string} commonRulesFile the rules for every machine
+ * @property {string} githubFlowRulesFile the rules for working through GitHub, used while the task flow is off
+ * @property {string} instructionsFile the one instruction file `setup` joins from the rules, which the agents read.
+ *   Git ignores it
  * @property {string} skillsSource this repo's skills folder, for the skills every machine can use
  * @property {string} packageFile this repo's package.json, for --version
  */
@@ -38,6 +42,8 @@ export const resolveLayout = (repoRoot) => {
     repoFolderName: basename(repoRoot),
     rulesDirectory,
     commonRulesFile: join(rulesDirectory, "common.md"),
+    githubFlowRulesFile: join(rulesDirectory, "workflows", "github-flow.md"),
+    instructionsFile: join(repoRoot, "generated", "AGENTS.md"),
     skillsSource: join(repoRoot, "skills"),
     packageFile: join(repoRoot, "package.json"),
   };
@@ -102,11 +108,7 @@ export const expandHome = (path, homeDirectory) =>
  * @returns {boolean} true when `path` is `folder` or below it
  */
 export const isInsideFolder = (folder, path, platform) => {
-  const normalise = (/** @type {string} */ text) => {
-    const withoutSlash = text.replace(TRAILING_SLASHES, "");
-
-    return platform === "win32" ? withoutSlash.toLowerCase() : withoutSlash;
-  };
+  const normalise = (/** @type {string} */ text) => toComparablePath(text.replace(TRAILING_SLASHES, ""), platform);
 
   const [parent, child] = [normalise(folder), normalise(path)];
 

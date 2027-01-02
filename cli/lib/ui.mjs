@@ -5,6 +5,7 @@
 // formats and prints; it never decides anything. The render* functions are pure (data in, lines out) so the layout
 // can be tested without a terminal.
 
+import { isWindows } from "./platform.mjs";
 import { usableWidth } from "./text.mjs";
 
 /** @typedef {"ok" | "fail" | "warn" | "info" | "skip"} Tone */
@@ -64,11 +65,11 @@ const MS_PER_SECOND = 1000;
 /**
  * Whether the terminal can show symbols such as ✔. Only the old Windows command window can't.
  * @param {NodeJS.ProcessEnv} env the environment variables, which name the terminal on Windows
- * @param {NodeJS.Platform} platform the operating system, e.g. "win32" or "darwin"
+ * @param {NodeJS.Platform} platform Node's name for the operating system
  * @returns {boolean} true when the Unicode symbols print correctly
  */
 const supportsUnicode = (env, platform) =>
-  platform !== "win32" || Boolean(env.WT_SESSION || env.TERM_PROGRAM === "vscode");
+  !isWindows(platform) || Boolean(env.WT_SESSION || env.TERM_PROGRAM === "vscode");
 
 /**
  * One row of a run's results, or of doctor's. `points` are listed one per line under the row.

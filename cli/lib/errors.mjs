@@ -13,16 +13,21 @@ export const EXIT_CODES = { OK: 0, FAILED: 1, USAGE: 2, STOPPED: 130 };
 
 /** The user pressed Ctrl+C, or closed the input (Ctrl+D). Nothing after this point runs. */
 export class StoppedError extends Error {
-  constructor() {
+  /**
+   * Makes the error, with anything the stopped step leaves behind.
+   * @param {string} [detail] what to know about the step that was stopped, for its result row
+   */
+  constructor(detail) {
     super("Stopped by you.");
     this.name = "StoppedError";
+    this.detail = detail;
   }
 }
 
 /** A question needs an answer, but there is no terminal to ask in (piped input, CI). */
 export class NeedsTerminalError extends Error {
   constructor() {
-    super("This needs answers — run it in a terminal, or add --yes.");
+    super("This needs answers. Run it in a terminal, or add --yes if the command takes it.");
     this.name = "NeedsTerminalError";
   }
 }

@@ -3,18 +3,24 @@
 // writes during the plan stage, and git's answers never being guessed.
 
 import assert from "node:assert/strict";
+import { ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { PassThrough } from "node:stream";
-import { afterEach, beforeEach, describe, test } from "vitest";
+import { setTimeout as wait } from "node:timers/promises";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { createAsker } from "../lib/ask.mjs";
 import { NeedsTerminalError, StepFailure, StoppedError } from "../lib/errors.mjs";
-import { runProcess } from "../lib/exec.mjs";
+import { runProcess, stopWithStartedPrograms } from "../lib/exec.mjs";
 import { createFiles, TEMPORARY_SUFFIX, withoutWindowsPrefix } from "../lib/files.mjs";
 import { createGit } from "../lib/git.mjs";
+import { isWindows } from "../lib/platform.mjs";
 import { createUi } from "../lib/ui.mjs";
 import { makeRecordingUi, makeSandbox, runGit } from "./helpers.mjs";
+
+// Above every system's limit, so a stop that isn't replaced in a test can't reach a real program.
+const NO_REAL_PID = 999_999_999;
 
 /**
  * A real asker over fake input and output, with a way to type into it and abort it.
@@ -49,7 +55,7 @@ const APPS = [{ label: "web" }, { label: "shop" }, { label: "admin" }];
 describe("asking questions", () => {
   test("Ctrl+C rejects a waiting question within 100 ms", async () => {
     const { asker, controller } = makeAsker();
-    const pending = asker.confirm("Go ahead?");
+    const pending = asker.confirm("Go ahead?", true);
     const startedAt = Date.now();
 
     setTimeout(() => controller.abort(), 10);
@@ -60,7 +66,7 @@ describe("asking questions", () => {
 
   test("closing the input (Ctrl+D) counts as stopping", async () => {
     const { asker, input } = makeAsker();
-    const pending = asker.confirm("Go ahead?");
+    const pending = asker.confirm("Go ahead?", true);
 
     input.end();
     await assert.rejects(pending, StoppedError);
@@ -69,7 +75,7 @@ describe("asking questions", () => {
 
   test("Esc stops a typed question, as it stops a pick list", async () => {
     const { asker, input } = makeAsker();
-    const pending = asker.text("File to copy");
+    const pending = asker.text("File to copy", () => null);
 
     input.emit("keypress", undefined, { name: "escape" });
     await assert.rejects(pending, StoppedError);
@@ -81,14 +87,14 @@ describe("asking questions", () => {
     const { asker, controller } = makeAsker();
 
     controller.abort();
-    await assert.rejects(asker.confirm("Go ahead?"), StoppedError);
+    await assert.rejects(asker.confirm("Go ahead?", true), StoppedError);
     asker.close();
   });
 
   test("with no terminal, a question fails at once instead of waiting", async () => {
     const { asker } = makeAsker({ isInteractive: false });
 
-    await assert.rejects(asker.confirm("Go ahead?"), NeedsTerminalError);
+    await assert.rejects(asker.confirm("Go ahead?", true), NeedsTerminalError);
   });
 
   test("--yes answers with the default, says so, and never opens stdin", async () => {
@@ -127,12 +133,34 @@ describe("asking questions", () => {
 
   test("an unclear answer is asked again", async () => {
     const { asker, input, said } = makeAsker();
-    const pending = asker.confirm("Go ahead?");
+    const pending = asker.confirm("Go ahead?", true);
 
     input.write("maybe\n");
     setTimeout(() => input.write("n\n"), 20);
     assert.equal(await pending, false);
     assert.deepEqual(said, ["Please answer y or n."]);
+    asker.close();
+  });
+
+  test("Enter takes the default, yes or no", async () => {
+    for (const isYes of [true, false]) {
+      const { asker, input } = makeAsker();
+      const pending = asker.confirm("Replace it?", isYes);
+
+      input.write("\n");
+      assert.equal(await pending, isYes);
+      asker.close();
+    }
+  });
+
+  test("a typed answer the check refuses is asked again", async () => {
+    const { asker, input, said } = makeAsker();
+    const pending = asker.text("Ticket ID", (answer) => (answer === "ORD-1" ? null : "Use the ticket's ID."));
+
+    input.write("a b\n");
+    setTimeout(() => input.write("ORD-1\n"), 20);
+    assert.equal(await pending, "ORD-1");
+    assert.deepEqual(said, ["Use the ticket's ID."]);
     asker.close();
   });
 });
@@ -233,7 +261,7 @@ describe("pick lists in a terminal", () => {
 
   test("after a typed question, a list's Ctrl+C counts once, and nothing is left on the keyboard", async () => {
     const { asker, type, interrupts, keyListeners } = makeKeyAsker();
-    const question = asker.confirm("Go ahead?");
+    const question = asker.confirm("Go ahead?", true);
 
     type("y\r");
     assert.equal(await question, true);
@@ -249,11 +277,11 @@ describe("pick lists in a terminal", () => {
 
   test("after Ctrl+D, the next question stops too, instead of failing on a closed reader", async () => {
     const { asker, type } = makeKeyAsker();
-    const first = asker.confirm("Go ahead?");
+    const first = asker.confirm("Go ahead?", true);
 
     type(CTRL_D);
     await assert.rejects(first, StoppedError);
-    await assert.rejects(asker.confirm("Go ahead?"), StoppedError);
+    await assert.rejects(asker.confirm("Go ahead?", true), StoppedError);
     asker.close();
   });
 
@@ -268,15 +296,128 @@ describe("pick lists in a terminal", () => {
 });
 
 describe("running programs", () => {
+  /** How long a test waits for a killed program to be gone. */
+  const KILL_MS = 5000;
+
+  /**
+   * Starts a program that hangs, and waits until it is gone after it was stopped.
+   * @param {(started: Promise<void>) => { timeoutMs: number, signal?: AbortSignal }} stopWith how it is stopped, given
+   *   the moment the program has started
+   * @returns {Promise<{ result: import("../lib/exec.mjs").ProcessResult, isGone: boolean }>} what was reported, and
+   *   whether the program ended
+   */
+  const runHanging = async (stopWith) => {
+    const directory = mkdtempSync(join(tmpdir(), "claude-rules-exec-"));
+    const pidFile = join(directory, "pid");
+    const program = `require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); `
+      + "setTimeout(() => {}, 10000)";
+    const readPid = () => (existsSync(pidFile) ? Number(readFileSync(pidFile, "utf8")) : 0);
+
+    const isRunning = () => {
+      try {
+        return process.kill(readPid(), 0);
+      } catch {
+        return false;
+      }
+    };
+
+    const until = async (/** @type {() => boolean} */ isReached) => {
+      const deadline = Date.now() + KILL_MS;
+
+      while (!isReached() && Date.now() < deadline) {
+        await wait(20);
+      }
+    };
+
+    const started = until(() => readPid() > 0);
+    const result = await runProcess(process.execPath, ["-e", program], { cwd: tmpdir(), ...stopWith(started) });
+
+    assert.ok(readPid() > 0, "the program started before it was stopped");
+    await until(() => !isRunning());
+
+    const isGone = !isRunning();
+
+    rmSync(directory, { recursive: true });
+
+    return { result, isGone };
+  };
+
   test("a child that hangs is killed at its timeout and reported", async () => {
-    const result = await runProcess(process.execPath, ["-e", "setTimeout(() => {}, 10000)"], {
+    const { result, isGone } = await runHanging(() => ({ timeoutMs: 2000 }));
+
+    assert.equal(result.timedOut, true);
+    assert.ok(result.durationMs < 4000, `took ${result.durationMs}ms`);
+    assert.ok(isGone, "the program ended");
+  });
+
+  test("a program that reads its input gets the end of it, so it never waits for a password", async () => {
+    const result = await runProcess(process.execPath, ["-e", "process.stdin.resume()"], {
       cwd: tmpdir(),
-      timeoutMs: 200,
+      timeoutMs: 5000,
+    });
+
+    assert.equal(result.code, 0);
+  });
+
+  test("a timeout ends the wait, and stops the programs the child started too", async () => {
+    const marker = join(mkdtempSync(join(tmpdir(), "claude-rules-exec-")), "still-running");
+    const child = `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(marker)}, ""), 2000)`;
+    const parent = `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(child)}], `
+      + "{ stdio: \"inherit\" }); setTimeout(() => {}, 10000)";
+    const result = await runProcess(process.execPath, ["-e", parent], {
+      cwd: tmpdir(),
+      timeoutMs: 1000,
+      stopMethod: stopWithStartedPrograms(process.platform),
     });
 
     assert.equal(result.timedOut, true);
-    assert.ok(result.durationMs < 2000, `took ${result.durationMs}ms`);
+    assert.ok(result.durationMs < 1900, `it waited ${result.durationMs} ms`);
+    await wait(2000);
+    assert.ok(!existsSync(marker), "the child's own child was stopped");
+    rmSync(dirname(marker), { recursive: true });
   });
+
+  test("when a program can't be stopped, the run hears about it instead of waiting", async () => {
+    const error = new Error("can't stop it");
+    const stopMethod = {
+      spawnOptions: {},
+      stop: (/** @type {ChildProcess} */ child) => {
+        child.kill();
+
+        throw error;
+      },
+    };
+    const run = runProcess(process.execPath, ["-e", "setTimeout(() => {}, 10000)"], {
+      cwd: tmpdir(),
+      timeoutMs: 200,
+      stopMethod,
+    });
+
+    await assert.rejects(run, error);
+  });
+
+  // Windows stops programs with taskkill instead.
+  test.skipIf(isWindows(process.platform)).each([["ESRCH", false], ["EPERM", false], ["EINVAL", true]])(
+    "when stopping a program fails with %s, the error is passed on: %s",
+    (code, isPassedOn) => {
+      const error = Object.assign(new Error(code), { code });
+      const kill = vi.spyOn(process, "kill").mockImplementation(() => {
+        throw error;
+      });
+      const child = new ChildProcess();
+      const stopChild = () => stopWithStartedPrograms(process.platform).stop(child, NO_REAL_PID);
+
+      try {
+        if (isPassedOn) {
+          assert.throws(stopChild, error);
+        } else {
+          assert.doesNotThrow(stopChild);
+        }
+      } finally {
+        kill.mockRestore();
+      }
+    },
+  );
 
   test("a program that isn't installed is reported, not thrown", async () => {
     const result = await runProcess("claude-rules-no-such-program", [], { cwd: tmpdir(), timeoutMs: 1000 });
@@ -286,17 +427,15 @@ describe("running programs", () => {
 
   test("Ctrl+C kills a running child", async () => {
     const controller = new AbortController();
+    const { result, isGone } = await runHanging((started) => {
+      started.then(() => controller.abort());
 
-    setTimeout(() => controller.abort(), 50);
-
-    const result = await runProcess(process.execPath, ["-e", "setTimeout(() => {}, 10000)"], {
-      cwd: tmpdir(),
-      timeoutMs: 5000,
-      signal: controller.signal,
+      return { timeoutMs: 9000, signal: controller.signal };
     });
 
     assert.equal(result.aborted, true);
     assert.equal(result.failedToStart, false);
+    assert.ok(isGone, "the program ended");
   });
 });
 
@@ -398,10 +537,30 @@ describe("writing files", () => {
     assert.equal(found.kind, "link");
     assert.ok(found.kind === "link" && files.isSamePath(found.target, target));
   });
+
+  test("two backups at the same moment keep both", () => {
+    const files = createFiles({ platform: process.platform });
+    const path = join(directory, "a.md");
+
+    vi.useFakeTimers({ now: 0 });
+
+    try {
+      const texts = ["one", "two", "three"];
+      const backups = texts.map((text) => {
+        writeFileSync(path, text);
+
+        return files.backUp(path);
+      });
+
+      assert.deepEqual(backups.map((backup) => readFileSync(backup, "utf8")), texts);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("printing", () => {
-  test("the plan styles each label by its status, including 'worth a look'", () => {
+  test("the plan styles each label by its status", () => {
     let printed = "";
     const output = Object.assign(new PassThrough(), { isTTY: true, hasColors: () => true });
 
@@ -410,10 +569,10 @@ describe("printing", () => {
     const ui = createUi({ output, env: {}, platform: "linux", isDebug: false });
 
     ui.plan([
-      { status: "warn", title: "a", label: "worth a look" },
+      { status: "done", title: "a", label: "already done" },
       { status: "blocked", title: "b", label: "can't do" },
     ]);
-    assert.ok(printed.includes("\x1b[33mworth a look\x1b[0m"), JSON.stringify(printed));
+    assert.ok(printed.includes("\x1b[2malready done\x1b[0m"), JSON.stringify(printed));
     assert.ok(printed.includes("\x1b[31mcan't do\x1b[0m"), JSON.stringify(printed));
   });
 

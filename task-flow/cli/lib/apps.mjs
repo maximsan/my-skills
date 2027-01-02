@@ -35,7 +35,16 @@ const WEBPACK_CONFIG_NAME = /^webpack\.config\./;
  */
 
 /**
- * The app folders next to this repo. Dot-folders, this repo itself and the shared folders are left out.
+ * Whether a folder in the projects folder may be an app. Dot-folders, the skills repo and the shared folders aren't.
+ * @param {import("./layout.mjs").TaskFlowLayout} layout the skills repo's folder name
+ * @param {string} name the folder's name
+ * @returns {boolean} true when the name can be an app's
+ */
+const isAppName = (layout, name) =>
+  !name.startsWith(".") && name !== layout.repoFolderName && !SHARED_FOLDERS.includes(name);
+
+/**
+ * The app folders next to this repo.
  * @param {import("./layout.mjs").TaskFlowLayout} layout where the projects folder and this repo are
  * @param {import("../../../cli/lib/files.mjs").Files} files reads the projects folder
  * @returns {AppFolder[]} the app folders, sorted by name
@@ -43,7 +52,7 @@ const WEBPACK_CONFIG_NAME = /^webpack\.config\./;
 export const listAppFolders = (layout, files) =>
   files
     .listDirectory(layout.projectsDirectory)
-    .filter((name) => !name.startsWith(".") && name !== layout.repoFolderName && !SHARED_FOLDERS.includes(name))
+    .filter((name) => isAppName(layout, name))
     .map((name) => ({ name, directory: join(layout.projectsDirectory, name) }))
     .filter(({ directory }) => files.isDirectory(directory))
     .map((app) => ({ ...app, hasOurNotes: isOurNotes(files.readText(join(app.directory, NOTES_FILE))) }));
@@ -70,11 +79,7 @@ export const appDirectoryFromWorkingDirectory = (layout, cwd) => {
 
   const [first] = path.split(sep);
 
-  if (first.startsWith(".") || first === layout.repoFolderName || SHARED_FOLDERS.includes(first)) {
-    return null;
-  }
-
-  return join(layout.projectsDirectory, first);
+  return isAppName(layout, first) ? join(layout.projectsDirectory, first) : null;
 };
 
 /**

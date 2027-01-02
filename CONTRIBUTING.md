@@ -21,7 +21,7 @@ Keep the subject line under ~60 characters. Example: `feat(skills): add write-te
 | `test`, `chore` | Tests; tooling and housekeeping |
 
 The scope is the folder the change lives in: `rules`, `skills`, `task-flow`, `cli`, `agents`, `devkit`, `tools`,
-`legacy`, `docs`. Use `claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A
+`scripts`, `dotfiles`, `docs`. Use `claude` for this repo's own `CLAUDE.md` and `.claude/`, and `release` for a version bump. A
 change across several folders takes the main one, or no scope.
 
 Body: **why**, not what. The diff already says what. Worth answering:
@@ -31,6 +31,12 @@ Body: **why**, not what. The diff already says what. Worth answering:
 - what it costs, if it costs something
 
 One idea per commit. If the body needs "and also", it's two commits.
+
+## Private details
+
+The skills repo is public. Before you commit a change, read it for private details and leave them out. Examples are
+passwords, tokens, email addresses, other people's names, paths in your home folder that name you, and an employer's
+code.
 
 ## Checks
 
@@ -106,7 +112,9 @@ Rules load on every turn, so each line costs attention on every task. Before add
 
 Each way of running a task has one workflow file. `rules/workflows/` holds `github-flow.md`, and the task flow keeps
 its own in its folder, `task-flow/`. Where a workflow file differs from the common rules, it wins. `claude-rules setup`
-loads the task flow's file when the task flow is turned on. Nothing loads `github-flow.md` yet.
+joins one of them with the common rules into the [instruction file](docs/GLOSSARY.md): the task flow's file when the
+task flow is turned on, and `github-flow.md` on a Mac otherwise. A changed rule reaches the agents when `setup` runs
+again.
 
 A rule goes here when it's true for one workflow only, or when skills depend on its exact text. Keep each file under
 200 lines. A workflow file may name the folders that workflow uses.
@@ -138,5 +146,6 @@ Then three rules:
 **Worth checking first:** if you can't write ten entries true in **two** of your actual apps, skip the shared file
 and keep per-project notes instead. A shared file that's mostly exceptions is worse than no shared file.
 
-These files only work while they stay uncommitted. An `@` pointing at your folders finds nothing on anyone else's
-machine — if one ever gets committed, paste the full text in first.
+An app loads these files through `@` lines in its `CLAUDE.local.md`, which works only while that file stays
+uncommitted. An `@` pointing at your folders finds nothing on anyone else's machine. If a `CLAUDE.local.md` ever gets
+committed, paste the full text in first.

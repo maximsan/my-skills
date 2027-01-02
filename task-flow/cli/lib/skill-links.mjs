@@ -8,6 +8,9 @@
 // in .claude/skills stay where they are.
 
 import { dirname, join } from "node:path";
+import { displayPath } from "../../../cli/lib/layout.mjs";
+import { isWindows } from "../../../cli/lib/platform.mjs";
+import { plural } from "../../../cli/lib/text.mjs";
 import { SKILLS_FOLDER, skillLinkPath } from "./app-paths.mjs";
 
 /**
@@ -157,4 +160,24 @@ export const isSkillLinkPath = (path) => path.startsWith(`${SKILLS_FOLDER}/`);
  * @returns {string} the command to run
  */
 export const removeLinkCommand = (path, platform) =>
-  platform === "win32" ? `cmd /c rmdir "${path}"` : `rm "${path}"`;
+  isWindows(platform) ? `cmd /c rmdir "${path}"` : `rm "${path}"`;
+
+/**
+ * Links that lead somewhere other than the skills repo's skills, as a check result with the commands that remove them.
+ * @param {StrayLink[]} strayLinks the links, at least one
+ * @param {string} folder the skills folder that holds them
+ * @param {NodeJS.Platform} platform the operating system, which decides the commands
+ * @param {string} runNext what to run once the links are removed, e.g. "add-app again"
+ * @returns {import("../../../cli/lib/contract.mjs").CheckResult} blocked, with every link and its target
+ */
+export const describeStrayLinks = (strayLinks, folder, platform, runNext) => {
+  const shownLinks = strayLinks.map(({ name, target }) => `${name} → ${displayPath(target)}`).join(", ");
+  const removeCommands = strayLinks.map(({ name }) => removeLinkCommand(join(folder, name), platform)).join("; ");
+
+  return {
+    status: "blocked",
+    reason: `${plural(strayLinks.length, "link")} not to this repo's skills: ${shownLinks}`,
+    fix: `If they're left from a moved repo folder, or a removed skill, remove them, then run ${runNext}: `
+      + removeCommands,
+  };
+};

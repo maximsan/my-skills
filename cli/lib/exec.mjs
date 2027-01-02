@@ -8,8 +8,9 @@
 import { spawn } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { isWindows } from "./platform.mjs";
 
-/** More output than any git command here produces. Past this, output is dropped and marked as truncated. */
+/** More output than any git command here produces. Past this, output is dropped. */
 const MAX_OUTPUT_CHARACTERS = 1_000_000;
 
 /**
@@ -20,7 +21,6 @@ const MAX_OUTPUT_CHARACTERS = 1_000_000;
  * @property {boolean} timedOut the timeout fired and the program was killed
  * @property {boolean} aborted the run's signal fired (Ctrl+C) and the program was killed
  * @property {boolean} failedToStart the program couldn't be started, usually because it isn't installed
- * @property {boolean} truncated output passed the cap and was cut
  * @property {number} durationMs how long the program ran, in milliseconds
  */
 
@@ -28,43 +28,104 @@ const MAX_OUTPUT_CHARACTERS = 1_000_000;
  * Adds a chunk of a program's output to what was collected so far, keeping the total under the cap.
  * @param {string} text the output collected so far
  * @param {Buffer} chunk the next piece of output
- * @returns {{ text: string, truncated: boolean }} the combined output, and whether some of it was cut
+ * @returns {string} the combined output, cut at the cap
  */
-const appendCapped = (text, chunk) => {
-  if (text.length >= MAX_OUTPUT_CHARACTERS) {
-    return { text, truncated: true };
-  }
+const appendCapped = (text, chunk) =>
+  (text.length >= MAX_OUTPUT_CHARACTERS ? text : (text + chunk.toString("utf8")).slice(0, MAX_OUTPUT_CHARACTERS));
 
-  const combined = text + chunk.toString("utf8");
+/**
+ * How to stop a program: the options it has to start with, and what to do to the running program.
+ * @typedef {object} StopMethod
+ * @property {{ detached?: boolean }} spawnOptions options for `spawn`
+ * @property {(child: import("node:child_process").ChildProcess, pid: number) => void} stop stops the program and
+ *   returns at once
+ */
 
-  if (combined.length <= MAX_OUTPUT_CHARACTERS) {
-    return { text: combined, truncated: false };
-  }
+/** @type {StopMethod} */
+const STOP_PROGRAM_ONLY = {
+  spawnOptions: {},
+  stop: (child) => {
+    child.kill();
+  },
+};
 
-  return { text: combined.slice(0, MAX_OUTPUT_CHARACTERS), truncated: true };
+/** @type {StopMethod} */
+const STOP_WINDOWS_TREE = {
+  spawnOptions: {},
+  stop: (child, pid) => {
+    spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true })
+      .on("error", () => child.kill());
+  },
+};
+
+const NO_SUCH_PROCESS = "ESRCH";
+const NOT_PERMITTED = "EPERM";
+
+/**
+ * Whether stopping a process group may have failed only because its programs have ended. macOS answers "not permitted"
+ * for a program that has just ended, so a group we really may not stop looks the same.
+ * @param {unknown} error what process.kill threw
+ * @returns {boolean} false when the error has another cause
+ */
+const mayHaveEnded = (error) =>
+  error instanceof Error && "code" in error && (error.code === NO_SUCH_PROCESS || error.code === NOT_PERMITTED);
+
+/** @type {StopMethod} */
+const STOP_PROCESS_GROUP = {
+  // Node's `detached` makes the program the leader of a new process group. What it starts joins that group.
+  spawnOptions: { detached: true },
+  stop: (_child, pid) => {
+    const processGroup = -pid;
+
+    try {
+      process.kill(processGroup, "SIGTERM");
+    } catch (error) {
+      if (!mayHaveEnded(error)) {
+        throw error;
+      }
+    }
+  },
 };
 
 /**
- * Runs a program and resolves with what happened. It never rejects: a missing program, a timeout and Ctrl+C are all
- * reported in the result, so callers decide what each one means for their step.
+ * Stops a program together with every program it started, such as the installer that npx starts. Otherwise they keep
+ * running, and writing, after the run has moved on.
+ * @param {NodeJS.Platform} platform Node's name for the operating system
+ * @returns {StopMethod} what to pass runProcess as `stopMethod`
+ */
+export const stopWithStartedPrograms = (platform) => (isWindows(platform) ? STOP_WINDOWS_TREE : STOP_PROCESS_GROUP);
+
+/**
+ * Runs a program and resolves with what happened. A missing program, a timeout and Ctrl+C are all reported in the
+ * result, so callers decide what each one means for their step. It rejects only when stopping the program fails.
  * @param {string} command the program to run, e.g. "git"
  * @param {string[]} args the arguments to pass it
  * @param {{ cwd: string, timeoutMs: number, signal?: AbortSignal, env?: NodeJS.ProcessEnv, input?: string,
- *   shell?: boolean }} options the folder to run it in, how long it may take, the run's abort signal, its environment
- *   variables, text for its standard input (empty by default), and whether to run `command` as one line for the
- *   system's shell, as Claude Code runs a hook
+ *   shell?: boolean, stopMethod?: StopMethod }} options the folder to run it in, how long it may take, the run's abort
+ *   signal, its environment variables, text for its standard input (empty by default), whether to run `command` as one
+ *   line for the system's shell, as Claude Code runs a hook, and how to stop it (only the program itself by default)
  * @returns {Promise<ProcessResult>} what happened, once the program has ended
  */
-export const runProcess = (command, args, { cwd, timeoutMs, signal, env = process.env, input, shell = false }) =>
-  new Promise((resolvePromise) => {
+export const runProcess = (
+  command,
+  args,
+  { cwd, timeoutMs, signal, env = process.env, input, shell = false, stopMethod = STOP_PROGRAM_ONLY },
+) =>
+  new Promise((resolvePromise, rejectPromise) => {
     const startedAt = Date.now();
     let stdout = "";
     let stderr = "";
-    let truncated = false;
     let timedOut = false;
     let settled = false;
 
-    const child = spawn(command, args, { cwd, env, signal, shell, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const child = spawn(command, args, {
+      cwd,
+      env,
+      shell,
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+      ...stopMethod.spawnOptions,
+    });
 
     // Input is closed straight after `input`, so a program that asks for more, such as a password, reads the end and
     // gives up instead of waiting. A program that exits before reading it all makes the write fail; its exit code
@@ -72,9 +133,26 @@ export const runProcess = (command, args, { cwd, timeoutMs, signal, env = proces
     child.stdin.on("error", () => {});
     child.stdin.end(input ?? "");
 
+    const stop = () => {
+      const hasStarted = child.pid !== undefined;
+
+      try {
+        if (hasStarted) {
+          stopMethod.stop(child, child.pid);
+        }
+      } catch (error) {
+        rejectPromise(error);
+      }
+
+      // A program that ignores the signal keeps its output open, so 'close' may come much later.
+      child.stdout.destroy();
+      child.stderr.destroy();
+      finish({ code: null });
+    };
+
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill();
+      stop();
     }, timeoutMs);
 
     /**
@@ -90,6 +168,7 @@ export const runProcess = (command, args, { cwd, timeoutMs, signal, env = proces
 
       settled = true;
       clearTimeout(timer);
+      signal?.removeEventListener("abort", stop);
       resolvePromise({
         code,
         stdout,
@@ -97,30 +176,27 @@ export const runProcess = (command, args, { cwd, timeoutMs, signal, env = proces
         timedOut,
         aborted: Boolean(signal?.aborted),
         failedToStart,
-        truncated,
         durationMs: Date.now() - startedAt,
       });
     };
 
     child.stdout.on("data", (chunk) => {
-      const next = appendCapped(stdout, chunk);
-
-      stdout = next.text;
-      truncated ||= next.truncated;
+      stdout = appendCapped(stdout, chunk);
     });
     child.stderr.on("data", (chunk) => {
-      const next = appendCapped(stderr, chunk);
-
-      stderr = next.text;
-      truncated ||= next.truncated;
+      stderr = appendCapped(stderr, chunk);
     });
     child.on("error", (error) => {
       stderr ||= error.message;
-
-      // An abort also arrives here, but it isn't a start failure: the program ran and we killed it.
-      finish({ code: null, failedToStart: !signal?.aborted && !timedOut });
+      finish({ code: null, failedToStart: true });
     });
     child.on("close", (code) => finish({ code }));
+
+    if (signal?.aborted) {
+      stop();
+    } else {
+      signal?.addEventListener("abort", stop, { once: true });
+    }
   });
 
 /**
@@ -132,7 +208,7 @@ export const runProcess = (command, args, { cwd, timeoutMs, signal, env = proces
  */
 export const findExecutable = (name, { env, platform }) => {
   const directories = (env.PATH ?? env.Path ?? "").split(delimiter).filter(Boolean);
-  const extensions = platform === "win32" ? ["", ...(env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";")] : [""];
+  const extensions = isWindows(platform) ? ["", ...(env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";")] : [""];
 
   for (const directory of directories) {
     for (const extension of extensions) {

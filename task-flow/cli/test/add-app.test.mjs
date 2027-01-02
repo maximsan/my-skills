@@ -17,7 +17,7 @@ import { dirname, join, relative } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { addApp } from "../commands/add-app.mjs";
 import { setup } from "../../../cli/machine-setup/setup.mjs";
-import { TURN_ON_TASK_FLOW } from "./answers.mjs";
+import { GO_AHEAD, TURN_ON_TASK_FLOW } from "./answers.mjs";
 import { NOTES_MARKER } from "../lib/app-notes.mjs";
 import { EXIT_CODES } from "../../../cli/lib/errors.mjs";
 import { EXCLUDE_COMMENT } from "../lib/exclude-lines.mjs";
@@ -47,7 +47,6 @@ const REACT_APP = {
 
 const USE_DETECTED = { "Stack rules": true };
 const NO_STACKS = { "Stack rules": [] };
-const GO_AHEAD = { "Go ahead?": true };
 
 // The usual answers: use the detected rules, go ahead.
 const ACCEPT = [USE_DETECTED, GO_AHEAD];
@@ -171,7 +170,7 @@ test("a project .gitignore that un-ignores the notes makes the check fail, with 
   assert.match(output, /CLAUDE\.local\.md is un-ignored by \.gitignore:1 \("!CLAUDE\.local\.md"\)/);
   assert.match(output, /Fix: Remove that line; this tool never changes an ignore line it didn't add\./);
   assert.match(output, /4 done, 1 failed\./);
-  assert.doesNotMatch(output, /Next:|Still to fill in/, "a failed run has no recap extras");
+  assert.doesNotMatch(output, /Next:|Still empty in/, "a failed run has no recap extras");
 });
 
 test("a worktree writes to the exclude file it shares with the main clone", async () => {
@@ -184,6 +183,7 @@ test("a worktree writes to the exclude file it shares with the main clone", asyn
 
   assert.equal(exitCode, EXIT_CODES.OK, output);
   assert.ok(readFileSync(join(main, ".git", "info", "exclude"), "utf8").includes(EXCLUDE_COMMENT));
+  assert.doesNotMatch(output, /approve imports/, "its notes import nothing, so Claude doesn't ask");
 });
 
 test("a folder that isn't a git repo skips the git steps, with the reason", async () => {
@@ -234,14 +234,14 @@ test("committed notes belong to the app, so nothing is changed", async () => {
   assert.deepEqual(snapshotFolder(directory), before);
 });
 
-test("a committed docs/ai is the app's: left byte-for-byte alone, no Exemplars asked, and not ignored", async () => {
+test("a committed docs/ai is the app's: left byte-for-byte alone, and not ignored", async () => {
   const committedNotes = "# App notes\n\nCommitted in the app.\n";
   const directory = makeApp(sandbox, "web-shop", {
     ...REACT_APP,
     files: { "docs/ai/NOTES.md": committedNotes },
     commit: ["package.json", "docs/ai/NOTES.md"],
   });
-  const { exitCode, output } = await addAppNamed("web-shop", [USE_DETECTED, GO_AHEAD]);
+  const { exitCode, output } = await addAppNamed("web-shop", ACCEPT);
 
   assert.equal(exitCode, EXIT_CODES.OK, output);
   assert.equal(readFileSync(join(directory, "docs", "ai", "NOTES.md"), "utf8"), committedNotes);
@@ -294,6 +294,7 @@ test("before setup has run, add-app says the shared rules won't load; after it, 
 
   const after = await addAppNamed("web-shop", [USE_DETECTED], { options: { dryRun: true } });
 
+  assert.equal(after.exitCode, EXIT_CODES.OK, after.output);
   assert.doesNotMatch(after.output, /This computer isn't set up yet/);
 });
 
@@ -550,13 +551,13 @@ test("a .claude that is a link or a file stops the skill links, without crashing
   symlinkSync(shared, join(linked, ".claude"), "junction");
   makeApp(sandbox, "with-file", { ...REACT_APP, files: { ".claude": "not a folder\n" } });
 
-  for (const [name, path] of [["linked", "linked"], ["with-file", "with-file"]]) {
+  for (const name of ["linked", "with-file"]) {
     const { exitCode, output } = await addAppNamed(name, ACCEPT);
 
     assert.equal(exitCode, EXIT_CODES.FAILED, output);
     assert.match(output, /a file or a link is in the way at \.claude\b/);
 
-    const claudeFolder = displayPath(join(sandbox.projectsDirectory, path, ".claude"));
+    const claudeFolder = displayPath(join(sandbox.projectsDirectory, name, ".claude"));
 
     assert.ok(output.includes(`Make ${claudeFolder} a plain folder`), output);
     assert.doesNotMatch(output, /Something unexpected went wrong/);
@@ -587,4 +588,40 @@ test("links left from a moved repo folder, or a removed skill, stop add-app, wit
   for (const name of ["debug", "gone"]) {
     assert.ok(output.includes(removeLinkCommand(join(directory, ".claude", "skills", name), process.platform)), output);
   }
+});
+
+test("a folder that doesn't exist is refused, and never created", async () => {
+  const { exitCode, output } = await addAppNamed("web-shpo", []);
+
+  assert.equal(exitCode, EXIT_CODES.USAGE, output);
+  assert.match(output, /There's no folder at .*web-shpo/);
+  assert.equal(existsSync(join(sandbox.projectsDirectory, "web-shpo")), false);
+});
+
+test("with no name, the app picked from the list is the one that changes", async () => {
+  makeApp(sandbox, "admin");
+  makeApp(sandbox, "web-shop");
+
+  const { context, ui } = makeContext(sandbox, { answers: [{ "Which app?": "web-shop" }, NO_STACKS, GO_AHEAD] });
+
+  assert.equal(await runCommand(addApp, context), EXIT_CODES.OK, ui.text());
+  assert.ok(existsSync(join(sandbox.projectsDirectory, "web-shop", "CLAUDE.local.md")));
+  assert.equal(existsSync(join(sandbox.projectsDirectory, "admin", "CLAUDE.local.md")), false);
+});
+
+test("notes without stack rules don't promise a question about imports, even with an import of their own", async () => {
+  makeApp(sandbox, "web-shop", { files: { "CLAUDE.local.md": "@README.md\n", "README.md": "x" } });
+
+  const { exitCode, output } = await addAppNamed("web-shop", [NO_STACKS, GO_AHEAD]);
+
+  assert.equal(exitCode, EXIT_CODES.OK, output);
+  assert.match(output, /Next: start a task: claude-rules new-task web-shop$/m);
+});
+
+test("outside git, existing notes are backed up beside the file", async () => {
+  const directory = makeApp(sandbox, "sketches", { isRepository: false, files: { "CLAUDE.local.md": "Mine.\n" } });
+  const { exitCode, output } = await addAppNamed("sketches", [{ "Stack rules": ["React"] }, GO_AHEAD]);
+
+  assert.equal(exitCode, EXIT_CODES.OK, output);
+  assert.equal(readFileSync(join(directory, "CLAUDE.local.md.bak"), "utf8"), "Mine.\n");
 });

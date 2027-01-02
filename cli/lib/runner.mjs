@@ -96,7 +96,7 @@ const applyOne = async (step, context) => {
     return { row: { tone: "ok", title, label: "done", detail }, ending: "done" };
   } catch (error) {
     if (error instanceof StoppedError) {
-      return { row: { tone: "skip", title, label: "stopped" }, ending: "stopped" };
+      return { row: { tone: "skip", title, label: "stopped", detail: error.detail }, ending: "stopped" };
     }
 
     if (error instanceof StepFailure) {
@@ -117,8 +117,8 @@ const applyOne = async (step, context) => {
 
 /**
  * Applies every step that needs doing, in order, printing each one's result row as it ends. Stops at the first
- * failure, since later steps may depend on it, and at Ctrl+C; the steps after that are "not run". Steps with nothing
- * to do aren't printed: the plan has just shown them.
+ * failure, since later steps may depend on it, unless the step says it can fail alone. Stops at Ctrl+C too. The steps
+ * after a stop are "not run". Steps with nothing to do aren't printed: the plan has just shown them.
  * @param {Step[]} steps every step, in order
  * @param {CheckResult[]} checks each step's check result, in the same order
  * @param {Context} context the run's files, git, questions, options and printing
@@ -160,7 +160,7 @@ const applyEach = async (steps, checks, context) => {
     progress.finish(row);
     rows.push(row);
 
-    if (ending !== "done") {
+    if (ending === "stopped" || (ending === "failed" && !step.canFailAlone)) {
       state = ending;
     }
   }
@@ -261,7 +261,7 @@ const planConfirmApply = async (steps, checks, context) => {
 
   if (wasStopped) {
     ui.heading("Stopped by you.");
-    ui.line("Nothing is half-written. Run the same command again to continue — it skips what's done.");
+    ui.line("No file this tool wrote is half-written. Run the same command again to continue — it skips what's done.");
 
     return { exitCode: EXIT_CODES.STOPPED, isFinished: false };
   }

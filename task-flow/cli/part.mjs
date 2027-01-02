@@ -3,7 +3,6 @@
 
 import { addApp } from "./commands/add-app.mjs";
 import { newTask } from "./commands/new-task.mjs";
-import { taskFlowLayout } from "./lib/layout.mjs";
 import { describeProgress, readSetupProgress } from "./lib/projects-folder.mjs";
 
 /**
@@ -12,6 +11,5 @@ import { describeProgress, readSetupProgress } from "./lib/projects-folder.mjs";
  */
 export const taskFlow = {
   commands: [addApp, newTask],
-  readStatus: ({ layout, files, platform }) =>
-    describeProgress(readSetupProgress(taskFlowLayout(layout), files, platform)),
+  readStatus: (context) => describeProgress(readSetupProgress(context)),
 };

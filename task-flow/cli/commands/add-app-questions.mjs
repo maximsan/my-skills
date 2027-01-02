@@ -2,13 +2,14 @@
 // The questions `add-app` asks, and what it says while looking around. Kept apart from its steps so each file reads
 // as one stage: this one is stages 2 and 3 (looking around, questions), `add-app-steps.mjs` is what gets done.
 
-import { isAbsolute, join, resolve, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { missingImportLines } from "../lib/app-notes.mjs";
 import { NOTES_FILE } from "../lib/app-paths.mjs";
 import { appDirectoryFromWorkingDirectory, isOurNotes, listAppFolders } from "../lib/apps.mjs";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
 import { EXIT_CODES } from "../../../cli/lib/errors.mjs";
 import { displayPath, homePath, isInsideFolder, spaceInPathWarning, toImportLine } from "../../../cli/lib/layout.mjs";
+import { claudeSettingsFile, readsAgentsFile } from "../../../cli/machine-setup/claude-settings.mjs";
 import { isComputerSetUp } from "../lib/projects-folder.mjs";
 import { taskFlowLayout } from "../lib/layout.mjs";
 
@@ -34,8 +35,7 @@ const resolvedPath = (files, path) => files.realPath(path) ?? path;
 const appFromArgument = ({ layout: coreLayout, files, cwd }, argument) => {
   const layout = taskFlowLayout(coreLayout);
 
-  const looksLikePath
-    = isAbsolute(argument) || argument.startsWith(".") || argument.includes(sep) || argument.includes("/");
+  const looksLikePath = argument.startsWith(".") || argument.includes(sep) || argument.includes("/");
   const directory = looksLikePath ? resolve(cwd, argument) : join(layout.projectsDirectory, argument);
 
   if (files.isDirectory(directory)) {
@@ -165,8 +165,9 @@ export const refuseRepoSubfolder = async ({ files, git }, directory) => {
  * @param {import("../lib/apps.mjs").AppFacts} app what was read from the app's folder
  * @returns {Finding[]} the lines about the app's location
  */
-const describeLocation = ({ layout: coreLayout, files, platform, homeDirectory }, app) => {
-  const layout = taskFlowLayout(coreLayout);
+const describeLocation = (context, app) => {
+  const { platform, homeDirectory } = context;
+  const layout = taskFlowLayout(context.layout);
 
   /** @type {Finding[]} */
   const findings = [{ tone: "ok", text: `App: ${homePath(app.directory, homeDirectory)}` }];
@@ -180,7 +181,7 @@ const describeLocation = ({ layout: coreLayout, files, platform, homeDirectory }
     });
   }
 
-  if (!isComputerSetUp(layout, files, platform)) {
+  if (!isComputerSetUp(context)) {
     findings.push({
       tone: "warn",
       text: `This computer isn't set up yet, so the shared rules and skills won't load. Run ${COMMAND_NAME} setup too.`,
@@ -220,9 +221,10 @@ const describeRepository = (repository) => [
 /**
  * The project's own Claude files, which are left as they are, and whether our notes file is already there.
  * @param {import("../lib/apps.mjs").AppFacts} app what was read from the app's folder
+ * @param {string | null} claudeSettings the text of your Claude Code settings, which decide whether AGENTS.md is read
  * @returns {Finding[]} the lines about the app's Claude files
  */
-const describeProjectFiles = (app) => {
+const describeProjectFiles = (app, claudeSettings) => {
   /** @type {Finding[]} */
   const findings = [
     app.projectInstructionFiles.length > 0
@@ -236,7 +238,11 @@ const describeProjectFiles = (app) => {
   ];
 
   if (app.hasAgentsFile) {
-    findings.push({ tone: "warn", text: "Found AGENTS.md — Claude won't read it with this setup. Left as is." });
+    findings.push(
+      readsAgentsFile(claudeSettings)
+        ? { tone: "ok", text: "Found AGENTS.md — Claude reads it beside your notes. Left as is." }
+        : { tone: "warn", text: "Found AGENTS.md — Claude won't read it with this setup. Left as is." },
+    );
   }
 
   if (app.notesText !== null && !isOurNotes(app.notesText)) {
@@ -284,7 +290,7 @@ export const describeApp = (context, app, repository, stacks) => {
   return [
     ...describeLocation(context, app),
     ...describeRepository(repository),
-    ...describeProjectFiles(app),
+    ...describeProjectFiles(app, context.files.readText(claudeSettingsFile(context.homeDirectory))),
     ...(added ? [describeAddedStacks(added)] : describeStacks(stacks)),
   ];
 };

@@ -2,6 +2,11 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
+## Before you plan work
+
+Read [the map](https://github.com/maximsan/my-skills/issues/6), the issue that tracks this repo's planning, and the
+decision records in `docs/adr/`. The map links the decisions made so far and lists the open ones.
+
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.

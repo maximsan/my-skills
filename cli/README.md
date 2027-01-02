@@ -2,7 +2,8 @@
 
 A small command-line tool that sets up this repo's Claude rules and skills for you:
 
-- **`claude-rules setup`**, once per computer. It asks whether to turn on the [task flow](../docs/GLOSSARY.md#the-task-flow).
+- **`claude-rules setup`**, once per computer, and again after a rule changes. On a Mac, it gives Claude Code, Codex and
+  OpenCode the rules and skills. It asks whether to turn on the [task flow](../docs/GLOSSARY.md#the-task-flow).
 - **`claude-rules add-app <app>`**, once per app, with the task flow on.
 - **`claude-rules new-task <app> <ticket>`**, once per ticket, with the task flow on.
 - **`claude-rules doctor`**, any time. It changes nothing.
@@ -26,7 +27,8 @@ claude-rules
 That opens a menu. Press Enter to take **Set up this computer**. Answer `y` to "Turn on the task flow?", and say yes
 when it offers to add an app.
 
-You need Node 26 or newer, and git. For the task flow, this repo has to sit in the same folder as your apps.
+You need Node 26 or newer, and git. A Mac needs git 2.54 or newer, and `gh` signed in. For the task flow, this repo has
+to sit in the same folder as your apps.
 
 ## Documentation
 

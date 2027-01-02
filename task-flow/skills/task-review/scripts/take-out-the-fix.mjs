@@ -211,10 +211,9 @@ const prepare = (cwd, request) => {
  * Takes the fix out, runs the test, and puts the fix back.
  * @param {string} cwd the folder the script was run from: the app's folder
  * @param {Request} request what to take out and how to test
- * @param {(command: string, cwd: string) => number} runTest runs the test command and gives its exit code
  * @returns {Outcome} the result
  */
-export const takeOutTheFix = (cwd, request, runTest) => {
+const takeOutTheFix = (cwd, request) => {
   /** @type {{ top: string, files: { gitPath: string, fullPath: string }[] }} */
   let prepared;
 
@@ -272,7 +271,7 @@ export const takeOutTheFix = (cwd, request, runTest) => {
 
   try {
     takeOut(top, request, files);
-    testExitCode = runTest(request.test, cwd);
+    testExitCode = runTestInShell(request.test, cwd);
   } catch (error) {
     runError = error;
   }
@@ -387,7 +386,7 @@ if (import.meta.main) {
 
   // Any crash exits 3, never 1: 1 means the test passed without the fix, and a crash proves nothing either way.
   try {
-    const { exitCode, message } = takeOutTheFix(process.cwd(), request, runTestInShell);
+    const { exitCode, message } = takeOutTheFix(process.cwd(), request);
 
     console.log(`\n${message}`);
     process.exit(exitCode);

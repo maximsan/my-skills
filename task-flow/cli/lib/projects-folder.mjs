@@ -3,116 +3,109 @@
 // `setup` (to decide what to do) and `doctor` (to report it). One reading and one description, so the two commands
 // can never disagree about what "set up" means, or give different fixes for the same problem.
 
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { agentPaths } from "../../../cli/lib/agent-paths.mjs";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
-import { displayPath, toImportLine } from "../../../cli/lib/layout.mjs";
-import { isSameLine, plural } from "../../../cli/lib/text.mjs";
+import { checkInstructionPlace, checkJoinedRules, isJoinedWith } from "../../../cli/lib/instructions.mjs";
+import { displayPath, homePath, toImportLine } from "../../../cli/lib/layout.mjs";
+import { isWindows } from "../../../cli/lib/platform.mjs";
+import { hasLine, isSameLine, plural } from "../../../cli/lib/text.mjs";
 import { listAppFolders } from "./apps.mjs";
-import { listSkillFolders, readSkillLinks, removeLinkCommand, skillFolderPath } from "./skill-links.mjs";
-
-/** A line break, with or without the carriage return Windows adds. */
-const LINE_BREAK = /\r?\n/;
+import { taskFlowLayout } from "./layout.mjs";
+import { describeStrayLinks, readSkillLinks, skillFolderPath } from "./skill-links.mjs";
 
 /**
- * Whether the text has this line, ignoring spaces around it.
- * @param {string | null} text the file's text, or null when there is no file
- * @param {string} line the line to look for
- * @param {NodeJS.Platform} platform on Windows, a path in the line matches whatever its case
- * @returns {boolean} true when one of the lines matches
- */
-export const hasLine = (text, line, platform) =>
-  Boolean(text?.split(LINE_BREAK).some((existing) => isSameLine(existing.trim(), line, platform)));
-
-/**
- * @typedef {{ kind: "source-missing", file: string }
- *   | { kind: "missing" }
- *   | { kind: "without-line", text: string, missingLines: string[] }
- *   | { kind: "present", text: string }} SharedRulesState
+ * The part of a run's context that reading this computer's state needs.
+ * @typedef {Pick<import("../../../cli/lib/contract.mjs").Context, "layout" | "files" | "platform" | "homeDirectory">}
+ *   StateContext
  */
 
 /**
- * The rule files projects/CLAUDE.md loads on every task.
+ * The files that load the task flow's rules on their own: today's, and the one setup loaded up to version 1.1.0.
  * @param {import("./layout.mjs").TaskFlowLayout} layout where the rule files are
- * @returns {string[]} their paths, common rules first
+ * @returns {string[]} their paths
  */
-const importedRuleFiles = (layout) => [layout.commonRulesFile, layout.taskFlowRulesFile];
+const taskFlowRulePaths = (layout) => [
+  layout.taskFlowRulesFile,
+  join(dirname(layout.githubFlowRulesFile), "task-flow.md"),
+];
 
 /**
- * The `@` lines projects/CLAUDE.md needs.
+ * The `@` lines that load the rules one file at a time, as an older setup wrote them. Claude Code reads the joined
+ * file now, so leaving them would load the same rules twice.
  * @param {import("./layout.mjs").TaskFlowLayout} layout where the rule files are
- * @returns {string[]} one line per rule file, common rules first
+ * @returns {string[]} one line per rule file
  */
-export const importedRuleLines = (layout) => importedRuleFiles(layout).map(toImportLine);
+const oldRuleLines = (layout) => [layout.commonRulesFile, ...taskFlowRulePaths(layout)].map(toImportLine);
 
 /**
- * The file's text with its missing `@` lines added: below the common rules line when it has one, so the common rules
- * always load first, or else at the top.
+ * The files that may load the rules one file at a time: projects/CLAUDE.md, where an older setup put the lines, and on
+ * Windows Claude Code's global file, where they go when set up by hand. Elsewhere that file is a link to the
+ * instruction file.
+ * @param {StateContext} context the run's layout, operating system and home folder
+ * @returns {string[]} the full paths, whether or not the files exist
+ */
+const filesThatMayLoadRules = ({ layout, platform, homeDirectory }) => [
+  taskFlowLayout(layout).projectsClaudeFile,
+  ...(isWindows(platform) ? [agentPaths(homeDirectory).claudeInstructions.path] : []),
+];
+
+/**
+ * The files that still have a line loading one rule file.
+ * @param {StateContext} context the run's layout, files, operating system and home folder
+ * @returns {string[]} the full paths, or none
+ */
+export const filesWithOldRuleLines = (context) => {
+  const { files, platform } = context;
+  const lines = oldRuleLines(taskFlowLayout(context.layout));
+
+  return filesThatMayLoadRules(context).filter((path) => {
+    const text = files.readText(path);
+
+    return lines.some((line) => hasLine(text, line, platform));
+  });
+};
+
+/**
+ * A file's text without the lines that load one rule file each.
  * @param {string} text the file's text
- * @param {string[]} missingLines the lines to add
- * @param {import("./layout.mjs").TaskFlowLayout} layout where the common rules file is
+ * @param {import("./layout.mjs").TaskFlowLayout} layout where the rule files are
  * @param {NodeJS.Platform} platform the operating system, which decides whether a path's case matters
- * @returns {string} the new text
+ * @returns {string} the text with every other line kept
  */
-export const withImportedRuleLines = (text, missingLines, layout, platform) => {
-  const lines = text.split("\n");
-  const commonLine = toImportLine(layout.commonRulesFile);
-  const insertAt = lines.findIndex((line) => hasLine(line, commonLine, platform)) + 1;
+export const withoutOldRuleLines = (text, layout, platform) => {
+  const oldLines = oldRuleLines(layout);
 
-  lines.splice(insertAt, 0, ...missingLines);
-
-  return lines.join("\n");
+  return text
+    .split("\n")
+    .filter((line) => !oldLines.some((oldLine) => isSameLine(line.trim(), oldLine, platform)))
+    .join("\n");
 };
 
 /**
- * Reads projects/CLAUDE.md: whether it exists, and whether it has the lines that load the shared rules.
- * @param {import("./layout.mjs").TaskFlowLayout} layout where the shared rules file and the rule files are
- * @param {import("../../../cli/lib/files.mjs").Files} files reads the disk
- * @param {NodeJS.Platform} platform the operating system, which decides whether a path's case matters
- * @returns {SharedRulesState} one of this repo's rule files missing, or projects/CLAUDE.md missing, without some
- *   of the lines, or with them all; with the file's text when it exists
+ * Whether Claude Code reads the task flow's rules, once: the instruction file is up to date, Claude Code's global file
+ * leads to it, and no other line loads the same rules again.
+ * @param {StateContext} context the run's layout, files, operating system and home folder
+ * @returns {import("../../../cli/lib/contract.mjs").CheckResult} the first thing that isn't right, or done
  */
-export const readSharedRulesState = (layout, files, platform) => {
-  const missingSource = importedRuleFiles(layout).find((file) => !files.exists(file));
+export const checkSharedRules = (context) => {
+  const { files, homeDirectory } = context;
+  const layout = taskFlowLayout(context.layout);
+  const checks = [
+    checkJoinedRules(layout, files, layout.taskFlowRulesFile),
+    checkInstructionPlace(context, agentPaths(homeDirectory).claudeInstructions),
+  ];
+  const problem = checks.find(({ status }) => status !== "done");
 
-  if (missingSource) {
-    return { kind: "source-missing", file: missingSource };
+  if (problem) {
+    return problem;
   }
 
-  const text = files.readText(layout.sharedRulesFile);
+  const [secondSource] = filesWithOldRuleLines(context);
 
-  if (text === null) {
-    return { kind: "missing" };
-  }
-
-  const missingLines = importedRuleLines(layout).filter((line) => !hasLine(text, line, platform));
-
-  return missingLines.length === 0 ? { kind: "present", text } : { kind: "without-line", text, missingLines };
-};
-
-/**
- * What the shared rules state means, as a check result. `todo` is what `setup` does.
- * @param {SharedRulesState} state what readSharedRulesState found
- * @returns {import("../../../cli/lib/contract.mjs").CheckResult} done, todo or blocked, with the reason and any fix
- */
-export const describeSharedRules = (state) => {
-  switch (state.kind) {
-    case "source-missing":
-      return {
-        status: "blocked",
-        reason: `${displayPath(state.file)} is missing from this repo`,
-        fix: "Run git pull in this repo, or clone it again.",
-      };
-    case "missing":
-      return { status: "todo", reason: "the file doesn't exist yet", action: "create it, with the lines" };
-    case "without-line":
-      return {
-        status: "todo",
-        reason: `the file doesn't have ${state.missingLines.join(" or ")} yet`,
-        action: "add what's missing, after a backup beside it",
-      };
-    case "present":
-      return { status: "done", reason: "the lines are there" };
-  }
+  return secondSource
+    ? { status: "todo", reason: `${homePath(secondSource, homeDirectory)} loads the same rules a second time` }
+    : { status: "done", reason: "the common rules and the task flow's rules are there" };
 };
 
 /**
@@ -170,58 +163,59 @@ export const describeProjectsSkillLinks = (links, layout, files, { mayReplaceOth
   const own = links.appOwn.length > 0 ? `; left alone, as your own: ${links.appOwn.join(", ")}` : "";
 
   if (links.toLink.length > 0) {
-    return { status: "todo", reason: `link ${plural(countSkills(layout, files, links.toLink), "skill")}${own}` };
-  }
-
-  if (links.stray.length > 0) {
-    const stray = links.stray.map(({ name, target }) => `${name} → ${displayPath(target)}`).join(", ");
-    const remove = links.stray
-      .map(({ name }) => removeLinkCommand(join(layout.skillsLink, name), platform))
-      .join("; ");
-
     return {
-      status: "blocked",
-      reason: `${plural(links.stray.length, "link")} not to this repo's skills: ${stray}`,
-      fix: `If they're left from a moved repo folder, or a removed skill, remove them, then run ${COMMAND_NAME} setup: `
-        + remove,
+      status: "todo",
+      reason: `${describeSkillCount(layout, files, links.toLink)} not linked yet${own}`,
+      action: `link ${links.toLink.join(", ")}${own}`,
     };
   }
 
-  return { status: "done", reason: `${plural(countSkills(layout, files, links.linked), "skill")} linked${own}` };
+  if (links.stray.length > 0) {
+    return describeStrayLinks(links.stray, layout.skillsLink, platform, `${COMMAND_NAME} setup`);
+  }
+
+  return { status: "done", reason: `${describeSkillCount(layout, files, links.linked)} linked${own}` };
 };
 
 /**
- * How many of these linked folders hold a skill: those with a SKILL.md. A folder the skills share is linked too,
- * without being counted.
+ * How many of these skill folders hold a skill, in words: those with a SKILL.md. A folder the skills share is linked
+ * too, without being counted.
  * @param {import("./layout.mjs").TaskFlowLayout} layout where this repo's skill folders are
  * @param {import("../../../cli/lib/files.mjs").Files} files reads the skill folders
- * @param {string[]} [names] the linked folders' names; every folder in this repo's skill folders when left out
- * @returns {number} the number of skills
+ * @param {string[]} names the folders' names
+ * @returns {string} e.g. "12 skills"
  */
-export const countSkills = (layout, files, names = listSkillFolders(layout, files)) =>
-  names.filter((name) => files.exists(join(skillFolderPath(layout, files, name), "SKILL.md"))).length;
+export const describeSkillCount = (layout, files, names) =>
+  plural(names.filter((name) => files.exists(join(skillFolderPath(layout, files, name), "SKILL.md"))).length, "skill");
 
 /**
- * Whether the task flow is on: projects/CLAUDE.md loads the task flow's rules file. Nothing else records it.
- * @param {import("./layout.mjs").TaskFlowLayout} layout where the shared rules file and the task flow's rules are
- * @param {import("../../../cli/lib/files.mjs").Files} files reads the disk
- * @param {NodeJS.Platform} platform the operating system, which decides whether a path's case matters
- * @returns {boolean} true when the shared rules file has the line that loads the task flow's rules
+ * Whether the task flow is on: the instruction file was built with the task flow's rules. On a computer set up by an
+ * older setup, or by hand, a line of its own loads those rules instead. Nothing else records it.
+ * @param {StateContext} context the run's layout, files, operating system and home folder
+ * @returns {boolean} true when any of those files has the task flow's rules
  */
-export const isTaskFlowOn = (layout, files, platform) =>
-  hasLine(files.readText(layout.sharedRulesFile), toImportLine(layout.taskFlowRulesFile), platform);
+export const isTaskFlowOn = (context) => {
+  const { files, platform } = context;
+  const layout = taskFlowLayout(context.layout);
+  const lines = taskFlowRulePaths(layout).map(toImportLine);
+
+  return isJoinedWith(layout, files, layout.taskFlowRulesFile)
+    || filesThatMayLoadRules(context).some((path) =>
+      lines.some((line) => hasLine(files.readText(path), line, platform)));
+};
 
 /**
- * Whether `setup` has nothing left to do for the task flow on this computer.
- * @param {import("./layout.mjs").TaskFlowLayout} layout where the shared rules file, the skills link and this repo are
- * @param {import("../../../cli/lib/files.mjs").Files} files reads the disk
- * @param {NodeJS.Platform} platform the operating system, which decides whether a path's case matters
- * @returns {boolean} true when the shared rules lines and every skill link are in place
+ * Whether `setup` has linked the task flow's rules and skills on this computer. Rules changed since then still load, in
+ * their old form, so they count: `doctor` says they are out of date.
+ * @param {StateContext} context the run's layout, files, operating system and home folder
+ * @returns {boolean} true when the rules and every skill link are in place
  */
-export const isComputerSetUp = (layout, files, platform) => {
-  const links = readProjectsSkillLinks(layout, files);
+export const isComputerSetUp = (context) => {
+  const layout = taskFlowLayout(context.layout);
+  const links = readProjectsSkillLinks(layout, context.files);
 
-  return readSharedRulesState(layout, files, platform).kind === "present"
+  return isJoinedWith(layout, context.files, layout.taskFlowRulesFile)
+    && checkInstructionPlace(context, agentPaths(context.homeDirectory).claudeInstructions).status === "done"
     && links.kind === "folder"
     && links.toLink.length === 0
     && links.stray.length === 0;
@@ -230,23 +224,23 @@ export const isComputerSetUp = (layout, files, platform) => {
 /**
  * How far this computer has got with the task flow.
  * @typedef {{ isOn: boolean, isSetUp: boolean, appCount: number, addedAppCount: number }} SetupProgress
- *   isOn: the task flow is on; isSetUp: setup has nothing left to do; appCount: app folders found; addedAppCount:
- *   those add-app has prepared
+ *   isOn: the task flow is on; isSetUp: setup has linked the rules and skills; appCount: app folders found;
+ *   addedAppCount: those add-app has prepared
  */
 
 /**
  * How far this computer has got, for the menu's status line and its suggested next command.
- * @param {import("./layout.mjs").TaskFlowLayout} layout where the shared files and the app folders are
- * @param {import("../../../cli/lib/files.mjs").Files} files reads the disk
- * @param {NodeJS.Platform} platform the operating system, which decides whether a path's case matters
+ * @param {StateContext} context the run's layout, files, operating system and home folder
  * @returns {SetupProgress} whether the task flow is on and set up, and how many apps there are and have been added
  */
-export const readSetupProgress = (layout, files, platform) => {
+export const readSetupProgress = (context) => {
+  const { files } = context;
+  const layout = taskFlowLayout(context.layout);
   const apps = listAppFolders(layout, files);
 
   return {
-    isOn: isTaskFlowOn(layout, files, platform),
-    isSetUp: isComputerSetUp(layout, files, platform),
+    isOn: isTaskFlowOn(context),
+    isSetUp: isComputerSetUp(context),
     appCount: apps.length,
     addedAppCount: apps.filter((app) => app.hasOurNotes).length,
   };

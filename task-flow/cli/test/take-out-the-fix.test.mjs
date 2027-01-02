@@ -3,10 +3,11 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { EXIT } from "../../skills/task-review/scripts/take-out-the-fix.mjs";
+import { isWindows } from "../../../cli/lib/platform.mjs";
 import { makeApp, makeSandbox, REAL_REPO_ROOT, runGit, snapshotFolder } from "../../../cli/test/helpers.mjs";
 
 const SCRIPT = join(REAL_REPO_ROOT, "task-flow", "skills", "task-review", "scripts", "take-out-the-fix.mjs");
@@ -89,7 +90,7 @@ test("a test that passes without the fix is reported as not catching the bug", (
   assert.equal(readFileSync(join(app, "math.mjs"), "utf8"), FIXED);
 });
 
-test("a new file in the fix is gone during the test and back afterwards, still untracked", () => {
+test("a new file in the fix is back after the test, still untracked", () => {
   writeFileSync(join(app, "math.mjs"), "export { add } from \"./add.mjs\";\r\n");
   writeFileSync(join(app, "add.mjs"), "export const add = (a, b) => a + b;\n");
 
@@ -222,4 +223,44 @@ test("a missing argument is named, with the usage line", () => {
 
   assert.equal(result.status, EXIT.NOTHING_CHANGED);
   assert.match(result.stderr, /Give --base, --task-folder, --test, and the fix's files after --\./);
+});
+
+test("a new file in the fix really is gone during the test", () => {
+  writeFileSync(join(app, "add.mjs"), "export const add = 1;\n");
+
+  const gone = "node -e \"process.exit(require('fs').existsSync('add.mjs') ? 0 : 1)\"";
+  const { status, output } = run(["add.mjs"], { testCommand: gone });
+
+  assert.equal(status, EXIT.RED, output);
+});
+
+test("a file the fix deletes is there during the test and deleted again after", () => {
+  rmSync(join(app, "math.mjs"));
+
+  const there = "node -e \"process.exit(require('fs').existsSync('math.mjs') ? 1 : 0)\"";
+  const { status, output } = run(["math.mjs"], { testCommand: there });
+
+  assert.equal(status, EXIT.RED, output);
+  assert.equal(existsSync(join(app, "math.mjs")), false);
+});
+
+test("a patch that doesn't come out of the files is refused before anything changes", () => {
+  const patch = join(sandbox.root, "fix.patch");
+
+  writeFileSync(join(app, "math.mjs"), FIXED);
+  writeFileSync(patch, runGit(["diff", base, "--", "math.mjs"], app, sandbox.env));
+  writeFileSync(join(app, "math.mjs"), BUGGY);
+
+  const { status, output } = run(["math.mjs"], { extra: ["--patch", patch] });
+
+  assert.equal(status, EXIT.NOTHING_CHANGED, output);
+  assert.match(output, /doesn't come out of the current files/);
+});
+
+test.skipIf(isWindows(process.platform))("a test command killed by a signal never counts as passed", () => {
+  writeFileSync(join(app, "math.mjs"), FIXED);
+
+  const { status, output } = run(["math.mjs"], { testCommand: "kill -9 $$" });
+
+  assert.equal(status, EXIT.RED, output);
 });

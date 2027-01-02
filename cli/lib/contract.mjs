@@ -24,6 +24,7 @@
  * @property {string} title shown in the plan, the progress line and the recap
  * @property {() => CheckResult | Promise<CheckResult>} check looks only: every write throws while it runs
  * @property {() => string | void | Promise<string | void>} [apply] makes the change; may return a detail for the recap
+ * @property {boolean} [canFailAlone] no later step needs this one, so the run carries on when it fails
  */
 
 /**
@@ -53,11 +54,11 @@
  * @property {import("./ask.mjs").Asker} ask asks the person questions
  * @property {import("./ui.mjs").Ui} ui prints to the terminal
  * @property {AbortSignal} signal fires when the person presses Ctrl+C
- * @property {{ yes: boolean, dryRun: boolean, debug: boolean }} options the flags given on the command line
+ * @property {{ yes: boolean, dryRun: boolean }} options the flags given on the command line
  * @property {string[]} args positional arguments after the command name
  * @property {string} cwd the folder the command was started in
  * @property {NodeJS.ProcessEnv} env the environment variables, e.g. PATH
- * @property {NodeJS.Platform} platform the operating system, e.g. "win32"
+ * @property {NodeJS.Platform} platform Node's name for the operating system; platform.mjs answers questions about it
  * @property {string} nodeVersion e.g. "v20.11.0"
  * @property {string} homeDirectory for resolving `@~/…` imports
  * @property {boolean} isInteractive whether a person at a terminal can answer questions
@@ -73,7 +74,7 @@
  * @property {string} [usage] its positional arguments for --help, e.g. "[name|path]"; without it, it takes none
  * @property {string[]} flags which of "yes" and "dry-run" it accepts
  * @property {(context: Context) => string[]} mayChange only controls the header's "May change" line, shown before
- *   anything runs; empty means it changes nothing. setup lists its two paths. add-app can't name the app's paths,
+ *   anything runs; empty means it changes nothing. setup lists every path. add-app can't name the app's paths,
  *   because the header prints before the app is chosen, so it names what it creates instead
  * @property {boolean} [isReadOnly] only checks and reports (doctor): the runner skips the plan and "Go ahead?", and
  *   nothing is applied

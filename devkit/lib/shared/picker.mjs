@@ -278,7 +278,7 @@ async function pickWithNumbers(title, labels, { input, output }) {
   output.write(`${lines.join("\n")}\n`);
 
   try {
-    for (;;) {
+    while (true) {
       const answer = await prompt.question("Numbers to pick, e.g. 1,3,5-7 (empty: cancel): ");
       const picked = parseNumbers(answer, labels.length);
 

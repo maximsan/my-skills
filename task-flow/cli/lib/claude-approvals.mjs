@@ -7,13 +7,14 @@
 // failure. All functions here are pure.
 
 import { join } from "node:path";
+import { TRAILING_SLASHES } from "../../../cli/lib/layout.mjs";
+import { toComparablePath } from "../../../cli/lib/platform.mjs";
 import { plural } from "../../../cli/lib/text.mjs";
 
 /** The two flags Claude Code keeps per folder: the answer, and whether the question was shown at all. */
 const APPROVED_FLAG = "hasClaudeMdExternalIncludesApproved";
 const SHOWN_FLAG = "hasClaudeMdExternalIncludesWarningShown";
 
-const TRAILING_SLASHES = /[\\/]+$/;
 const BACKSLASHES = /\\/g;
 
 /**
@@ -25,8 +26,8 @@ export const claudeStateFile = (homeDirectory) => join(homeDirectory, ".claude.j
 
 /**
  * @typedef {"yes" | "no" | "not-asked" | "unknown"} ImportAnswer
- *   yes: you allowed the imports. no: you refused them, so the rules don't load. not-asked: Claude hasn't been started
- *   there yet, or hasn't asked. unknown: the entry is there, but without the flags this reads.
+ *   yes: you allowed the imports. no: you refused them, so those files don't load. not-asked: Claude hasn't been
+ *   started there yet, or hasn't asked. unknown: the entry is there, but without the flags this reads.
  * @typedef {{ name: string, answer: ImportAnswer }} FolderAnswer
  * @typedef {{ kind: "unreadable" } | { kind: "read", answers: FolderAnswer[] }} ImportAnswers
  */
@@ -37,11 +38,8 @@ export const claudeStateFile = (homeDirectory) => join(homeDirectory, ".claude.j
  * @param {NodeJS.Platform} platform the operating system, which decides whether case matters
  * @returns {string} the path with forward slashes and no slash at the end
  */
-const normalise = (path, platform) => {
-  const forward = path.replace(BACKSLASHES, "/").replace(TRAILING_SLASHES, "");
-
-  return platform === "win32" ? forward.toLowerCase() : forward;
-};
+const normalise = (path, platform) =>
+  toComparablePath(path.replace(BACKSLASHES, "/").replace(TRAILING_SLASHES, ""), platform);
 
 /**
  * What one folder's entry says about the import question.
@@ -134,7 +132,7 @@ export const describeImportAnswers = (answers, shownFile) => {
   if (refused.length > 0) {
     return {
       status: "blocked",
-      reason: `you chose No in ${refused.join(", ")}, so the rules don't load there`,
+      reason: `you chose No in ${refused.join(", ")}, so the files its @ lines name don't load`,
       fix:
         `Close Claude. In ${shownFile}, under "projects", find that folder, and set "${APPROVED_FLAG}" and `
         + `"${SHOWN_FLAG}" to false. The next chat there asks again: choose Yes.`,

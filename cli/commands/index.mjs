@@ -13,7 +13,7 @@ import { taskFlow } from "../../task-flow/cli/part.mjs";
  * Every part, in menu order.
  * @type {import("../lib/contract.mjs").Part[]}
  */
-export const PARTS = [machineSetup, taskFlow];
+const PARTS = [machineSetup, taskFlow];
 
 /**
  * Every command, in menu order.

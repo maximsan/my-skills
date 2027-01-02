@@ -1,5 +1,5 @@
 // @ts-check
-// `claude-rules doctor`: checks everything the other commands set up, and changes nothing.
+// `claude-rules doctor`: checks the tools and the task flow, and changes nothing.
 //
 // It checks the tools every machine needs. While the task flow is on, it adds every task flow check; while it is off,
 // one line says so, since nothing of the task flow is expected then.
@@ -7,13 +7,13 @@
 import { COMMAND_NAME } from "../lib/constants.mjs";
 import { installCommand, homePath } from "../lib/layout.mjs";
 import { checkTools, readCommandState } from "../lib/tools.mjs";
-import { isTaskFlowOnHere } from "../../task-flow/cli/commands/setup-steps.mjs";
 import {
   readAddedApps,
   taskFlowDoctorAfterwards,
   taskFlowDoctorFindings,
   taskFlowDoctorSteps,
 } from "../../task-flow/cli/commands/doctor-steps.mjs";
+import { isTaskFlowOn } from "../../task-flow/cli/lib/projects-folder.mjs";
 
 /**
  * @typedef {{ isTaskFlowOn: boolean, addedApps: import("../../task-flow/cli/lib/apps.mjs").AppFolder[] }} DoctorFacts
@@ -68,25 +68,25 @@ export const doctor = {
   mayChange: () => [],
 
   lookAround: async (context) => {
-    const isTaskFlowOn = isTaskFlowOnHere(context);
+    const isOn = isTaskFlowOn(context);
 
     return {
-      findings: isTaskFlowOn
+      findings: isOn
         ? taskFlowDoctorFindings(context)
         : [{ tone: "info", text: "The task flow is off." }],
-      facts: { isTaskFlowOn, addedApps: isTaskFlowOn ? readAddedApps(context) : [] },
+      facts: { isTaskFlowOn: isOn, addedApps: isOn ? readAddedApps(context) : [] },
     };
   },
 
   steps: (context, survey) => {
     const tools = checkTools(context);
-    const { isTaskFlowOn, addedApps } = survey.facts;
+    const { isTaskFlowOn: isOn, addedApps } = survey.facts;
 
     return [
       tools.node,
       tools.git,
       checkCommand(context),
-      ...(isTaskFlowOn ? taskFlowDoctorSteps(context, addedApps) : [TASK_FLOW_OFF]),
+      ...(isOn ? taskFlowDoctorSteps(context, addedApps) : [TASK_FLOW_OFF]),
     ];
   },
 

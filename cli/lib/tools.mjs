@@ -9,7 +9,7 @@ import { GIT_MISSING } from "./git.mjs";
 import { relativeInside } from "./layout.mjs";
 
 /** The "v" in front of a Node version string, e.g. "v20.11.0". */
-const VERSION_PREFIX = /^v/;
+export const NODE_VERSION_PREFIX = /^v/;
 
 /**
  * The major version number from a Node version string.
@@ -17,7 +17,7 @@ const VERSION_PREFIX = /^v/;
  * @returns {number} the major version, e.g. 20
  */
 const nodeMajorVersion = (version) => {
-  const [major] = version.replace(VERSION_PREFIX, "").split(".");
+  const [major] = version.replace(NODE_VERSION_PREFIX, "").split(".");
 
   return Number(major);
 };
@@ -48,7 +48,7 @@ export const checkTools = ({ nodeVersion, git, layout }) => ({
 });
 
 /**
- * @typedef {{ kind: "missing" } | { kind: "ours", path: string } | { kind: "elsewhere", path: string }} CommandState
+ * @typedef {{ kind: "missing" } | { kind: "ours" } | { kind: "elsewhere", path: string }} CommandState
  */
 
 /**
@@ -73,5 +73,5 @@ export const readCommandState = (layout, files, { env, platform }) => {
   const isInsideRepo = (/** @type {string | null} */ candidate) =>
     candidate !== null && relativeInside(repoRoot, candidate) !== null;
 
-  return candidates.some(isInsideRepo) ? { kind: "ours", path } : { kind: "elsewhere", path };
+  return candidates.some(isInsideRepo) ? { kind: "ours" } : { kind: "elsewhere", path };
 };

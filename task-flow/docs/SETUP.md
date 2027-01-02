@@ -9,7 +9,8 @@ first task. Commands work in Git Bash and in PowerShell. Any word you don't know
 
 ## 1. Put this repo next to your apps
 
-You need Node 26 or newer, and git: `node --version` and `git --version` print them.
+You need Node 26 or newer, and git: `node --version` and `git --version` print them. A Mac needs git 2.54 or newer. It
+also needs `gh`, GitHub's command-line tool, signed in: `gh auth status` says whether it is.
 
 This repo goes in the **projects folder**: the folder that holds your apps. In that folder, clone it, or copy this
 repo's folder there if you can't clone:
@@ -26,7 +27,6 @@ Afterwards the projects folder looks like this. Only your apps, and `docs/` if y
 
 ```
 projects/
-  CLAUDE.md          two lines that load the shared rules for every app below
   .claude/skills/    one link per skill in this repo, for Claude started here
   investigations/    one folder per ticket, under its app: investigations/web-shop/ORD-123/
   docs/              your book of knowledge shared across the apps, if you keep one
@@ -37,7 +37,7 @@ projects/
     .claude/skills/  one link per skill                    ┘
 ```
 
-Nothing is added to any app's commits. Why, and how: [Nothing gets committed](HOW-IT-WORKS.md#nothing-gets-committed).
+The rules load from `~/.claude/CLAUDE.md`, in your home folder. Nothing is added to any app's commits. Why, and how: [Nothing gets committed](HOW-IT-WORKS.md#nothing-gets-committed).
 
 ## 2. Install the tool
 
@@ -56,9 +56,9 @@ afterwards, open a new terminal. Or run it from this repo's folder as `node cli/
 claude-rules
 ```
 
-A menu opens on **Set up this computer**. Press Enter. Answer `y` to "Turn on the task flow?", then press Enter at
-"Go ahead?". When it offers to add an
-app, say yes, and pick one. Then keep saying yes to "Add another app?" for the rest. Adding an app changes nothing in
+A menu opens on **Set up this computer**. Press Enter. Answer `y` to "Turn on the task flow?". Press Enter at "Your apps
+live in …?" if it names the right folder. Then press Enter at "Go ahead?". When it offers to add an app, say yes, and
+pick one. Then keep saying yes to "Add another app?" for the rest. Adding an app changes nothing in
 its repo, so adding all of them is safe.
 
 What each command asks, and what its output means, is in the [user guide](user-guide.md).
@@ -69,11 +69,12 @@ What each command asks, and what its output means, is in the [user guide](user-g
 claude-rules doctor
 ```
 
-It changes nothing. A ✔ line is fine. Any other line has a `Fix:` line under it, saying what to run.
+It changes nothing. A ✔ line is fine. A – line was skipped, and says why. Any other line has a `Fix:` line under it,
+saying what to run.
 
-Then start Claude in the projects folder, or in an app, and ask it anything. **The first time in an app, Claude asks
-whether to allow imports from this repo's `rules/…` and `task-flow/rules/…`. Choose Yes**: those imports are the
-rules.
+Then start Claude in the projects folder, or in an app, and ask it anything. **The first time in an app with stack
+rules, Claude asks whether to allow imports from the skills repo's `rules/…`. Choose Yes**: those imports are the app's
+stack rules, such as `react.md`.
 
 **It works** if the reply starts with three lines like these:
 
@@ -113,14 +114,23 @@ start to finish: [the worked example](EXAMPLE.md).
 
 ## Updating
 
-With a clone, run `git pull` in this repo's folder.
+With a clone, run `git pull` in this repo's folder, then `claude-rules setup`. **Answer `y` to "Turn on the task flow?"
+again.** Claude reads a copy of the rules, and `setup` builds that copy. After a no, the
+task flow's new rules don't reach Claude: see "If you answer no" in the
+[user guide](user-guide.md#setup-once-per-computer).
 
 With a copied folder, replace it whole. Copying over the old folder never deletes a file the repo removed.
 
 1. Rename this repo's folder, e.g. from `<this repo>` to `<this repo>-old`.
 2. Copy the new folder in, under the old name.
-3. Run `claude-rules doctor`.
-4. Delete `<this repo>-old` once doctor passes.
+3. Bring your own rule changes over from `<this repo>-old`. They are nowhere else:
+   - Changes you made to files in `rules/` or `task-flow/rules/`: make them again in the new folder's files.
+   - Text you added to `generated/AGENTS.md`, also in a `.bak` file beside it: move what you want to keep into the new
+     folder's `rules/common.md`.
+4. Run `claude-rules setup`, and answer `y` to "Turn on the task flow?". It builds the instruction file in the new
+   folder.
+5. Run `claude-rules doctor`.
+6. Delete `<this repo>-old` once doctor passes.
 
 The path stays the same, so the `claude-rules` command keeps working without reinstalling. Keep your own skills in
 `~/.claude/skills`, not in this repo's skill folders, so an update never touches them.

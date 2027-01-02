@@ -75,9 +75,9 @@ with one grep, and proves the logging is all gone afterwards with another.
 **model file** — the existing file a new one is copied from. Named before any code gets written, so "match the local
 style" becomes something you can check rather than something Claude can claim.
 
-**skill** — instructions for one kind of task, saved as a folder in this repo: in `skills/`, or in
-the task flow's folder for the task skills. You can type `/debug` to use
-it, or Claude can pick it itself based on its description.
+**skill** — instructions for one kind of task, saved as a folder in the skills repo: in `skills/`, or in the
+task flow's folder for the task skills. You can type `/debug` to use it, or Claude can pick it itself based on its
+description.
 
 **trigger phrase** — a quoted phrase in a skill's description that tells Claude when to load the skill, e.g.
 "debug this" in `debug`. One phrase per case the skill covers.
@@ -104,8 +104,12 @@ _Avoid_: this repo.
 before describing it, write plainly, and so on.
 
 **workflow rules** — One file per way of running a task. `rules/workflows/github-flow.md` holds branches and pull
-requests, and the setup tool doesn't load it. The task flow keeps its own file in `task-flow/`; see
-[The task flow](#the-task-flow).
+requests. The task flow keeps its own file in `task-flow/`; see [The task flow](#the-task-flow). `setup` joins one of
+them into the instruction file.
+
+**instruction file** — `generated/AGENTS.md` in the skills repo: the common rules joined with one file of workflow rules.
+`claude-rules setup` builds it, and Claude Code's own file for global instructions leads to it. On a Mac, Codex's and
+OpenCode's do too. Git ignores it. A rule changed in `rules/` reaches the agents when `setup` runs again.
 
 **stack rules** — Files in `rules/` next to the common rules, one per technology: `react.md`,
 `typescript.md`, `microfrontend.md`. They only matter for apps that use that technology, so each app loads only the
@@ -123,7 +127,8 @@ home folder, where programs read it. The folder also holds the Brewfile: the pro
 
 **temporary file, `.claude-rules-tmp`** — When the tool writes a file, it writes the new text to a temporary file first,
 then swaps it in by renaming it. The real file is always either the old version or the new one, never half written. If
-anything fails, the temporary file is deleted.
+anything fails, the temporary file is deleted. If the run is killed, the file stays until the
+next write to the same place.
 
 ---
 
@@ -135,11 +140,11 @@ rules can be used by every app. The tool always writes these with forward slashe
 Windows too.
 
 **import approval question** — The first time you start Claude in an app, Claude asks whether to allow `@` imports that
-point outside that app's folder. Ours all do, since they point into this repo. Choose **Yes**. If you choose No, Claude
-doesn't read the rules in that app, and nothing tells you.
+point outside that app's folder. The imports of an app's stack rules do, since they point into the skills repo. Choose
+**Yes**. If you choose No, Claude doesn't read the stack rules in that app, and only `claude-rules doctor` tells you.
 
-**hook** — A command Claude Code runs on its own at a set moment, such as after every file edit. It costs no context
-unless a check fails.
+**hook** — A command Claude Code runs on its own at a set moment, such as after every file edit. For example,
+the **bug-fix reminder** runs on each message you send.
 
 **`.claude.json`** — Claude Code's own settings file, at `~/.claude.json`. Among other things, it remembers
 your answer to the import approval question for each folder.
@@ -182,12 +187,14 @@ of each pushed commit on Linux in Docker. A failure stops the push.
 
 **command** — One job the tool does: `setup`, `add-app`, `new-task` or `doctor`. Type `claude-rules` followed by the command's name.
 
-**`setup`** — The command you run once per computer. It asks whether to turn on the task flow. What it does: [user guide](../task-flow/docs/user-guide.md#setup-once-per-computer).
+**`setup`** — The command you run once per computer, and again after a rule changes. On a Mac, it gives Claude Code,
+Codex and OpenCode the rules and the skills. On every computer, it asks whether to turn on the task flow. What it does:
+[user guide](../task-flow/docs/user-guide.md#setup-once-per-computer).
 
 **`add-app`** — The command you run once per app, with the task flow on. What it does: [user guide](../task-flow/docs/user-guide.md#add-app-once-per-app).
 
-**`doctor`** — The command that checks Node, git and the `claude-rules` command, and, with the task flow on,
-what `setup` and `add-app` did. It changes nothing. What it checks:
+**`doctor`** — The command that checks Node, git and the `claude-rules` command. With the task
+flow on, it also checks what `setup` and `add-app` did for it. It changes nothing. What it checks:
 [user guide](../task-flow/docs/user-guide.md#doctor-check-everything).
 
 **menu** — What you get when you type `claude-rules` with no command: a list of the commands, picked with the arrow
@@ -228,8 +235,11 @@ need you, then a count like "All 2 done" or "1 done, 1 failed", then one `Next:`
 **Next:** — The single most useful thing to do after this command. After a failure it's replaced by "Fix the ✖ lines
 above, then run the same command again."
 
-**"Nothing is half-written"** — Every file is written to a temporary file first, then swapped in, so it's always the old
-version or the new one. That's why it's safe to stop with Ctrl+C, and to run the same command again.
+**"No file this tool wrote is half-written"** — What the tool says when you stop it after the work has started.
+You can run the same command again. Each file the tool writes is either the old version or the new one: see
+**temporary file**, under [The skills repo's files](#the-skills-repos-files).
+A package skill is written by its own installer, which can leave part of a skill when it's stopped. See the
+[user guide](../task-flow/docs/user-guide.md#stopping-and-running-again).
 
 ---
 
@@ -260,23 +270,21 @@ experimental work goes. It's outside every repo, so abandoned experiments can't 
 
 ### Its files and folders
 
-**projects folder** — The folder that holds all your apps, e.g. `C:/Users/me/projects`. This repo must sit inside it, e.g.
-as `projects/<this repo>`. The tool always treats the folder this repo is in as the projects folder.
+**projects folder** — The folder that holds all your apps, e.g. `C:/Users/me/projects`. The skills repo must sit inside
+it. The tool always treats the folder the skills repo is in as the projects folder.
 
 **app** — One of your work projects inside the projects folder, e.g. `projects/web-shop`. Each app is its own git
 repository.
 
-**`projects/CLAUDE.md`, the shared rules file** — A file in the projects folder, above every app. Claude reads it
-whenever you work in any app below it. The tool puts two lines in it: `@` imports of this repo's common rules and the task flow's workflow rules. It
-sits outside every repository, so it can't be committed by accident. Two other places a `CLAUDE.md` can live: inside one
-app, where it applies only there, or in your home folder at `~/.claude/`, where it applies to every repo on the
-machine, including ones outside `projects/`.
+**`projects/CLAUDE.md`** — A file in the projects folder, above every app. Claude reads it whenever you work in any app
+below it. An older `setup` loaded the rules from it, with two `@` lines. `setup` now takes those lines out, because
+Claude reads the rules from `~/.claude/CLAUDE.md`, the file for every repo on the computer. Anything else in it is yours.
 
 **skill links** — `<app>/.claude/skills/<name>`, one for each skill in each app, e.g. `.claude/skills/debug`. Each
-is a junction (see [Windows](#windows)) to that skill's folder in this repo, in `task-flow/skills/` or `skills/`, so
-every app uses the same single copy. `task-flow/skills/shared` gets a link too, because the task skills read their
-shared files through `../shared/`. Each link is listed in the app's `.git/info/exclude`, so git never commits it. A
-skill the app has of its own, with the same name, is left alone. They're for Claude started inside the app. For
+link leads to that skill's folder in the skills repo, in `task-flow/skills/` or `skills/`. So every app uses the same
+single copy. On Windows, each link is a junction (see [Windows](#windows)). `task-flow/skills/shared` gets a link too,
+because the task skills read their shared files through `../shared/`. Each link is listed in the app's
+`.git/info/exclude`, so git never commits it. A skill the app has of its own, with the same name, is left alone. They're for Claude started inside the app. For
 Claude started in the projects folder, `setup` makes the same links, one per skill, in `projects/.claude/skills/`.
 
 **the app's `CLAUDE.md`** — An app's own `CLAUDE.md`, if it has one. It's usually committed in the app's repo.
@@ -317,15 +325,16 @@ an app. It sits in the hidden `.git` folder, so the backup can never be committe
 and time it was made, e.g. `CLAUDE.local.md.2026-09-25T21-32-19-382Z.bak` (the date, then the time down to the
 thousandth of a second, in UTC), so a backup never replaces an earlier one.
 
-**`.bak` file** — A backup copy, made before a file is changed. Outside a git repo (for `projects/CLAUDE.md`, for
+**`.bak` file** — A backup copy, made before a file is changed. Outside a git repo (for `~/.claude/CLAUDE.md`, for
 example), it sits next to the file: `CLAUDE.md.bak`.
 
-**`AGENTS.md`** — A rules file some other AI coding tools use. Claude Code only reads it when there's no `CLAUDE.md` in
-the folder or any folder above it. With this setup there always is one above (`projects/CLAUDE.md`), so Claude won't
-read an app's `AGENTS.md`. The tool says so when it finds one, and leaves it alone.
+**`AGENTS.md`** — A rules file several AI coding tools read. By default, Claude Code reads it only when there's no
+`CLAUDE.md` or `CLAUDE.local.md` in the folder or any folder above it. An app added with `add-app` has a
+`CLAUDE.local.md`, so Claude won't read that app's `AGENTS.md`. On a Mac, `setup` changes a Claude Code setting, so
+Claude reads both files. `add-app` says which applies, and leaves the file alone.
 
 **the task flow's workflow rules** — `task-flow/rules/task-flow.md`. They hold task folders and the task skills.
-`claude-rules setup` loads them when you turn the task flow on.
+`claude-rules setup` joins them into the instruction file when you turn the task flow on.
 
 ### Windows
 

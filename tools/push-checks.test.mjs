@@ -85,7 +85,7 @@ describe("pushChecks", () => {
   });
 
   test("tests each pushed commit on Linux, and stops at the first that fails", () => {
-    const { calls, run, print } = recorder((program, args) => (args.includes(`COMMIT=${COMMIT}`) ? 1 : 0));
+    const { calls, run, print } = recorder((_program, args) => (args.includes(`COMMIT=${COMMIT}`) ? 1 : 0));
 
     const commits = [OTHER_COMMIT, COMMIT, "f".repeat(COMMIT.length)];
 

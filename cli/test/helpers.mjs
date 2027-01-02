@@ -10,6 +10,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  existsSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -17,7 +18,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { delimiter, dirname, join, relative, resolve } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach } from "vitest";
 import { fileURLToPath } from "node:url";
@@ -25,6 +26,7 @@ import { createAsker } from "../lib/ask.mjs";
 import { createFiles } from "../lib/files.mjs";
 import { createGit } from "../lib/git.mjs";
 import { resolveLayout } from "../lib/layout.mjs";
+import { isMac } from "../lib/platform.mjs";
 import { taskFlowLayout } from "../../task-flow/cli/lib/layout.mjs";
 import { DEFAULT_SIZE, UNICODE_SYMBOLS as SYMBOLS, renderPlan, renderReport } from "../lib/ui.mjs";
 
@@ -39,11 +41,103 @@ export const REAL_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "
  * @property {string} repoRoot the copy of this repo
  * @property {string} home the fake home folder
  * @property {string} globalGitConfig the empty global git config file
- * @property {NodeJS.ProcessEnv} env the environment for git and the CLI, pointing at the fake home and config
+ * @property {NodeJS.ProcessEnv} env the environment for git and the CLI, pointing at the fake home and config, with
+ *   stand-ins for gh and npx first on PATH
  * @property {import("../../task-flow/cli/lib/layout.mjs").TaskFlowLayout} layout every path the CLI and the task flow
  *   use, worked out from the repo copy
  * @property {() => void} cleanUp deletes the temp folder
  */
+
+/**
+ * What the stand-ins for `gh` and `npx` do, as a Node program. Each call is added to calls.jsonl beside it.
+ * - `gh` ends with the exit code in STAND_IN_GH_CODE, or 0.
+ * - `npx skills add` puts each asked-for skill where the real one does: a folder in ~/.agents/skills, and for Claude
+ *   Code a link in ~/.claude/skills. It leaves out the skills named in STAND_IN_MISSING_SKILLS, and still ends with 0,
+ *   as the real one does. For a skill named in STAND_IN_HALF_INSTALLED it writes everything but SKILL.md. With
+ *   STAND_IN_HANGS set, it then never ends by itself.
+ */
+const STAND_IN_PROGRAM = `
+import { appendFileSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [name, ...args] = process.argv.slice(2);
+
+appendFileSync(join(import.meta.dirname, "calls.jsonl"), JSON.stringify([name, ...args]) + "\\n");
+
+if (name === "gh") {
+  process.exit(Number(process.env.STAND_IN_GH_CODE ?? 0));
+}
+
+const valuesOf = (flag) => {
+  const rest = args.slice(args.indexOf(flag) + 1);
+  const end = rest.findIndex((value) => value.startsWith("-"));
+
+  return end === -1 ? rest : rest.slice(0, end);
+};
+const missing = (process.env.STAND_IN_MISSING_SKILLS ?? "").split(",");
+
+for (const skill of valuesOf("--skill").filter((asked) => !missing.includes(asked))) {
+  const folder = join(process.env.HOME, ".agents", "skills", skill);
+
+  mkdirSync(folder, { recursive: true });
+
+  if (skill === process.env.STAND_IN_HALF_INSTALLED) {
+    writeFileSync(join(folder, "notes.md"), "half");
+
+    if (process.env.STAND_IN_HANGS) {
+      setInterval(() => {}, 1000);
+      break;
+    }
+
+    continue;
+  }
+
+  writeFileSync(join(folder, "SKILL.md"), "---\\nname: " + skill + "\\n---\\n");
+
+  if (valuesOf("--agent").includes("claude-code")) {
+    const link = join(process.env.HOME, ".claude", "skills", skill);
+
+    mkdirSync(join(process.env.HOME, ".claude", "skills"), { recursive: true });
+    rmSync(link, { force: true });
+    symlinkSync(folder, link, "junction");
+  }
+}
+`;
+
+/**
+ * Makes the folder of stand-in programs, so no test needs the network or a GitHub login.
+ * @param {string} root the sandbox's temp folder
+ * @returns {string} the folder, for the front of PATH
+ */
+const makeStandIns = (root) => {
+  const directory = join(root, "bin");
+  const program = join(directory, "stand-in.mjs");
+
+  mkdirSync(directory);
+  writeFileSync(program, STAND_IN_PROGRAM);
+
+  for (const name of ["gh", "npx"]) {
+    writeFileSync(join(directory, name), `#!/bin/sh\nexec "${process.execPath}" "${program}" ${name} "$@"\n`, {
+      mode: 0o755,
+    });
+    writeFileSync(join(directory, `${name}.cmd`), `@"${process.execPath}" "${program}" ${name} %*\r\n`);
+  }
+
+  return directory;
+};
+
+/**
+ * What was run through the stand-ins, in order.
+ * @param {Sandbox} sandbox the sandbox they are in
+ * @returns {string[][]} each call: the program's name, then its arguments
+ */
+export const standInCalls = (sandbox) => {
+  const file = join(sandbox.root, "bin", "calls.jsonl");
+
+  return existsSync(file)
+    ? readFileSync(file, "utf8").trim().split("\n").map((line) => JSON.parse(line))
+    : [];
+};
 
 /**
  * A temp folder shaped like a real machine: projects/ with a copy of this repo in it, and a fake home.
@@ -79,11 +173,16 @@ export const makeSandbox = ({ withCli = false, folderName = "claude-rules-test-"
 
   /** @type {NodeJS.ProcessEnv} */
   const env = {
-    PATH: process.env.PATH,
+    PATH: `${makeStandIns(root)}${delimiter}${process.env.PATH}`,
     HOME: home,
     USERPROFILE: home,
     GIT_CONFIG_GLOBAL: globalGitConfig,
     GIT_CONFIG_NOSYSTEM: "1",
+
+    // After a commit, git cleans up in the background. Its lock file could then appear while a test compares folders.
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "maintenance.auto",
+    GIT_CONFIG_VALUE_0: "false",
     GIT_AUTHOR_NAME: "Test",
     GIT_AUTHOR_EMAIL: "test@example.com",
     GIT_COMMITTER_NAME: "Test",
@@ -226,7 +325,7 @@ afterEach(() => {
  * @param {ScriptedAnswer[]} answers the answers to give, in order
  * @returns {ScriptedAsker} the asker, with the questions it was asked and the answers left over
  */
-export const makeScriptedAsker = (answers) => {
+const makeScriptedAsker = (answers) => {
   /**
    * Finds the item a scripted answer names.
    * @param {import("../lib/picker.mjs").PickItem[]} items the list's items
@@ -293,15 +392,24 @@ export const makeScriptedAsker = (answers) => {
  * records nothing.
  * @param {Sandbox} sandbox the sandbox to run in
  * @param {{ answers?: ScriptedAnswer[], options?: Partial<{ yes: boolean, dryRun: boolean }>, args?: string[],
- *           cwd?: string, platform?: NodeJS.Platform }} [overrides] the answers, flags, arguments, folder and
- *   operating system to use instead of the defaults
+ *           cwd?: string, platform?: NodeJS.Platform, gitVersion?: string | null }} [overrides] the answers,
+ *   flags, arguments, folder, operating system and Git version to use instead of the defaults. A Git version of null
+ *   means Git isn't installed. On a Mac the default system is
+ *   Linux, so a test means the same on every computer; a test of the Mac's own steps asks for "darwin"
  * @returns {{ context: import("../lib/contract.mjs").Context, ui: RecordingUi, scriptedAsk: ScriptedAsker,
  *   controller: AbortController }} the context, its recording terminal, the scripted asker, and the run's abort
  *   controller
  */
 export const makeContext = (
   sandbox,
-  { answers = [], options = {}, args = [], cwd = sandbox.projectsDirectory, platform = process.platform } = {},
+  {
+    answers = [],
+    options = {},
+    args = [],
+    cwd = sandbox.projectsDirectory,
+    platform = isMac(process.platform) ? "linux" : process.platform,
+    gitVersion,
+  } = {},
 ) => {
   const controller = new AbortController();
   const ui = makeRecordingUi();
@@ -318,15 +426,17 @@ export const makeContext = (
       })
     : scripted;
 
+  const git = createGit({ env: sandbox.env, signal: controller.signal });
+
   /** @type {import("../lib/contract.mjs").Context} */
   const context = {
     layout: sandbox.layout,
     files: createFiles({ platform }),
-    git: createGit({ env: sandbox.env, signal: controller.signal }),
+    git: gitVersion === undefined ? git : { ...git, version: async () => gitVersion },
     ask,
     ui,
     signal: controller.signal,
-    options: { yes: false, dryRun: false, debug: false, ...options },
+    options: { yes: false, dryRun: false, ...options },
     args,
     cwd,
     env: sandbox.env,

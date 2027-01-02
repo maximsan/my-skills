@@ -29,13 +29,14 @@ import { missingExcludeLines, withExcludeLines } from "../lib/exclude-lines.mjs"
 import { notIgnoredPaths } from "../../../cli/lib/git.mjs";
 import { displayPath, relativeInside, toImportLine } from "../../../cli/lib/layout.mjs";
 import {
+  describeStrayLinks,
   isSkillLinkPath,
   ownedSkillPaths,
   readSkillLinks,
   removeLinkCommand,
   skillFolderPath,
 } from "../lib/skill-links.mjs";
-import { countSkills } from "../lib/projects-folder.mjs";
+import { describeSkillCount } from "../lib/projects-folder.mjs";
 import { plural } from "../../../cli/lib/text.mjs";
 import { taskFlowLayout } from "../lib/layout.mjs";
 
@@ -48,7 +49,7 @@ import { taskFlowLayout } from "../lib/layout.mjs";
  * @typedef {object} RepositoryFacts
  * @property {boolean} isRepository whether the app folder is a git repository
  * @property {string[]} committedFolders the entries of APP_FOLDERS the repo already tracks files in. They belong to
- *   the app, so they're left alone: no ignore line, no Exemplars.
+ *   the app, so they're left alone: no ignore line.
  * @property {import("../lib/skill-links.mjs").SkillLinks} skillLinks what the app's .claude/skills holds
  * @property {string[]} committedSkillPaths the link paths of ours that git tracks, or tracks files inside, e.g.
  *   ".claude/skills/debug"; for our one folder link, ".claude/skills" itself
@@ -111,17 +112,6 @@ const describePaths = (paths) => {
 
   return [...others, ...(hasSkillLinks ? [`the skill links in ${SKILLS_FOLDER}/`] : [])].join(", ");
 };
-
-/**
- * Skill folders as messages count them: only those with a SKILL.md, so the number matches setup's and doctor's. A
- * folder the skills share is linked as well, without being counted.
- * @param {import("../lib/layout.mjs").TaskFlowLayout} layout where this repo's skills are
- * @param {import("../../../cli/lib/files.mjs").Files} files reads the skills folder
- * @param {string[]} names the skill folders' names
- * @returns {string} e.g. "12 skills"
- */
-const countSkillFolders = (layout, files, names) =>
-  plural(countSkills(layout, files, names), "skill");
 
 /**
  * The ignore lines one app needs: one for each path it owns.
@@ -308,24 +298,14 @@ export const linkSkills = ({ layout: coreLayout, files, platform }, directory, r
         : "";
 
       if (skillLinks.toLink.length > 0) {
-        return { status: "todo", reason: `link ${countSkillFolders(layout, files, skillLinks.toLink)}${appOwn}` };
+        return { status: "todo", reason: `link ${describeSkillCount(layout, files, skillLinks.toLink)}${appOwn}` };
       }
 
       if (skillLinks.stray.length > 0) {
-        const stray = skillLinks.stray.map(({ name, target }) => `${name} → ${displayPath(target)}`).join(", ");
-        const remove = skillLinks.stray
-          .map(({ name }) => removeLinkCommand(join(folderPath, name), platform))
-          .join("; ");
-
-        return {
-          status: "blocked",
-          reason: `${plural(skillLinks.stray.length, "link")} not to this repo's skills: ${stray}`,
-          fix: `If they're left from a moved repo folder, or a removed skill, remove them, then run add-app `
-            + `again: ${remove}`,
-        };
+        return describeStrayLinks(skillLinks.stray, folderPath, platform, "add-app again");
       }
 
-      return { status: "done", reason: `${countSkillFolders(layout, files, skillLinks.linked)} linked${appOwn}` };
+      return { status: "done", reason: `${describeSkillCount(layout, files, skillLinks.linked)} linked${appOwn}` };
     },
     apply: () => {
       if (skillLinks.kind !== "folder") {
@@ -336,7 +316,7 @@ export const linkSkills = ({ layout: coreLayout, files, platform }, directory, r
         files.createDirectoryLink(skillFolderPath(layout, files, name), join(folderPath, name));
       }
 
-      return `linked ${countSkillFolders(layout, files, skillLinks.toLink)}`;
+      return `linked ${describeSkillCount(layout, files, skillLinks.toLink)}`;
     },
   };
 };

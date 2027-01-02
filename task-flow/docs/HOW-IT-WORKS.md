@@ -129,26 +129,30 @@ Each kind of rule has its own home:
 |---|---|---|
 | **How to work** — applies to every project | "read the code, don't guess it" | `rules/common.md` |
 | **How a task runs** — applies to one way of working | "print the three lines first" | `task-flow/rules/task-flow.md` |
-| **How we write React** — applies to all your React projects | "no data fetching inside useEffect" | `rules/react.md` |
+| **How we write React** — applies to all your React projects | "no data fetching in a component body" | `rules/react.md` |
 | **How microfrontends behave** — applies to all your federated apps | "nothing on `window`" | `rules/microfrontend.md` |
 | **How we type things** — applies to all your TypeScript | "parse at the boundary, don't assert past it" | `rules/typescript.md` |
 | **This project only** | build command, folder layout, known traps | that repo's `CLAUDE.local.md` + `docs/ai/` |
 
 The test: **if you can't say it without naming a specific project, it goes one level down.**
-"Named exports only" is a React rule. "The old `widgets/` folder still uses default exports" is a project fact.
+"Every fetch renders a loading state and an error state" is a React rule. "The old `widgets/` folder has no error
+states yet" is a project fact.
 
 ### Nothing gets committed
 
 This is all yours — local files, never pushed. [The layout](SETUP.md#1-put-this-repo-next-to-your-apps) in SETUP.md
 shows where each file goes.
 
-The shared rules go in a `CLAUDE.md` one level **above** your apps. There it applies to every app, and to nothing
-else on the machine. It sits outside every repo, so it can't be committed by accident and needs no ignore rule.
+The shared rules load from `~/.claude/CLAUDE.md`, Claude Code's own file for every repo on the computer. It sits outside
+every repo, so it can't be committed by accident and needs no ignore rule.
 Your notes about each app go in `CLAUDE.local.md`, next to the app's own `CLAUDE.md`. Claude Code loads both, and
 the app's `CLAUDE.md` stays exactly as it is.
 
-The real text stays in this repo, where git tracks it. `projects/CLAUDE.md` is one `@` pointer line for each rules
-file. The skills are linked twice, once for each place Claude can start:
+The real text stays in this repo, where git tracks it. `setup` joins the common rules and the task flow's rules into one
+file, `generated/AGENTS.md`, and `~/.claude/CLAUDE.md` leads to it: a link on Mac and Linux, one `@` line on Windows.
+Run `setup` again after a rule changes, or after `git pull`, and answer `y` to "Turn on the task flow?" again.
+
+The skills are linked twice, once for each place Claude can start:
 
 - `projects/.claude/skills` holds one link per skill, which `setup` makes.
 - Each app's `.claude/skills` holds one link per skill, which `add-app` makes.
@@ -156,7 +160,7 @@ file. The skills are linked twice, once for each place Claude can start:
 Both get a link to `task-flow/skills/shared` too: the files several task skills read. The task skills, their shared
 files and `rework` live in `task-flow/skills/`; the other skills live in `skills/`.
 
-So there's one copy of everything. A new skill reaches the links the next time `setup` or `add-app` runs.
+So there's one copy of everything to edit. A new skill reaches the links the next time `setup` or `add-app` runs.
 
 `claude-rules`, the setup tool in this repo, does all of this: `setup` once per computer, with the task flow turned
 on, then `add-app` once per app. [SETUP.md](SETUP.md) has the commands to install it.
@@ -258,8 +262,10 @@ projects/.claude/skills/<name>/SKILL.md   Claude started in the projects folder 
 Claude Code reads skills from a folder above the one it starts in only when that folder isn't a git repo. An app is
 its own repo, so started there, it sees only the app's links. Started in the projects folder, it sees the projects
 links, and adds an app's copies, named like `my-app:debug`, once it opens a file in that app. Both copies are the same
-files. Linking here rather than in `~/.claude/skills` keeps the skills out of your other repos. The app's links are
-kept out of git, like your notes.
+files. The app's links are kept out of git, like your notes.
+
+On Windows and Linux, `setup` links nothing from the skills repo into `~/.claude/skills`, so these skills stay out of
+your other repos. On a Mac, it links them there too, so every repo has them.
 
 Type `/debug` to use one, or let it load itself from its description. **Don't count on it loading itself** — the
 routing lines at the top of `task-flow/rules/task-flow.md` force it to list which skills it picked and rejected at the start of

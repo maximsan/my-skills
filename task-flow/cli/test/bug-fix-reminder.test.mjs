@@ -7,7 +7,7 @@ import { dirname, join, sep } from "node:path";
 import { describe, test } from "vitest";
 import { fileURLToPath } from "node:url";
 import { mentionsBug, REMINDER, reminderFor } from "../lib/bug-fix-reminder.mjs";
-import { reminderHook } from "../../../cli/machine-setup/claude-settings.mjs";
+import { reminderHook } from "../lib/reminder-settings.mjs";
 import { resolveLayout } from "../../../cli/lib/layout.mjs";
 import { taskFlowLayout } from "../lib/layout.mjs";
 

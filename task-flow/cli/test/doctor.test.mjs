@@ -2,7 +2,7 @@
 // `doctor` against a throwaway projects folder: it reports, and never changes anything.
 
 import assert from "node:assert/strict";
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { addApp } from "../commands/add-app.mjs";
@@ -45,9 +45,9 @@ const setUpEverything = async (appOptions = {}) => {
   return directory;
 };
 
-/** Turns the task flow on with nothing else in place: projects/CLAUDE.md loads only the task flow's rules. */
+/** The task flow on with nothing else in place, as a line from an older setup in projects/CLAUDE.md leaves it. */
 const turnOnOnly = () => {
-  writeFileSync(sandbox.layout.sharedRulesFile, `${toImportLine(sandbox.layout.taskFlowRulesFile)}\n`);
+  writeFileSync(sandbox.layout.projectsClaudeFile, `${toImportLine(sandbox.layout.taskFlowRulesFile)}\n`);
 };
 
 test("while the task flow is off, doctor checks the tools, says it's off, and finds no task flow problem", async () => {
@@ -66,7 +66,7 @@ test("with the task flow on and nothing else in place, everything that's missing
   const { exitCode, output } = await runDoctor();
 
   assert.equal(exitCode, EXIT_CODES.FAILED);
-  assert.match(output, /✖ Shared rules in .* — not set up: .*doesn't have .*common\.md yet/);
+  assert.match(output, /✖ Shared rules in ~\/\.claude\/CLAUDE\.md — not set up: the file doesn't exist yet/);
   assert.match(output, /Fix: Run claude-rules setup\./);
   assert.match(output, /✖ Skill links in .* — not set up/);
   assert.match(output, /✖ Apps — not set up: no app is set up yet/);
@@ -81,6 +81,7 @@ test("the bug-fix reminder is missing before setup, with setup as the fix, and O
   assert.match(before.output, /Bug-fix reminder in .*\/\.claude\/settings\.json — not set up: add the reminder/);
   assert.match(before.output, /Fix: Run claude-rules setup\./);
 
+  rmSync(sandbox.layout.projectsClaudeFile);
   await setUpEverything();
 
   const after = await runDoctor();
@@ -110,7 +111,7 @@ test("after setup and add-app, the app is kept out of git, and its unfilled note
 
   const { exitCode, output } = await runDoctor();
 
-  assert.match(output, /✔ Shared rules in .* — the lines are there/);
+  assert.match(output, /✔ Shared rules in .* — the common rules and the task flow's rules are there/);
   assert.match(output, /✔ App web-shop — kept out of git: CLAUDE\.local\.md, docs\/ai\/, the skill links/);
   assert.match(output, /Claude fills in the rest of CLAUDE\.local\.md on its first task here/);
   assert.doesNotMatch(output, /App web-shop — worth a look/, "unfilled notes aren't a warning");
@@ -186,7 +187,7 @@ test("a No to Claude's import question fails doctor, names the app, and drops th
   const { exitCode, output } = await runDoctor();
 
   assert.equal(exitCode, EXIT_CODES.FAILED);
-  assert.match(output, /✖ Rules allowed in Claude Code — problem: you chose No in web-shop, so the rules don't load/);
+  assert.match(output, /✖ Rules allowed in Claude Code — problem: you chose No in web-shop, so the files its @/);
   assert.match(output, /Fix: Close Claude\. In .*\.claude\.json, under "projects"/);
   assert.doesNotMatch(output, /Not checked:/, "the file answered, so the reminder isn't needed");
 });
@@ -221,12 +222,44 @@ test("a repo path with a space is a warning about @ imports, not a line that poi
   assert.doesNotMatch(output, /point at nothing/);
 });
 
+test("a rule changed in the repo since setup is not set up, with setup as the fix", async () => {
+  await setUpEverything();
+  writeFileSync(sandbox.layout.commonRulesFile, "# A new common rule\n");
+
+  const { output } = await runDoctor();
+
+  assert.match(output, /✖ Shared rules in .* — not set up: a rule changed since it was built/);
+});
+
+test("rules someone edited are reported, even when the text went above the first line", async () => {
+  await setUpEverything();
+
+  const rules = readFileSync(sandbox.layout.instructionsFile, "utf8");
+
+  writeFileSync(sandbox.layout.instructionsFile, `My own new rule.\n${rules}`);
+
+  const { output } = await runDoctor();
+
+  assert.match(output, /✖ Shared rules in .* — not set up: someone edited it since it was built/);
+});
+
+test("a line of your own in projects/CLAUDE.md that points at nothing is a problem", async () => {
+  await setUpEverything();
+  writeFileSync(sandbox.layout.projectsClaudeFile, "@gone.md\n");
+
+  const { output } = await runDoctor();
+
+  assert.match(output, /these @ lines in projects\/CLAUDE\.md point at nothing: gone\.md/);
+});
+
 test("doctor never writes anything", async () => {
   await setUpEverything();
 
   const before = snapshotFolder(sandbox.root);
 
-  await runDoctor();
+  const { output } = await runDoctor();
+
+  assert.match(output, /App web-shop/, "every check ran");
   assert.deepEqual(snapshotFolder(sandbox.root), before);
 });
 
@@ -240,5 +273,80 @@ test("a link elsewhere at the projects-level skills folder is pointed out, for s
 
   const { output } = await runDoctor();
 
-  assert.match(output, /Skill links in .* — .*other-skills/);
+  assert.match(output, /Skill links in .* — problem: it's a link to .*other-skills/);
+});
+
+test("an app's rule line that points at nothing fails doctor", async () => {
+  const directory = await setUpEverything();
+
+  appendFileSync(join(directory, "CLAUDE.local.md"), "\n@gone.md\n");
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /App web-shop — problem: these @ lines point at nothing: gone\.md/);
+});
+
+test("notes the app's .gitignore un-ignores fail doctor", async () => {
+  const directory = await setUpEverything();
+
+  writeFileSync(join(directory, ".gitignore"), "!CLAUDE.local.md\n");
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /App web-shop — problem: CLAUDE\.local\.md is un-ignored by \.gitignore:1/);
+});
+
+test("a reminder that runs but prints nothing is a problem", async () => {
+  await setUpEverything();
+  writeFileSync(sandbox.layout.bugFixReminderScript, "");
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /running it, it ran but didn't print the reminder/);
+});
+
+test("an app git can't read is one problem row, and the other checks still show", async () => {
+  const directory = await setUpEverything();
+
+  writeFileSync(join(directory, ".git", "config"), "[core\n");
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /✖ App web-shop — problem: git can't read the repository/);
+  assert.match(output, /Rules allowed in Claude Code/);
+});
+
+test("a No for the projects folder fails doctor", async () => {
+  await setUpEverything();
+  writeFileSync(join(sandbox.home, ".claude.json"), JSON.stringify({ projects: { [sandbox.projectsDirectory]: {
+    hasClaudeMdExternalIncludesApproved: false,
+    hasClaudeMdExternalIncludesWarningShown: true,
+  } } }));
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /you chose No in projects/);
+});
+
+test("doctor lists Node, Git and the command", async () => {
+  const { output } = await runDoctor();
+
+  assert.match(output, /✔ Node \d+ or newer — v/);
+  assert.match(output, /✔ git — \d/);
+  assert.match(output, /! The claude-rules command — worth a look: not installed/);
+});
+
+test("a skill link left from a moved repo fails doctor", async () => {
+  await setUpEverything();
+  symlinkSync(join(sandbox.layout.skillsSource, "gone"), join(sandbox.layout.skillsLink, "gone"), "junction");
+
+  const { exitCode, output } = await runDoctor();
+
+  assert.equal(exitCode, EXIT_CODES.FAILED, output);
+  assert.match(output, /Skill links in .* — problem: 1 link not to this repo's skills: gone/);
 });

@@ -4,7 +4,7 @@
 // CLAUDE.local.md is Claude Code's file for personal, per-project notes: it loads right after the project's own
 // CLAUDE.md, which we never touch. It starts with NOTES_MARKER so this tool can recognise the files it wrote.
 
-import { isSameLine } from "../../../cli/lib/text.mjs";
+import { CRLF, isSameLine, LINE_BREAK, LINE_FEED } from "../../../cli/lib/text.mjs";
 
 /** First line of every notes file this tool writes. Current Claude Code strips HTML comments, so it costs nothing. */
 export const NOTES_MARKER = "<!-- claude-rules: app-notes -->";
@@ -44,9 +44,6 @@ const IMPORT_LINE = /^@(?<target>\S.*)$/;
 /** The characters that mean something special inside a regular expression. */
 const REGEXP_SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\]/g;
 
-const LINE_BREAK = /\r?\n/;
-const CRLF = /\r\n/g;
-const LINE_FEED = /\n/g;
 const LEADING_LF = /^\n/;
 
 /**
@@ -250,20 +247,17 @@ export const leftoverBySection = (notes, template) => {
 };
 
 /**
- * The leftover placeholders as one short line, for the recap and doctor.
- * @param {{ section: string, placeholders: string[] }[]} sections the leftovers by heading, from leftoverBySection()
- * @returns {string} e.g. "Commands (<run one test>, <format>), Where things are"
+ * One section's leftover placeholders as a short line, for add-app's recap.
+ * @param {{ section: string, placeholders: string[] }} leftover one heading's leftovers, from leftoverBySection()
+ * @returns {string} e.g. "Commands (<run one test>, <format>)", or only the heading
  */
-export const describeLeftover = (sections) =>
-  sections
-    .map(({ section, placeholders }) => {
-      // In prose sections the placeholders are long sentences; the heading alone says enough.
-      const areShort = placeholders.every((placeholder) => placeholder.length <= SHORT_PLACEHOLDER_MAX_LENGTH);
-      const areFew = placeholders.length <= MAX_PLACEHOLDERS_LISTED;
+export const describeLeftover = ({ section, placeholders }) => {
+  // In prose sections the placeholders are long sentences; the heading alone says enough.
+  const areShort = placeholders.every((placeholder) => placeholder.length <= SHORT_PLACEHOLDER_MAX_LENGTH);
+  const areFew = placeholders.length <= MAX_PLACEHOLDERS_LISTED;
 
-      return areShort && areFew ? `${section} (${placeholders.join(", ")})` : section;
-    })
-    .join(", ");
+  return areShort && areFew ? `${section} (${placeholders.join(", ")})` : section;
+};
 
 /**
  * The paths a file imports with `@` lines. Lines inside code fences are skipped, as Claude skips them. A path is read

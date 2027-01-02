@@ -134,7 +134,7 @@ export const addApp = {
 
     return [
       `Still empty in ${NOTES_FILE}. Claude fills these in on its first task in ${app.name}, then asks you to check:`,
-      ...sections.map((section) => `  - ${describeLeftover([section])}`),
+      ...sections.map((leftover) => `  - ${describeLeftover(leftover)}`),
     ];
   },
 
@@ -149,7 +149,13 @@ export const addApp = {
     command: "add-app",
   },
 
-  nextStep: ({ layout }, survey) =>
-    `start a task: ${COMMAND_NAME} new-task ${survey.facts.app.name}. The first time Claude starts in `
-    + `${survey.facts.app.name}, it asks to approve imports from ${layout.repoFolderName}/rules/…: choose Yes.`,
+  nextStep: ({ layout }, survey, answers) => {
+    const { name } = survey.facts.app;
+    const startTask = `start a task: ${COMMAND_NAME} new-task ${name}`;
+
+    return answers.chosenStacks.length > 0
+      ? `${startTask}. The first time Claude starts in ${name}, it asks to approve imports from `
+      + `${layout.repoFolderName}/rules/…: choose Yes.`
+      : startTask;
+  },
 };

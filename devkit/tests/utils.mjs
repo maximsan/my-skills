@@ -5,11 +5,15 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { DAY_MS } from "../lib/shared/index.mjs";
+import { DAY_MS, HOST_RULES, isNotPermitted } from "../lib/shared/index.mjs";
+import { platformRules } from "../lib/shared/platform.mjs";
 
 const GIT_IDENTITY = ["-c", "user.name=test", "-c", "user.email=test@example.com"];
 const DEFAULT_IGNORE = "node_modules/\ndist/\n";
 const DEFAULT_CONTENT = "x";
+
+/** Whether the tests run on Windows. */
+export const ON_WINDOWS = HOST_RULES === platformRules("win32");
 
 /**
  * Run git in `cwd` with a fixed identity.
@@ -85,7 +89,7 @@ export const FILE_LINK_SKIP = (() => {
 
     return false;
   } catch (err) {
-    if (/** @type {NodeJS.ErrnoException} */ (err).code !== "EPERM") {
+    if (!isNotPermitted(err)) {
       throw err;
     }
 

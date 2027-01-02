@@ -15,8 +15,9 @@ const TASK_FLOW_FOLDER = "task-flow";
 /**
  * @typedef {object} TaskFlowPaths
  * @property {string} projectsDirectory the folder holding this repo and the apps
- * @property {string} sharedRulesFile projects/CLAUDE.md, which applies to every app below it
- * @property {string} taskFlowRulesFile the task-folder workflow, which the shared file points at too
+ * @property {string} projectsClaudeFile projects/CLAUDE.md, where an older setup loaded the rules from
+ * @property {string} taskFlowRulesFile the task-folder workflow, joined into the instruction file while the task flow
+ *   is on
  * @property {string} skillsLink projects/.claude/skills, for Claude started in the projects folder. It holds one link
  *   per skill, as each app's .claude/skills does
  * @property {string} taskFlowSkillsSource the task flow's own skills: the task skills, their shared files and rework
@@ -43,7 +44,7 @@ export const taskFlowLayout = (layout) => {
   return {
     ...layout,
     projectsDirectory,
-    sharedRulesFile: join(projectsDirectory, "CLAUDE.md"),
+    projectsClaudeFile: join(projectsDirectory, "CLAUDE.md"),
     taskFlowRulesFile: join(taskFlowDirectory, "rules", "task-flow.md"),
     skillsLink: join(projectsDirectory, ".claude", "skills"),
     taskFlowSkillsSource,

@@ -6,9 +6,10 @@
 // "nothing changes before you confirm" is enforced by the code rather than promised in a comment.
 //
 // All operations are synchronous on purpose. Each one is small, and a synchronous write can't be interrupted
-// halfway by Ctrl+C, which is part of what "nothing is half-written" rests on.
+// halfway by Ctrl+C, which is part of why no file this tool writes is half-written.
 
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   lstatSync,
@@ -19,12 +20,15 @@ import {
   realpathSync,
   renameSync,
   rmdirSync,
+  rmSync,
   statSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { TRAILING_SLASHES } from "./layout.mjs";
+import { isWindows, toComparablePath } from "./platform.mjs";
 
 /** Suffix of the temporary file an atomic write goes through. Fixed, so a leftover one is recognisable. */
 export const TEMPORARY_SUFFIX = ".claude-rules-tmp";
@@ -32,14 +36,14 @@ export const TEMPORARY_SUFFIX = ".claude-rules-tmp";
 /** The `\\?\` prefix Windows puts on junction targets. */
 const WINDOWS_PREFIX = /^\\\\\?\\/;
 
-/** Slashes at the end of a path, which would stop two paths from comparing equal. */
-const TRAILING_SLASHES = /[\\/]+$/;
-
 /** The colons and dot in an ISO time, which can't go in a Windows file name. */
 const ISO_TIME_SEPARATORS = /[:.]/g;
 
 /** The `.bak` at the end of a backup's name. */
 const BACKUP_EXTENSION = /\.bak$/;
+
+/** The part of a file's mode that holds its permissions; the rest says what kind of file it is. */
+const PERMISSION_BITS = 0o777;
 
 /** The number added when a timestamped backup name is already taken: `<name>.<timestamp>.2.bak`. */
 const FIRST_NUMBERED_COPY = 2;
@@ -74,6 +78,8 @@ export const withoutWindowsPrefix = (target) => target.replace(WINDOWS_PREFIX, "
  * @property {(path: string, options?: { intoFolder?: string }) => string} backUp copies a file before it changes
  * @property {(path: string) => void} createDirectory creates a folder
  * @property {(target: string, linkPath: string) => void} createDirectoryLink creates a link to a folder
+ * @property {(target: string, linkPath: string) => void} createFileLink puts a link to a file at a path, in place of
+ *   any file or link there
  * @property {(path: string) => void} removeEmptyDirectory removes a folder only if it is empty
  * @property {(path: string) => void} removeLink removes a link, leaving the folder it points at
  * @property {<T>(work: () => Promise<T>) => Promise<T>} withWritesLocked runs `work` with every write turned into
@@ -160,11 +166,8 @@ export const createFiles = ({ platform }) => {
    *   Links are not followed: callers resolve them first
    */
   const isSamePath = (first, second) => {
-    const normalise = (/** @type {string} */ path) => {
-      const resolved = resolve(withoutWindowsPrefix(path)).replace(TRAILING_SLASHES, "");
-
-      return platform === "win32" ? resolved.toLowerCase() : resolved;
-    };
+    const normalise = (/** @type {string} */ path) =>
+      toComparablePath(resolve(withoutWindowsPrefix(path)).replace(TRAILING_SLASHES, ""), platform);
 
     return normalise(first) === normalise(second);
   };
@@ -197,19 +200,57 @@ export const createFiles = ({ platform }) => {
   };
 
   /**
-   * Writes through a temporary file and a rename, so the file is always either the old version or the new one.
+   * Follows links to a file that doesn't exist yet, which has no real path. A link's target counts from the real folder
+   * the link is in, so that folder is resolved first.
+   * @param {string} path a path with nothing at the end of its links
+   * @returns {string} the path the last link names, or the path itself when it is no link
+   */
+  const endOfLinks = (path) => {
+    const inRealFolder = (/** @type {string} */ link) =>
+      join(realPath(dirname(link)) ?? dirname(link), basename(link));
+    const seen = new Set();
+    let current = inRealFolder(path);
+
+    for (let info = inspectPath(current); info.kind === "link"; info = inspectPath(current)) {
+      if (seen.has(current)) {
+        throw new Error(`The links at ${path} lead back to themselves.`);
+      }
+
+      seen.add(current);
+      current = inRealFolder(info.target);
+    }
+
+    return current;
+  };
+
+  /**
+   * Writes through a temporary file and a rename, so the file is always either the old version or the new one. An
+   * existing file keeps its permissions: Codex's settings, for one, are readable only by their owner. A link stays a
+   * link: the file it leads to is written, such as settings kept in a dotfiles folder.
    * @param {string} path the file to write
    * @param {string} text the file's new contents
    */
   const writeTextAtomic = (path, text) => {
     assertWritable("write", path);
-    mkdirSync(dirname(path), { recursive: true });
 
-    const temporaryPath = `${path}${TEMPORARY_SUFFIX}`;
+    const realFile = realPath(path) ?? endOfLinks(path);
+
+    mkdirSync(dirname(realFile), { recursive: true });
+
+    const temporaryPath = `${realFile}${TEMPORARY_SUFFIX}`;
+    const mode = existsSync(realFile) ? statSync(realFile).mode & PERMISSION_BITS : undefined;
 
     try {
-      writeFileSync(temporaryPath, text, "utf8");
-      renameSync(temporaryPath, path);
+      // A file left by a run that was killed would pass its own permissions on.
+      rmSync(temporaryPath, { force: true });
+      writeFileSync(temporaryPath, text, { encoding: "utf8", mode });
+
+      // The system's umask can take permissions away from a new file, whatever mode it is written with.
+      if (mode !== undefined) {
+        chmodSync(temporaryPath, mode);
+      }
+
+      renameSync(temporaryPath, realFile);
     } catch (error) {
       // Inside an app, a leftover temp file would show up in `git status`.
       if (existsSync(temporaryPath) && statSync(temporaryPath).isFile()) {
@@ -277,6 +318,25 @@ export const createFiles = ({ platform }) => {
   };
 
   /**
+   * Puts a link to a file at a path, in place of any file or link there. The link is made beside it first, then
+   * renamed over it, so the path always holds the old file or the new link. On Windows this needs administrator
+   * rights or Developer Mode, so nothing calls it there.
+   * @param {string} target the file the link should point at
+   * @param {string} linkPath where the link goes
+   */
+  const createFileLink = (target, linkPath) => {
+    assertWritable("link", linkPath);
+    mkdirSync(dirname(linkPath), { recursive: true });
+
+    const temporaryPath = `${linkPath}${TEMPORARY_SUFFIX}`;
+
+    // A run that was killed can leave this link behind, and symlinkSync fails when something is there.
+    rmSync(temporaryPath, { force: true });
+    symlinkSync(target, temporaryPath, "file");
+    renameSync(temporaryPath, linkPath);
+  };
+
+  /**
    * Removes a folder only if it is empty. Never recursive: a folder with anything in it is someone's data.
    * @param {string} path the folder to remove
    */
@@ -292,7 +352,7 @@ export const createFiles = ({ platform }) => {
   const removeLink = (path) => {
     assertWritable("remove", path);
 
-    if (platform === "win32") {
+    if (isWindows(platform)) {
       rmdirSync(path);
     } else {
       unlinkSync(path);
@@ -327,6 +387,7 @@ export const createFiles = ({ platform }) => {
     backUp,
     createDirectory,
     createDirectoryLink,
+    createFileLink,
     removeEmptyDirectory,
     removeLink,
     withWritesLocked,

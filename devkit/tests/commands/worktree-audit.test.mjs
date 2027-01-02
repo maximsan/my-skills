@@ -18,13 +18,12 @@ import {
 } from "../../lib/commands/worktree-audit.mjs";
 import { tempWorkspace, testContext } from "../setup.mjs";
 import { HOST_RULES } from "../../lib/shared/platform.mjs";
-import { git, makeRepo, write } from "../utils.mjs";
+import { git, makeRepo, ON_WINDOWS, write } from "../utils.mjs";
 
 const { root: workspace, cleanup } = tempWorkspace("worktree-audit");
 const stateDir = join(workspace, "state");
 const CLEAN = { inUse: false, changes: 0, merged: false, onGitHub: false, recent: false };
 const NOW = Date.parse("2026-11-05T12:00:00Z");
-const ON_WINDOWS = HOST_RULES.name === "win32";
 
 afterEach(() => {
   vi.unstubAllEnvs();

@@ -14,6 +14,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isWindows } from "../cli/lib/platform.mjs";
 
 export const DOCKER_MISSING = "Docker isn't running, so the Linux tests can't run. Start Docker Desktop, then push "
   + "again.";
@@ -183,7 +184,7 @@ export const HOOK_SETTINGS = [
  * @type {Runner}
  */
 const runForReal = (program, args, { cwd, env, quiet = false } = {}) =>
-  spawnSync(program, args, { cwd, env, stdio: quiet ? "ignore" : "inherit", shell: process.platform === "win32" })
+  spawnSync(program, args, { cwd, env, stdio: quiet ? "ignore" : "inherit", shell: isWindows(process.platform) })
     .status ?? 1;
 
 /**

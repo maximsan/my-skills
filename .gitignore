@@ -11,5 +11,8 @@ CLAUDE.local.md
 # pnpm
 node_modules/
 
+# The one instruction file claude-rules setup joins from the rules
+/generated/
+
 # Agent hooks: what a hook remembers between runs
 /agents/hooks/state/

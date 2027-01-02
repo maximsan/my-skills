@@ -2,16 +2,27 @@
 // `setup` end to end, against a throwaway projects folder.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
+import { GO_AHEAD, RIGHT_FOLDER, TURN_ON, TURN_ON_TASK_FLOW } from "./answers.mjs";
 import { doctor } from "../../../cli/machine-setup/doctor.mjs";
 import { setup } from "../../../cli/machine-setup/setup.mjs";
 import { NOTES_MARKER } from "../lib/app-notes.mjs";
 import { EXIT_CODES } from "../../../cli/lib/errors.mjs";
 import { toImportLine } from "../../../cli/lib/layout.mjs";
+import { isWindows } from "../../../cli/lib/platform.mjs";
 import { runCommand } from "../../../cli/lib/runner.mjs";
-import { makeApp, makeContext, makeSandbox, snapshotFolder } from "../../../cli/test/helpers.mjs";
+import { makeApp, makeContext, makeSandbox, snapshotFolder, standInCalls } from "../../../cli/test/helpers.mjs";
 
 /** @type {import("../../../cli/test/helpers.mjs").Sandbox} */
 let sandbox;
@@ -22,12 +33,34 @@ beforeEach(() => {
 });
 afterEach(() => sandbox.cleanUp());
 
-const TURN_ON = { "Turn on the task flow?": true };
-const RIGHT_FOLDER = { "Your apps live in": true };
-const GO_AHEAD = { "Go ahead?": true };
-
-const sharedRuleLines = () =>
+/**
+ * The two lines an older setup wrote in projects/CLAUDE.md.
+ * @returns {string} the lines
+ */
+const oldRuleLines = () =>
   [sandbox.layout.commonRulesFile, sandbox.layout.taskFlowRulesFile].map(toImportLine).join("\n");
+
+/**
+ * Claude Code's global instructions, in the sandbox's home folder.
+ * @returns {string} the file's path
+ */
+const claudeInstructions = () => join(sandbox.home, ".claude", "CLAUDE.md");
+
+/** Puts the two package skills the task flow loads in place, so setup has nothing to install. */
+const putPackageSkills = () => {
+  for (const name of ["tdd", "writing-for-agents"]) {
+    const folder = join(sandbox.home, ".agents", "skills", name);
+
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "SKILL.md"), name);
+  }
+};
+
+/**
+ * The instruction file's text.
+ * @returns {string} the text
+ */
+const joinedRules = () => readFileSync(sandbox.layout.instructionsFile, "utf8");
 
 /**
  * Whether a link ends up at a folder. Both sides are resolved, since macOS's temp folder is itself behind a link.
@@ -38,13 +71,23 @@ const sharedRuleLines = () =>
 const linksTo = (link, folder) => realpathSync(link) === realpathSync(folder);
 
 test("a fresh computer: every step done, and the global git config untouched", async () => {
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
   const exitCode = await runCommand(setup, context);
 
   assert.equal(exitCode, EXIT_CODES.OK, ui.text());
-  assert.match(ui.text(), /All 3 done\./);
+  assert.match(ui.text(), /All 5 done\./);
   assert.match(ui.text(), /Next: add your first app: claude-rules add-app$/m);
-  assert.equal(readFileSync(sandbox.layout.sharedRulesFile, "utf8"), `${sharedRuleLines()}\n`);
+
+  // A Windows checkout ends the rule files' lines with \r\n; the instruction file always uses \n.
+  const commonRules = readFileSync(sandbox.layout.commonRulesFile, "utf8").replaceAll("\r\n", "\n").trim();
+
+  assert.ok(joinedRules().includes(commonRules));
+  assert.match(joinedRules(), /# How a task runs: task folders and skills/);
+  assert.equal(
+    readFileSync(claudeInstructions(), "utf8"),
+    isWindows(process.platform) ? `${toImportLine(sandbox.layout.instructionsFile)}\n` : joinedRules(),
+  );
+  assert.ok(!existsSync(sandbox.layout.projectsClaudeFile), "the rules reach Claude one way only");
   assert.ok(linksTo(join(sandbox.layout.skillsLink, "debug"), join(sandbox.layout.skillsSource, "debug")));
   assert.ok(linksTo(
     join(sandbox.layout.skillsLink, "task-plan"),
@@ -55,7 +98,7 @@ test("a fresh computer: every step done, and the global git config untouched", a
 });
 
 test("a second run finds everything already done, asks no confirmation, and doesn't repeat the rows", async () => {
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   const { context, ui, scriptedAsk } = makeContext(sandbox, { answers: [TURN_ON] });
 
@@ -66,8 +109,17 @@ test("a second run finds everything already done, asks no confirmation, and does
   assert.match(output, /Nothing to do — everything is already in place\./);
   assert.equal(scriptedAsk.questions.length, 1, "the projects folder was confirmed on the first run");
   assert.match(scriptedAsk.questions.join(), /Turn on the task flow\?/, "the task flow is asked about every time");
-  assert.equal(output.match(/Shared rules lines in/g)?.length, 1, "the rows are shown in the plan only");
+  assert.equal(output.match(/Instruction file in/g)?.length, 1, "the rows are shown in the plan only");
   assert.doesNotMatch(output, /\n\n\nNothing to do/, "one blank line between the plan and the heading");
+});
+
+test("once an app is added, setup suggests a task instead of a first app", async () => {
+  writeFileSync(join(sandbox.layout.projectsDirectory, "web-shop", "CLAUDE.local.md"), `${NOTES_MARKER}\n`);
+
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
+
+  assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
+  assert.match(ui.text(), /Next: start a task: claude-rules new-task$/m);
 });
 
 test("setup offers to add an app only while one is left to add", async () => {
@@ -78,7 +130,7 @@ test("setup offers to add an app only while one is left to add", async () => {
 
   assert.equal(setup.followUp?.question(context, answeredYes), null, "not while the task flow is off");
 
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
   assert.equal(setup.followUp?.question(context, answeredYes), "Add an app now?");
 
   /** @type {{ taskFlow: false }} */
@@ -91,31 +143,90 @@ test("setup offers to add an app only while one is left to add", async () => {
   assert.equal(setup.followUp?.question(context, answeredYes), null);
 });
 
-test("an existing CLAUDE.md keeps its content, gets the lines once, and is backed up", async () => {
-  writeFileSync(sandbox.layout.sharedRulesFile, "My own rules.\n");
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON] }).context);
-  assert.equal(readFileSync(sandbox.layout.sharedRulesFile, "utf8"), `${sharedRuleLines()}\nMy own rules.\n`);
-  assert.equal(readFileSync(`${sandbox.layout.sharedRulesFile}.bak`, "utf8"), "My own rules.\n");
-});
+test("the lines an older setup wrote go, your own text stays, and the task flow counts as on until then", async () => {
+  const oldFile = `${oldRuleLines()}\nMy own rules.\n`;
 
-test("a CLAUDE.md importing only the task flow's rules gets the missing line, and doctor asks for it", async () => {
-  const oldFile = `${toImportLine(sandbox.layout.taskFlowRulesFile)}\nMy own rules.\n`;
-
-  writeFileSync(sandbox.layout.sharedRulesFile, oldFile);
+  writeFileSync(sandbox.layout.projectsClaudeFile, oldFile);
 
   const doctorRun = makeContext(sandbox);
 
   await runCommand(doctor, doctorRun.context);
-  assert.ok(doctorRun.ui.text().includes(`doesn't have ${toImportLine(sandbox.layout.commonRulesFile)} yet`));
+  assert.match(doctorRun.ui.text(), /✖ Shared rules in ~\/\.claude\/CLAUDE\.md — not set up: /);
 
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  // The projects folder isn't asked about: the older setup asked.
+  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, GO_AHEAD] });
+
+  assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
+  assert.equal(readFileSync(sandbox.layout.projectsClaudeFile, "utf8"), "My own rules.\n");
+  assert.equal(readFileSync(`${sandbox.layout.projectsClaudeFile}.bak`, "utf8"), oldFile);
+});
+
+test("the line version 1.1.0 wrote for the task flow's rules goes too", async () => {
+  const oldRules = join(sandbox.repoRoot, "rules", "workflows", "task-flow.md");
+
+  writeFileSync(sandbox.layout.projectsClaudeFile, `${toImportLine(oldRules)}\nMy own rules.\n`);
+  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, GO_AHEAD] }).context);
+
+  assert.equal(readFileSync(sandbox.layout.projectsClaudeFile, "utf8"), "My own rules.\n");
+});
+
+test("on Windows, rule lines put in your own CLAUDE.md by hand make way for the one import line", async () => {
+  mkdirSync(dirname(claudeInstructions()), { recursive: true });
+  writeFileSync(claudeInstructions(), `${oldRuleLines()}\nMy own rules.\n`);
+
+  putPackageSkills();
+
+  const before = makeContext(sandbox, { platform: "win32" });
+
+  await runCommand(doctor, before.context);
+  assert.doesNotMatch(before.ui.text(), /The task flow is off/);
+
+  // The projects folder isn't asked about: these lines say the task flow is on already.
+  const answers = [TURN_ON, GO_AHEAD];
+
+  await runCommand(setup, makeContext(sandbox, { answers, platform: "win32" }).context);
   assert.equal(
-    readFileSync(sandbox.layout.sharedRulesFile, "utf8"),
-    `${toImportLine(sandbox.layout.commonRulesFile)}\n${oldFile}`,
-    "the common rules line goes at the top, so the common rules load first",
+    readFileSync(claudeInstructions(), "utf8"),
+    `${toImportLine(sandbox.layout.instructionsFile)}\nMy own rules.\n`,
   );
-  assert.equal(readFileSync(`${sandbox.layout.sharedRulesFile}.bak`, "utf8"), oldFile);
+});
+
+test("answering no leaves the lines an older setup wrote, since nothing else loads those rules", async () => {
+  writeFileSync(sandbox.layout.projectsClaudeFile, `${oldRuleLines()}\n`);
+
+  const { context, ui } = makeContext(sandbox, { answers: [{ "Turn on the task flow?": false }] });
+
+  assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
+  assert.equal(readFileSync(sandbox.layout.projectsClaudeFile, "utf8"), `${oldRuleLines()}\n`);
+});
+
+test("only Claude Code gets the rules, and only the two package skills the task flow loads are installed", async () => {
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
+
+  assert.deepEqual(readdirSync(sandbox.home).sort(), [".agents", ".claude"], "nothing for Codex or OpenCode");
+  assert.deepEqual(readdirSync(join(sandbox.home, ".agents", "skills")), ["tdd", "writing-for-agents"]);
+  assert.deepEqual(standInCalls(sandbox).map(([name]) => name), ["npx"], "gh's sign-in isn't checked");
+});
+
+test("on Windows, your own CLAUDE.md gets one import line, keeps its text, and is backed up", async () => {
+  mkdirSync(dirname(claudeInstructions()), { recursive: true });
+  writeFileSync(claudeInstructions(), "My own rules.\n");
+
+  const run = (/** @type {import("../../../cli/test/helpers.mjs").ScriptedAnswer[]} */ answers) =>
+    runCommand(setup, makeContext(sandbox, { answers, platform: "win32" }).context);
+
+  // npx is a .cmd file on Windows, so only Windows itself can start it in this mode.
+  putPackageSkills();
+
+  assert.equal(await run(TURN_ON_TASK_FLOW), EXIT_CODES.OK);
+  assert.equal(
+    readFileSync(claudeInstructions(), "utf8"),
+    `${toImportLine(sandbox.layout.instructionsFile)}\nMy own rules.\n`,
+  );
+  assert.equal(readFileSync(`${claudeInstructions()}.bak`, "utf8"), "My own rules.\n");
+  assert.equal(await run([TURN_ON]), EXIT_CODES.OK, "and a second run has nothing to do");
+  assert.deepEqual(readdirSync(sandbox.home).sort(), [".agents", ".claude"], "nothing for Codex or OpenCode");
+  assert.deepEqual(standInCalls(sandbox), [], "gh's sign-in isn't checked");
 });
 
 test("a rule file missing from this repo is blocked, and the message names it", async () => {
@@ -131,7 +242,7 @@ test("a real skills folder with files in it is never deleted: the links go in be
   mkdirSync(sandbox.layout.skillsLink, { recursive: true });
   writeFileSync(join(sandbox.layout.skillsLink, "my-skill.md"), "mine");
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.equal(readFileSync(join(sandbox.layout.skillsLink, "my-skill.md"), "utf8"), "mine");
@@ -142,7 +253,7 @@ test("the one link setup made before, for the whole skills folder, becomes one l
   mkdirSync(join(sandbox.projectsDirectory, ".claude"));
   symlinkSync(sandbox.layout.skillsSource, sandbox.layout.skillsLink, "junction");
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.match(ui.text(), /replace the one link with one link per skill/);
@@ -168,6 +279,31 @@ test("a link elsewhere is never replaced without a yes", async () => {
   assert.ok(linksTo(sandbox.layout.skillsLink, elsewhere));
 });
 
+test("after a yes, a link elsewhere becomes one link per skill, and the folder it led to stays", async () => {
+  const elsewhere = join(sandbox.root, "someone-elses-skills");
+
+  mkdirSync(elsewhere);
+  writeFileSync(join(elsewhere, "notes.md"), "theirs");
+  mkdirSync(join(sandbox.projectsDirectory, ".claude"));
+  symlinkSync(elsewhere, sandbox.layout.skillsLink, "junction");
+
+  const replace = { "Replace it with a link to this repo's skills?": true };
+  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, replace, GO_AHEAD] });
+
+  assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
+  assert.ok(linksTo(join(sandbox.layout.skillsLink, "debug"), join(sandbox.layout.skillsSource, "debug")));
+  assert.deepEqual(readdirSync(elsewhere), ["notes.md"]);
+});
+
+test("a git worktree stops setup before any question", async () => {
+  writeFileSync(join(sandbox.repoRoot, ".git"), "gitdir: /repo/.git/worktrees/build-setup\n");
+
+  const { context, ui } = makeContext(sandbox);
+
+  assert.equal(await runCommand(setup, context), EXIT_CODES.FAILED);
+  assert.match(ui.text(), /This copy of the repo is a git worktree/);
+});
+
 test("answering no to the task flow links and writes nothing, and asks nothing else", async () => {
   const before = snapshotFolder(sandbox.root);
   const { context, ui, scriptedAsk } = makeContext(sandbox, { answers: [{ "Turn on the task flow?": false }] });
@@ -184,10 +320,10 @@ test("--dry-run shows the plan and writes nothing", async () => {
   const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER], options: { dryRun: true } });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK);
-  assert.match(ui.text(), /^ {2}1 {2}Shared rules lines in projects\/CLAUDE\.md — create it, with the lines$/m);
+  assert.match(ui.text(), /^ {2}1 {2}Instruction file in .* — join rules\/common\.md and task-flow\/rules\//m);
   assert.match(
     ui.text(),
-    /^ {2}2 {2}Skill links in projects\/\.claude\/skills\/ — link \d+ skills$/m,
+    /^ {2}3 {2}Skill links in projects\/\.claude\/skills\/ — link create, debug, .*task-plan/m,
     "the plan says what it will do, once",
   );
   assert.match(ui.text(), /Dry run: nothing was changed\./);
@@ -235,13 +371,22 @@ const scriptPath = () => sandbox.layout.bugFixReminderScript.split(sep).join("/"
 const ourEntry = () => ({ type: "command", command: `node "${scriptPath()}"`, timeout: 5 });
 
 /**
+ * Puts a settings file of yours in place before setup runs.
+ * @param {string} text the file's text
+ */
+const writeSettings = (text) => {
+  mkdirSync(dirname(settingsFile()), { recursive: true });
+  writeFileSync(settingsFile(), text);
+};
+
+/**
  * The parsed settings file.
  * @returns {{ model?: string, hooks: { UserPromptSubmit: object[] } }} the settings
  */
 const readSettings = () => JSON.parse(readFileSync(settingsFile(), "utf8"));
 
 test("with no settings file, the reminder hook is the whole new file", async () => {
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   assert.deepEqual(readSettings(), { hooks: { UserPromptSubmit: [{ hooks: [ourEntry()] }] } });
 });
@@ -249,9 +394,8 @@ test("with no settings file, the reminder hook is the whole new file", async () 
 test("your own settings and hooks are kept, the old file is backed up, and a second run changes nothing", async () => {
   const own = { model: "opus", hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "my-hook" }] }] } };
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify(own));
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  writeSettings(JSON.stringify(own));
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   const settings = readSettings();
 
@@ -268,10 +412,9 @@ test("your own settings and hooks are kept, the old file is backed up, and a sec
 test("an entry in the old form, with the script in args, becomes one command line", async () => {
   const old = { type: "command", command: "node", args: [sandbox.layout.bugFixReminderScript], timeout: 5 };
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [old] }] } }));
+  writeSettings(JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [old] }] } }));
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.deepEqual(readSettings(), { hooks: { UserPromptSubmit: [{ hooks: [ourEntry()] }] } });
@@ -282,10 +425,9 @@ test("a bare node left by Claude Code 2.1.39 beside a hand-fixed entry becomes t
   const bare = { type: "command", command: "node", timeout: 5 };
   const groups = [{ hooks: [bare] }, { hooks: [ourEntry()] }];
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify({ model: "opus", hooks: { UserPromptSubmit: groups } }));
+  writeSettings(JSON.stringify({ model: "opus", hooks: { UserPromptSubmit: groups } }));
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.match(ui.text(), /keep one reminder entry and remove the copies/);
@@ -295,9 +437,8 @@ test("a bare node left by Claude Code 2.1.39 beside a hand-fixed entry becomes t
 test("node with arguments of your own is your hook, and is kept", async () => {
   const own = { type: "command", command: "node", args: ["/home/me/my-hook.mjs"] };
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [own] }] } }));
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  writeSettings(JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [own] }] } }));
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   assert.deepEqual(readSettings().hooks.UserPromptSubmit, [{ hooks: [own] }, { hooks: [ourEntry()] }]);
 });
@@ -305,10 +446,9 @@ test("node with arguments of your own is your hook, and is kept", async () => {
 test("an entry pointing at an old copy of the script is replaced in place, never doubled", async () => {
   const old = { type: "command", command: "node", args: ["/old/place/this-repo/cli/hooks/bug-fix-reminder.mjs"] };
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [old] }] } }));
+  writeSettings(JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [old] }] } }));
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.match(ui.text(), /update the reminder's entry to this copy of the script/);
@@ -316,10 +456,9 @@ test("an entry pointing at an old copy of the script is replaced in place, never
 });
 
 test("a settings file that isn't valid JSON is left byte-for-byte alone, with the fix", async () => {
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), "{ \"model\": ");
+  writeSettings("{ \"model\": ");
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.notEqual(await runCommand(setup, context), EXIT_CODES.OK);
   assert.match(ui.text(), /it isn't valid JSON, so it was left as it is/);
@@ -328,12 +467,12 @@ test("a settings file that isn't valid JSON is left byte-for-byte alone, with th
 });
 
 test("a settings file saved with Windows line endings keeps them", async () => {
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), "{\r\n  \"model\": \"opus\"\r\n}\r\n");
-  await runCommand(setup, makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] }).context);
+  writeSettings("{\r\n  \"model\": \"opus\"\r\n}\r\n");
+  await runCommand(setup, makeContext(sandbox, { answers: TURN_ON_TASK_FLOW }).context);
 
   const text = readFileSync(settingsFile(), "utf8");
 
+  assert.ok(text.includes(scriptPath()), "setup rewrote the file");
   assert.ok(text.includes("\r\n"));
   assert.doesNotMatch(text, /[^\r]\n/, "every line break is CRLF");
 });
@@ -341,10 +480,9 @@ test("a settings file saved with Windows line endings keeps them", async () => {
 test("a hook entry that isn't an object leaves the file alone, rather than crashing setup", async () => {
   const text = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [null] }] } });
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), text);
+  writeSettings(text);
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.FAILED, ui.text());
   assert.match(ui.text(), /its "hooks\.UserPromptSubmit" isn't a list of hook groups, so it was left as it is/);
@@ -354,10 +492,9 @@ test("a hook entry that isn't an object leaves the file alone, rather than crash
 test("a settings file that starts with a byte-order mark is read, and keeps the mark", async () => {
   const bom = "\uFEFF";
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), `${bom}{ "model": "opus" }\r\n`);
+  writeSettings(`${bom}{ "model": "opus" }\r\n`);
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
 
@@ -371,10 +508,9 @@ test("a field you added to the reminder's entry is kept, and the entry counts as
   const withMessage = { ...ourEntry(), statusMessage: "checking for bugs" };
   const text = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [withMessage] }] } });
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), text);
+  writeSettings(text);
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.equal(readFileSync(settingsFile(), "utf8"), text, "left byte-for-byte as it was");
@@ -392,10 +528,9 @@ test("copies of the reminder's entry become one; an emptied group goes, an empty
   const own = { type: "command", command: "my-hook" };
   const groups = [{ hooks: [old, own] }, { hooks: [copy] }, { hooks: [] }];
 
-  mkdirSync(dirname(settingsFile()), { recursive: true });
-  writeFileSync(settingsFile(), JSON.stringify({ hooks: { UserPromptSubmit: groups } }));
+  writeSettings(JSON.stringify({ hooks: { UserPromptSubmit: groups } }));
 
-  const { context, ui } = makeContext(sandbox, { answers: [TURN_ON, RIGHT_FOLDER, GO_AHEAD] });
+  const { context, ui } = makeContext(sandbox, { answers: TURN_ON_TASK_FLOW });
 
   assert.equal(await runCommand(setup, context), EXIT_CODES.OK, ui.text());
   assert.match(ui.text(), /keep one reminder entry and remove the copies/);

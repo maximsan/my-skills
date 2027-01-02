@@ -1,6 +1,6 @@
 # Claude rules and skills
 
-Rules and skills for Claude Code that fix five specific things:
+Rules and skills for AI coding agents, such as Claude Code, that fix five specific things:
 
 - **It describes code it never opened.** Now every claim comes with the file and line, so guessing is visible.
 - **It assumes instead of asking.** Now questions get written down and sorted before any get answered.
@@ -13,12 +13,13 @@ Rules and skills for Claude Code that fix five specific things:
 The setup tool, `claude-rules`, has three parts:
 
 - **the core**, which runs every command on Mac, Windows and Linux;
-- **machine setup**: `setup` and `doctor`;
+- **machine setup**: `setup` and `doctor`. On a Mac, `setup` gives Claude Code, Codex and OpenCode the same rules and
+  skills;
 - **the [task flow](docs/GLOSSARY.md#the-task-flow)**, in `task-flow/`: one folder per ticket, filled by five skills in
   order. It is optional, and `setup` asks every time whether to turn it on.
 
-The task flow was written for Windows, with PowerShell commands, but nothing in the rules or skills is
-platform-specific. Only the setup commands are.
+The task flow was written for Windows, so some commands in its guides are for PowerShell. Nothing in its rules or
+skills is tied to one system.
 
 **Cost of the task flow:** a few minutes to install. Then roughly 10–15 extra minutes on a ticket, most of it you
 reading two files. Worth it on anything non-trivial, not worth it on a typo.
@@ -44,8 +45,12 @@ npm install -g .
 claude-rules
 ```
 
-The menu walks you through `setup`, once per computer. With the task flow on, `add-app` follows, once per app. Then
-`claude-rules new-task` starts each ticket, and `claude-rules doctor` checks everything at any time.
+The menu walks you through `setup`, once per computer. It shows every change first, and asks before making any. On a
+Mac it needs git 2.54 or newer, and `gh` signed in. Run it again after you change a rule.
+
+With the task flow on, `add-app` follows, once per app. Then `claude-rules new-task` starts each ticket. At any time,
+`claude-rules doctor` checks the tools and the task flow. The [user guide](task-flow/docs/user-guide.md) describes each
+command.
 
 ## What's where
 
@@ -58,7 +63,9 @@ The menu walks you through `setup`, once per computer. With the task flow on, `a
 | `cli/` | The `claude-rules` setup tool: the core and machine setup |
 | `agents/hooks/` | The [agent hooks](agents/hooks/README.md): scripts an agent runs before or after one of its actions |
 | `devkit/` | devkit, the command-line tool for the folder that holds your repos: [its README](devkit/README.md) |
-| `legacy/` | The original prompts, kept as a record |
+| `dotfiles/` | The shell and git settings for a Mac, and the list of its programs: [its README](dotfiles/README.md) |
+| `tools/` | The repo's own tools, such as the checks that run before each push |
+| `scripts/` | `zip.mjs`, which `pnpm zip` runs to pack this repo for a computer that can't clone it |
 
 ## Changing this repo
 
@@ -72,5 +79,6 @@ pnpm changeset
 ```
 
 `pnpm install` sets up the development tools, once. `pnpm check` lints and type-checks the setup tool, the skills'
-scripts, the agent hooks, devkit and the repo's tools in `tools/`, and runs their tests. A change made for a reason you'd want back later gets a changeset: `pnpm changeset` writes one. [`CHANGELOG.md`](CHANGELOG.md)
-holds the whole history. Changesets and commit messages follow [CONTRIBUTING.md](CONTRIBUTING.md).
+scripts, the agent hooks, devkit, the dotfiles' git hooks and the repo's tools in `tools/`, and runs their tests. A
+change made for a reason you'd want back later gets a changeset: `pnpm changeset` writes one.
+[`CHANGELOG.md`](CHANGELOG.md) holds the whole history. Changesets and commit messages follow [CONTRIBUTING.md](CONTRIBUTING.md).

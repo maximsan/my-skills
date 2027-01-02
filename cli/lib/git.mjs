@@ -11,6 +11,7 @@
 import { isAbsolute, resolve } from "node:path";
 import { StepFailure, StoppedError } from "./errors.mjs";
 import { runProcess } from "./exec.mjs";
+import { LINE_BREAK } from "./text.mjs";
 
 /** What every command says when git can't be started, so setup, doctor and a failed step all agree. */
 export const GIT_MISSING = {
@@ -34,9 +35,6 @@ const NOT_A_REPOSITORY = /not a git repository/i;
 
 /** A version number such as "2.44" or "2.44.0" in `git --version` output. */
 const VERSION_NUMBER = /(?<version>\d+\.\d+(\.\d+)?)/;
-
-/** A line break in git's output, with or without the Windows carriage return. */
-const LINE_BREAK = /\r?\n/;
 
 /**
  * One line of `git check-ignore -v -n` output: whether a path is ignored, and by which rule.

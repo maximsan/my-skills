@@ -6,11 +6,12 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { COMMANDS } from "../commands/index.mjs";
 import { findExecutable } from "../lib/exec.mjs";
+import { isWindows } from "../lib/platform.mjs";
 import { makeApp, makeSandbox } from "./helpers.mjs";
 
 /** @type {import("./helpers.mjs").Sandbox} */
@@ -27,15 +28,18 @@ afterEach(() => sandbox.cleanUp());
  *   when the output first contains `when`: do `then`, then type `answer` and Enter
  */
 
+/** How long a run may take before its test fails. */
+const TIMEOUT_MS = 15_000;
+
 /**
  * Runs the sandbox's main.mjs and collects what happened. Fails the test instead of hanging if it doesn't exit.
  * @param {string[]} args the command-line arguments
- * @param {{ env?: NodeJS.ProcessEnv, reactions?: Reaction[], timeoutMs?: number, nodeOptions?: string[] }}
- *   [options] extra environment, what to type when, how long to wait, and flags for node
+ * @param {{ env?: NodeJS.ProcessEnv, reactions?: Reaction[], nodeOptions?: string[] }}
+ *   [options] extra environment, what to type when, and flags for node
  * @returns {Promise<{ code: number | null, output: string, lastOutputAt: number, exitedAt: number,
  *   reactedAt: number[] }>} the exit code, everything printed, and when things happened
  */
-const runCli = (args, { env = {}, reactions = [], timeoutMs = 15_000, nodeOptions = [] } = {}) =>
+const runCli = (args, { env = {}, reactions = [], nodeOptions = [] } = {}) =>
   new Promise((resolvePromise, reject) => {
     const main = join(sandbox.repoRoot, "cli", "main.mjs");
     const child = spawn(process.execPath, [...nodeOptions, main, ...args], {
@@ -51,8 +55,8 @@ const runCli = (args, { env = {}, reactions = [], timeoutMs = 15_000, nodeOption
     const reactedAt = [];
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
-      reject(new Error(`claude-rules ${args.join(" ")} didn't exit within ${timeoutMs}ms. Output so far:\n${output}`));
-    }, timeoutMs);
+      reject(new Error(`claude-rules ${args.join(" ")} didn't exit within ${TIMEOUT_MS}ms. Output so far:\n${output}`));
+    }, TIMEOUT_MS);
     let searchFrom = 0;
 
     const collect = (/** @type {Buffer} */ chunk) => {
@@ -97,7 +101,7 @@ const AS_TERMINAL = { CLAUDE_RULES_ASSUME_TERMINAL: "1" };
 const pressCtrlC = (child) => child.kill("SIGINT");
 
 /** Windows has no signal to send: there `child.kill("SIGINT")` ends the process outright, so Ctrl+C can't be faked. */
-const NO_CTRL_C = process.platform === "win32";
+const NO_CTRL_C = isWindows(process.platform);
 
 test("--help lists exactly the registered commands", async () => {
   const { code, output } = await runCli(["--help"]);
@@ -165,8 +169,8 @@ test("setup --yes exits 2, because nothing may answer the task flow question for
   assert.match(output, /doesn't apply to setup/);
 });
 
-test("the task flow question has no default: Enter asks again, and no changes nothing", async () => {
-  const { code, output } = await runCli(["setup"], {
+test("the task flow question has no default: Enter asks again, and no leaves the task flow off", async () => {
+  const { code, output } = await runCli(["setup", "--dry-run"], {
     env: AS_TERMINAL,
     reactions: [
       { when: "Turn on the task flow? [y/n]", answer: "" },
@@ -190,7 +194,7 @@ test("with no terminal, a command that has to ask exits 2 at once", async () => 
   const { code, output } = await runCli(["setup", "--dry-run"]);
 
   assert.equal(code, 2);
-  assert.match(output, /This needs answers — run it in a terminal, or add --yes\./);
+  assert.match(output, /This needs answers\. Run it in a terminal, or add --yes if the command takes it\./);
 });
 
 test.skipIf(NO_CTRL_C)("Ctrl+C at a question exits 130 within 2 seconds, saying nothing changed", async () => {
@@ -266,15 +270,22 @@ test.skipIf(NO_CTRL_C)("Ctrl+C after setup made its changes says they're kept, n
   assert.doesNotMatch(output, /Nothing was changed/);
 });
 
+/** @type {{ name: string, signal: NodeJS.Signals }[]} */
+const STOPS = [
+  { name: "Ctrl+C", signal: "SIGINT" },
+  { name: "closing the terminal", signal: "SIGHUP" },
+];
+
 // The fake git that runs slowly is a shell script, which Windows can't run.
-test.skipIf(process.platform === "win32")(
-  "Ctrl+C while a step runs stops there: the rest are 'not run', and it exits 130",
-  async () => {
+test.skipIf(isWindows(process.platform)).each(STOPS)(
+  "$name while a step runs stops there: the rest are 'not run', and it exits 130",
+  async ({ signal }) => {
     makeApp(sandbox, "web-shop", { packageJson: { dependencies: { react: "^18" } } });
 
     // A stand-in for git that is slow to find the exclude file once the marker exists, so Ctrl+C lands mid-step.
+    // A pipe gets a step's progress line only after 5 seconds, so the sleep must be longer. The stop ends it early.
     const realGit = findExecutable("git", { env: process.env, platform: process.platform });
-    const binDirectory = join(sandbox.root, "bin");
+    const binDirectory = join(sandbox.root, "slow-bin");
     const marker = join(sandbox.root, "slow-git");
 
     mkdirSync(binDirectory);
@@ -284,7 +295,7 @@ test.skipIf(process.platform === "win32")(
         "#!/bin/sh",
         `if [ -f "${marker}" ] && [ "$2" = "--git-path" ]; then`,
         "  trap 'kill $! 2>/dev/null; exit 143' TERM",
-        "  sleep 5 & wait",
+        "  sleep 30 & wait",
         "fi",
         `exec "${realGit}" "$@"`,
         "",
@@ -297,7 +308,7 @@ test.skipIf(process.platform === "win32")(
       reactions: [
         { when: "Stack rules:", answer: "" },
         { when: "Go ahead?", answer: "y", then: () => writeFileSync(marker, "") },
-        { when: "Keep your notes out of git…", then: pressCtrlC },
+        { when: "Keep your notes out of git…", then: (child) => child.kill(signal) },
       ],
     });
 
@@ -313,4 +324,56 @@ test("after its last line, a normal run exits within a second", async () => {
 
   assert.match(output, /Results/);
   assert.ok(exitedAt - lastOutputAt < 1000, `lingered ${exitedAt - lastOutputAt}ms after the recap`);
+});
+
+test("accepting the next app asks which one, instead of adding the same app again", async () => {
+  makeApp(sandbox, "admin");
+  makeApp(sandbox, "web-shop");
+
+  const { code, output } = await runCli(["add-app", "web-shop"], { env: AS_TERMINAL, reactions: [
+    { when: "Stack rules:", answer: "" },
+    { when: "Go ahead?", answer: "y" },
+    { when: "Add another app? 1 left.", answer: "" },
+    { when: "Which app?", answer: "" },
+    { when: "Stack rules:", answer: "" },
+    { when: "Go ahead?", answer: "y" },
+  ] });
+
+  assert.equal(code, 0, output);
+  assert.ok(existsSync(join(sandbox.projectsDirectory, "admin", "CLAUDE.local.md")), output);
+});
+
+test("the menu runs the command picked from it", async () => {
+  const { output } = await runCli([], { env: AS_TERMINAL, reactions: [
+    { when: "What next?", answer: String(COMMANDS.findIndex(({ name }) => name === "doctor") + 1) },
+  ] });
+
+  assert.match(output, /Check everything works\n {2}Changes nothing\./);
+});
+
+test("add-app --yes runs with no terminal", async () => {
+  makeApp(sandbox, "web-shop");
+
+  const { code, output } = await runCli(["add-app", "web-shop", "--yes"]);
+
+  assert.equal(code, 0, output);
+  assert.ok(existsSync(join(sandbox.projectsDirectory, "web-shop", "CLAUDE.local.md")), output);
+});
+
+test("a crash exits 1", async () => {
+  writeFileSync(join(sandbox.repoRoot, "package.json"), "{");
+
+  const { code, output } = await runCli(["--version"]);
+
+  assert.equal(code, 1, output);
+  assert.match(output, /Something unexpected went wrong/);
+});
+
+// Windows ends a program at once instead of sending it a signal.
+test.skipIf(isWindows(process.platform))("a stop signal from the system at a question exits 130", async () => {
+  const { code, output } = await runCli(["setup", "--dry-run"], { env: AS_TERMINAL, reactions: [
+    { when: "Turn on the task flow?", then: (child) => child.kill("SIGTERM") },
+  ] });
+
+  assert.equal(code, 130, output);
 });

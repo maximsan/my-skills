@@ -1,6 +1,8 @@
 // @ts-check
 // Small text helpers shared by the menu, --help and the commands' messages. All pure.
 
+import { toComparablePath } from "./platform.mjs";
+
 /**
  * Breaks text into lines no longer than `width`, at spaces.
  * @param {string} text the text to break
@@ -43,7 +45,26 @@ export const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"
  * @returns {boolean} whether the lines match
  */
 export const isSameLine = (first, second, platform) =>
-  platform === "win32" ? first.toLowerCase() === second.toLowerCase() : first === second;
+  toComparablePath(first, platform) === toComparablePath(second, platform);
+
+/** A line break, with or without the carriage return Windows adds. */
+export const LINE_BREAK = /\r?\n/;
+
+/** Every line break Windows writes, for turning a file's text into \n line breaks. */
+export const CRLF = /\r\n/g;
+
+/** Every \n, for turning a text back into Windows line breaks. */
+export const LINE_FEED = /\n/g;
+
+/**
+ * Whether the text has this line, ignoring spaces around it.
+ * @param {string | null} text the file's text, or null when there is no file
+ * @param {string} line the line to look for
+ * @param {NodeJS.Platform} platform on Windows, a path in the line matches whatever its case
+ * @returns {boolean} true when one of the lines matches
+ */
+export const hasLine = (text, line, platform) =>
+  Boolean(text?.split(LINE_BREAK).some((existing) => isSameLine(existing.trim(), line, platform)));
 
 /**
  * The widest a line may be in a terminal that is `columns` wide. The last column stays free: writing into it wraps the

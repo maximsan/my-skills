@@ -57,8 +57,8 @@ const QUOTED_NAME = /'(?<name>[^']+)'/;
  * @typedef {object} ParsedArguments
  * @property {string | null} commandName null means "show the menu"
  * @property {string[]} args positional arguments after the command name
- * @property {{ yes: boolean, dryRun: boolean, debug: boolean, help: boolean, version: boolean }} options each flag,
- *   true when it was given
+ * @property {{ yes: boolean, dryRun: boolean, help: boolean, version: boolean }} options each flag except
+ *   --debug, true when given. run.mjs reads --debug from the raw arguments, so it works even when parsing them fails
  */
 
 /**
@@ -95,7 +95,6 @@ export const parseArguments = (argv, commands) => {
     options: {
       yes: Boolean(values.yes),
       dryRun: Boolean(values["dry-run"]),
-      debug: Boolean(values.debug),
       help: Boolean(values.help),
       version: Boolean(values.version),
     },

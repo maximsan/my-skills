@@ -6,13 +6,13 @@ import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { SafetyError } from "../../lib/shared/errors.mjs";
-import { HOST_RULES, platformRules } from "../../lib/shared/platform.mjs";
+import { platformRules } from "../../lib/shared/platform.mjs";
 import { assertSafeRoot, protectedFolders, resolveTempDir, rootProblems } from "../../lib/shared/safe-root.mjs";
 import { tempWorkspace } from "../setup.mjs";
+import { ON_WINDOWS } from "../utils.mjs";
 
 const { root: workspace, cleanup } = tempWorkspace("shared-safe-root");
 const WINDOWS = platformRules("win32");
-const ON_WINDOWS = HOST_RULES.name === "win32";
 
 afterAll(cleanup);
 

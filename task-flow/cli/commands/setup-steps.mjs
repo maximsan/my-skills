@@ -1,32 +1,30 @@
 // @ts-check
 // The task flow's optional step in `setup`, asked every time: what turning it on finds, asks and does.
 //
-// It links the shared rules and the skills into the projects folder, and adds the bug-fix reminder hook to your
-// personal Claude Code settings. Nothing else: no repo is touched, and neither are your git settings. Keeping each
-// app's notes out of git happens per app, in `add-app`.
+// It links the skills into the projects folder, and adds the bug-fix reminder hook to your personal Claude Code
+// settings. The task flow's rules reach Claude Code through the instruction file, which machine setup builds. No
+// repo is touched, and neither are your git settings. Keeping each app's notes out of git happens per app, in
+// `add-app`.
 
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+import { agentPaths } from "../../../cli/lib/agent-paths.mjs";
 import { COMMAND_NAME } from "../../../cli/lib/constants.mjs";
+import { checkInstructionPlace, checkJoinedRules } from "../../../cli/lib/instructions.mjs";
 import { displayPath, homePath } from "../../../cli/lib/layout.mjs";
+import { changeSettingsFile } from "../../../cli/lib/settings-file.mjs";
 import { plural } from "../../../cli/lib/text.mjs";
-import {
-  claudeSettingsFile,
-  describeReminder,
-  readReminderState,
-  withReminderHook,
-} from "../../../cli/machine-setup/claude-settings.mjs";
+import { claudeSettingsFile } from "../../../cli/machine-setup/claude-settings.mjs";
 import { listAppFolders } from "../lib/apps.mjs";
 import { shortPath, taskFlowLayout } from "../lib/layout.mjs";
 import {
-  countSkills,
   describeProjectsSkillLinks,
-  describeSharedRules,
-  importedRuleLines,
+  describeSkillCount,
+  filesWithOldRuleLines,
   isTaskFlowOn,
   readProjectsSkillLinks,
-  readSharedRulesState,
-  withImportedRuleLines,
+  withoutOldRuleLines,
 } from "../lib/projects-folder.mjs";
+import { describeReminder, readReminderState, withReminderHook } from "../lib/reminder-settings.mjs";
 import { skillFolderPath } from "../lib/skill-links.mjs";
 
 /** @typedef {import("../../../cli/lib/contract.mjs").Context} Context */
@@ -39,40 +37,40 @@ import { skillFolderPath } from "../lib/skill-links.mjs";
  */
 
 /**
- * Adds the `@` lines that load the shared rules into projects/CLAUDE.md, creating the file if needed.
- * @param {Context} context the run's layout, files and platform
- * @returns {Step} the step that adds the lines
+ * Takes out the lines that load one rule file each, since the instruction file carries the same rules. They stay
+ * while Claude Code can't be given the instruction file, because they are then the only rules it has.
+ * @param {Context} context the run's layout, files, operating system and home folder
+ * @param {string} workflowFile the workflow file joined into the instruction file
+ * @returns {Step[]} one step per file with such a line
  */
-const addSharedRuleLines = ({ layout: coreLayout, files, platform }) => {
-  const layout = taskFlowLayout(coreLayout);
+export const removeOldRuleLines = (context, workflowFile) => {
+  const { files, platform, homeDirectory } = context;
+  const layout = taskFlowLayout(context.layout);
 
-  return {
-    title: `Shared rules lines in ${shortPath(layout, layout.sharedRulesFile)}`,
-    check: () => describeSharedRules(readSharedRulesState(layout, files, platform)),
-    apply: () => {
-      const state = readSharedRulesState(layout, files, platform);
+  return filesWithOldRuleLines(context).map((path) => ({
+    title: `Old rule lines in ${homePath(path, homeDirectory)}`,
+    check: () => {
+      const isNewFileBlocked = [
+        checkJoinedRules(context.layout, files, workflowFile),
+        checkInstructionPlace(context, agentPaths(homeDirectory).claudeInstructions),
+      ].some(({ status }) => status === "blocked");
 
-      if (state.kind === "present" || state.kind === "source-missing") {
-        return undefined;
-      }
-
-      if (state.kind === "missing") {
-        files.writeTextAtomic(layout.sharedRulesFile, `${importedRuleLines(layout).join("\n")}\n`);
-
-        return "created";
-      }
-
-      // projects/CLAUDE.md is outside every repo, so the backup can sit beside it.
-      const backupPath = files.backUp(layout.sharedRulesFile);
-
-      files.writeTextAtomic(
-        layout.sharedRulesFile,
-        withImportedRuleLines(state.text, state.missingLines, layout, platform),
-      );
-
-      return `lines added; the old file is at ${displayPath(backupPath)}`;
+      return isNewFileBlocked
+        ? { status: "skipped", reason: "Claude Code can't be given the instruction file yet, so these lines stay" }
+        : {
+            status: "todo",
+            reason: "remove the @ lines that load the rules one file at a time, so they don't load twice, after a "
+              + "backup beside it",
+          };
     },
-  };
+    apply: () => {
+      const backupPath = files.backUp(path);
+
+      files.writeTextAtomic(path, withoutOldRuleLines(files.readText(path) ?? "", layout, platform));
+
+      return `your own lines are kept; the old file is at ${homePath(backupPath, homeDirectory)}`;
+    },
+  }));
 };
 
 /**
@@ -109,7 +107,7 @@ const linkProjectsSkills = ({ layout: coreLayout, files, platform }, mayReplaceO
         files.createDirectoryLink(skillFolderPath(layout, files, name), join(layout.skillsLink, name));
       }
 
-      return `linked (${plural(countSkills(layout, files, links.toLink), "skill")})`;
+      return `linked (${describeSkillCount(layout, files, links.toLink)})`;
     },
   };
 };
@@ -120,8 +118,9 @@ const linkProjectsSkills = ({ layout: coreLayout, files, platform }, mayReplaceO
  * @param {Context} context the run's layout, files and home folder
  * @returns {Step} the step that adds the hook
  */
-const addBugFixReminder = ({ layout: coreLayout, files, homeDirectory }) => {
-  const { bugFixReminderScript } = taskFlowLayout(coreLayout);
+const addBugFixReminder = (context) => {
+  const { files, homeDirectory } = context;
+  const { bugFixReminderScript } = taskFlowLayout(context.layout);
   const settingsFile = claudeSettingsFile(homeDirectory);
 
   return {
@@ -131,23 +130,8 @@ const addBugFixReminder = ({ layout: coreLayout, files, homeDirectory }) => {
         readReminderState(files.readText(settingsFile), bugFixReminderScript),
         homePath(settingsFile, homeDirectory),
       ),
-    apply: () => {
-      const text = files.readText(settingsFile);
-
-      if (text === null) {
-        files.createDirectory(dirname(settingsFile));
-        files.writeTextAtomic(settingsFile, withReminderHook(null, bugFixReminderScript));
-
-        return "created";
-      }
-
-      // The settings file is in your home folder, outside every repo, so the backup can sit beside it.
-      const backupPath = files.backUp(settingsFile);
-
-      files.writeTextAtomic(settingsFile, withReminderHook(text, bugFixReminderScript));
-
-      return `the other settings are kept; the old file is at ${displayPath(backupPath)}`;
-    },
+    apply: () =>
+      changeSettingsFile(context, settingsFile, (text) => withReminderHook(text, bugFixReminderScript)),
   };
 };
 
@@ -160,7 +144,7 @@ export const taskFlowMayChange = ({ layout: coreLayout, homeDirectory }) => {
   const layout = taskFlowLayout(coreLayout);
 
   return [
-    shortPath(layout, layout.sharedRulesFile),
+    shortPath(layout, layout.projectsClaudeFile),
     shortPath(layout, layout.skillsLink),
     homePath(claudeSettingsFile(homeDirectory), homeDirectory),
   ];
@@ -208,18 +192,20 @@ export const taskFlowFindings = ({ layout: coreLayout, files, homeDirectory }) =
  * @returns {Promise<TaskFlowAnswers | { stop: import("../../../cli/lib/contract.mjs").Stop }>} the answers, or why
  *   setup stops
  */
-export const askTaskFlowQuestions = async ({ layout: coreLayout, files, ask, platform, homeDirectory }) => {
-  const layout = taskFlowLayout(coreLayout);
+export const askTaskFlowQuestions = async (context) => {
+  const { files, ask, homeDirectory } = context;
+  const layout = taskFlowLayout(context.layout);
   const projectsFolder = homePath(layout.projectsDirectory, homeDirectory);
 
-  // Once the shared rules line is in place, the projects folder was confirmed on an earlier run.
-  const isSetUp = readSharedRulesState(layout, files, platform).kind === "present";
-  const isRightFolder = isSetUp || (await ask.confirm(`Your apps live in ${projectsFolder}?`, true));
+  // Once the task flow is on, the projects folder was confirmed on an earlier run.
+  const isConfirmed = isTaskFlowOn(context);
+  const isRightFolder = isConfirmed || (await ask.confirm(`Your apps live in ${projectsFolder}?`, true));
 
   if (!isRightFolder) {
     return {
       stop: {
-        reason: "The projects folder is always the folder this repo is in, so the shared rules sit above every app.",
+        reason: "The projects folder is always the folder this repo is in, so its skills and task folders sit beside "
+          + "every app.",
         fix: `Move this repo into the folder that holds your apps, as ${layout.repoFolderName}, then run setup again.`,
       },
     };
@@ -234,23 +220,15 @@ export const askTaskFlowQuestions = async ({ layout: coreLayout, files, ask, pla
 };
 
 /**
- * The steps that turn on the task flow, in order.
+ * The steps only the task flow needs, in order.
  * @param {Context} context everything the steps use
  * @param {TaskFlowAnswers} answers what the task flow's questions found
- * @returns {Step[]} the shared rules lines, the skill links and the bug-fix reminder
+ * @returns {Step[]} the skill links and the bug-fix reminder
  */
 export const taskFlowSteps = (context, answers) => [
-  addSharedRuleLines(context),
   linkProjectsSkills(context, answers.mayReplaceOtherLink),
   addBugFixReminder(context),
 ];
-
-/**
- * Whether the task flow is on on this computer, as setup's follow-up and next step need it.
- * @param {Context} context the run's layout, files and platform
- * @returns {boolean} true when the projects folder's CLAUDE.md loads the task flow's rules
- */
-export const isTaskFlowOnHere = ({ layout, files, platform }) => isTaskFlowOn(taskFlowLayout(layout), files, platform);
 
 /**
  * The question setup's follow-up asks: add an app now, while the task flow is on and an app isn't added yet.
@@ -260,8 +238,15 @@ export const isTaskFlowOnHere = ({ layout, files, platform }) => isTaskFlowOn(ta
 export const addAppQuestion = (context) => {
   const isAppLeft = listAppFolders(taskFlowLayout(context.layout), context.files).some((app) => !app.hasOurNotes);
 
-  return isTaskFlowOnHere(context) && isAppLeft ? "Add an app now?" : null;
+  return isTaskFlowOn(context) && isAppLeft ? "Add an app now?" : null;
 };
 
-/** setup's "Next:" line once the task flow is on. */
-export const TASK_FLOW_NEXT_STEP = `add your first app: ${COMMAND_NAME} add-app`;
+/**
+ * setup's "Next:" line once the task flow is on.
+ * @param {Context} context the run's layout and files
+ * @returns {string} adding the first app, or starting a task when an app is already added
+ */
+export const taskFlowNextStep = ({ layout, files }) =>
+  (listAppFolders(taskFlowLayout(layout), files).some((app) => app.hasOurNotes)
+    ? `start a task: ${COMMAND_NAME} new-task`
+    : `add your first app: ${COMMAND_NAME} add-app`);

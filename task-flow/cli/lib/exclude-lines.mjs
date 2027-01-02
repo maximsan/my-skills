@@ -5,6 +5,8 @@
 // committed and only on your machine. Git's own docs name that file for exactly this, "auxiliary files that live
 // inside the repository but are specific to one user's workflow". All functions here are pure.
 
+import { LINE_BREAK } from "../../../cli/lib/text.mjs";
+
 /**
  * How our comment starts. Matched on its own, so a file written when the comment said something else isn't given a
  * second one.
@@ -15,9 +17,6 @@ const EXCLUDE_COMMENT_START = "# added by claude-rules:";
 export const EXCLUDE_COMMENT
   = `${EXCLUDE_COMMENT_START} keeps your personal Claude notes out of commits. `
     + "Like .gitignore, but only for this clone. See task-flow/docs/SETUP.md in the claude-rules repo";
-
-/** A line break, on Windows (\r\n) or elsewhere (\n). */
-const LINE_BREAK = /\r?\n/;
 
 /**
  * The lines an app needs in its private ignore file that aren't there yet.

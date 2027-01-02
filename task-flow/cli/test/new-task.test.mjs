@@ -6,6 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
 import { newTask } from "../commands/new-task.mjs";
+import { GO_AHEAD } from "./answers.mjs";
 import { EXIT_CODES } from "../../../cli/lib/errors.mjs";
 import { runCommand } from "../../../cli/lib/runner.mjs";
 import { makeApp, makeContext, makeSandbox } from "../../../cli/test/helpers.mjs";
@@ -21,8 +22,6 @@ beforeEach(() => {
 afterEach(() => sandbox.cleanUp());
 
 const taskFile = () => join(sandbox.layout.projectsDirectory, "investigations", "web-shop", "ORD-123", "task.md");
-
-const GO_AHEAD = { "Go ahead": true };
 
 /**
  * Runs new-task with these arguments and answers.
@@ -82,4 +81,27 @@ test("refuses a ticket that can't be a folder name, and an app that doesn't exis
 
   assert.equal(badApp.exitCode, EXIT_CODES.USAGE);
   assert.match(badApp.output, /There's no app called shop\. The apps are: admin, web-shop\./);
+});
+
+test("with --yes and no app, it stops instead of picking the first app", async () => {
+  const { context, ui } = makeContext(sandbox, { options: { yes: true } });
+
+  assert.equal(await runCommand(newTask, context), EXIT_CODES.USAGE, ui.text());
+  assert.match(ui.text(), /--yes can't pick an app for you/);
+});
+
+test("a slash later in the ticket is refused too", async () => {
+  const { exitCode, output } = await run(["web-shop", "ORD-1/../../x"]);
+
+  assert.equal(exitCode, EXIT_CODES.USAGE, output);
+});
+
+test("run inside an app, the task is that app's", async () => {
+  const { context, ui } = makeContext(sandbox, {
+    cwd: join(sandbox.projectsDirectory, "web-shop"),
+    answers: [{ "Ticket ID": "ORD-123" }, GO_AHEAD],
+  });
+
+  assert.equal(await runCommand(newTask, context), EXIT_CODES.OK, ui.text());
+  assert.ok(existsSync(taskFile()));
 });
